@@ -345,6 +345,23 @@ export const setupQuiz = (
   let shouldShowCurrentAnswerStats = false
   let questionNumber = 0
   let currentAudio: HTMLAudioElement | null = null
+  /**
+   * 用意済みの音声要素(ファイル名ごと)。出題時は再生待ちの 0.5 秒の間に
+   * 読み込みを始め、聴き直しでは同じ要素を使い回して再取得を避ける。
+   * 次の問題の音声も、今の問題の音声が読み込めた後・回答した時にここへ先読みする。
+   * 出題のたびに、その問題で使うもの以外は捨てる。
+   */
+  const preparedAudios = new Map<string, HTMLAudioElement>()
+  /**
+   * 先に抽選しておいた次の問題(先読み用)。出題時に状態が抽選時のままなら
+   * これを使う。plan は挑戦状の問題、null は通常出題。
+   */
+  type NextDraw = {
+    plan: QuestionPlan | null
+    answer: string
+    clips: { ownerName: string; clip: TitleCallClip | null }[]
+  }
+  let nextDraw: NextDraw | null = null
   let proficiencyMap: ProficiencyMap = {}
   let activeNames = getCandidateNames()
   let totalQuestions = Math.min(DEFAULT_QUESTION_COUNT, activeNames.length)
@@ -747,11 +764,137 @@ export const setupQuiz = (
     currentAudio = null
   }
 
+  const prepareAudio = (clip: TitleCallClip): HTMLAudioElement => {
+    const prepared = preparedAudios.get(clip.file)
+    // 読み込みに失敗した要素は使い回さず、聴き直しのたびに取り直す。
+    if (prepared && !prepared.error) {
+      return prepared
+    }
+    const audio = new Audio(resolveAssetUrl(clip.file))
+    audio.preload = 'auto'
+    // iOS Safari は preload を無視するので、明示的に読み込みを始める。
+    audio.load()
+    preparedAudios.set(clip.file, audio)
+    return audio
+  }
+
+  /**
+   * 用意済みの音声のうち、keep に含まれないものを手放す。読み込み中のものも
+   * 止めずに放っておく(1 本 10〜50KB で、src を外して止めると WebKit で
+   * 無関係な読み込みまで失敗することがあったため)。
+   */
+  const retainPreparedAudio = (keep: readonly (TitleCallClip | null)[]) => {
+    const keepFiles = new Set(keep.map((clip) => clip?.file))
+    preparedAudios.forEach((audio, file) => {
+      if (keepFiles.has(file) || audio === currentAudio) return
+      preparedAudios.delete(file)
+    })
+  }
+
+  /**
+   * 今の問題の残りの音声(マッチングの ♪2 以降)と、次の問題の音声を読み込む。
+   * 今の問題の音声と帯域を取り合わないよう、それが読み込めた後か回答時に呼ぶ。
+   */
+  const prefetchUpcomingAudio = () => {
+    if (!isQuizRunning) return
+    const clips = [
+      ...matchClips.map((item) => item.clip),
+      ...(nextDraw?.clips.map((item) => item.clip) ?? []),
+    ]
+    clips.forEach((clip) => {
+      if (clip) prepareAudio(clip)
+    })
+  }
+
+  /** 次の問題の答えと音声を先に抽選しておく。出題(render*)の最後に呼ぶ。 */
+  const drawNextQuestion = () => {
+    nextDraw = null
+    if (activeChallenge) {
+      const plan = challengeQueue[0]
+      if (plan === undefined) return
+      if (plan.kind === 'match') {
+        nextDraw = {
+          plan,
+          answer: '',
+          clips: shuffleArray(plan.entryNames).map((name) => ({
+            ownerName: name,
+            clip: pickRandomClip(clipsForName(name)),
+          })),
+        }
+        return
+      }
+      nextDraw = {
+        plan,
+        answer: plan.answerName,
+        clips: [
+          {
+            ownerName: plan.answerName,
+            clip:
+              plan.fixedClip ?? pickRandomClip(clipsForName(plan.answerName)),
+          },
+        ],
+      }
+      return
+    }
+    let answer: string | undefined
+    if (isPoolDrawMode()) {
+      answer = roundQueue[0]
+    } else {
+      // renderQuestion() と同じ終了条件・抽選(2 問目以降なので直近除外はしない)。
+      const available = activeNames.filter((name) => !usedChoiceNames.has(name))
+      const minAvailable = currentMode === QUIZ_MODE_MULTIPLE_CHOICE ? 4 : 1
+      if (available.length < minAvailable || questionNumber >= totalQuestions) {
+        return
+      }
+      answer = available[Math.floor(Math.random() * available.length)]
+    }
+    if (answer === undefined) return
+    nextDraw = {
+      plan: null,
+      answer,
+      clips: [
+        { ownerName: answer, clip: pickRandomClip(clipsForName(answer)) },
+      ],
+    }
+  }
+
+  /** 今の問題の音声が読み込めたら(または失敗したら)先読みを始める。 */
+  const prefetchAfterCurrentAudioLoads = () => {
+    if (!currentQuestionClip) {
+      prefetchUpcomingAudio()
+      return
+    }
+    const audio = prepareAudio(currentQuestionClip)
+    if (audio.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA || audio.error) {
+      prefetchUpcomingAudio()
+      return
+    }
+    const onReady = () => {
+      audio.removeEventListener('canplaythrough', onReady)
+      audio.removeEventListener('error', onReady)
+      // 待っている間に次の問題へ進んでいたら、その問題側に任せる。
+      if (preparedAudios.get(currentQuestionClip?.file ?? '') === audio) {
+        prefetchUpcomingAudio()
+      }
+    }
+    audio.addEventListener('canplaythrough', onReady)
+    audio.addEventListener('error', onReady)
+  }
+
   const playClip = (clip: TitleCallClip | null) => {
     if (!clip) return
     stopAudio()
-    currentAudio = new Audio(resolveAssetUrl(clip.file))
-    currentAudio.play().catch(() => {
+    const audio = prepareAudio(clip)
+    currentAudio = audio
+    audio.play().catch((error: unknown) => {
+      // 読み込み中に次の問題・聴き直しへ進むと、stopAudio() の pause で前の
+      // play() が AbortError で後から reject される。これは失敗ではないので、
+      // 次の問題文を「再生できませんでした」で上書きしない。
+      const aborted =
+        error instanceof DOMException && error.name === 'AbortError'
+      if (aborted || currentAudio !== audio) {
+        return
+      }
       statusText.textContent = QUIZ_UI_TEXT.audioPlaybackFailed
     })
   }
@@ -769,6 +912,9 @@ export const setupQuiz = (
       window.clearTimeout(playAudioDelayTimer)
       playAudioDelayTimer = null
     }
+    // 再生指示の後に取得を始めると、遅い回線ではその往復ぶん(4G 相当で
+    // 約 0.3 秒)音が遅れる。待ち時間の間に読み込みを済ませておく。
+    prepareAudio(currentQuestionClip)
     playAudioDelayTimer = window.setTimeout(() => {
       playAudioDelayTimer = null
       playClip(currentQuestionClip)
@@ -934,6 +1080,7 @@ export const setupQuiz = (
     currentAnswer = ''
     currentQuestionClip = null
     questionNumber = 0
+    nextDraw = null
     roundQueue = []
     shouldShowCurrentAnswerStats = false
     hasAnsweredCurrentQuestion = false
@@ -989,6 +1136,8 @@ export const setupQuiz = (
     setHidden(skipButton, true)
     setHidden(nextButton, false)
     nextButton.disabled = false
+    // iOS では読み込み完了のイベントが来ないことがあるので、回答時にも先読みする。
+    prefetchUpcomingAudio()
   }
 
   const finalizeAnswer = (userAnswer: string, isCorrect: boolean) => {
@@ -1312,12 +1461,16 @@ export const setupQuiz = (
 
   const renderMatchQuestion = (
     plan: Extract<QuestionPlan, { kind: 'match' }>,
+    draw: NextDraw | null,
   ) => {
     matchEntryNames = plan.entryNames
-    matchClips = shuffleArray(plan.entryNames).map((name) => ({
-      ownerName: name,
-      clip: pickRandomClip(clipsForName(name)),
-    }))
+    matchClips =
+      draw?.plan === plan
+        ? draw.clips
+        : shuffleArray(plan.entryNames).map((name) => ({
+            ownerName: name,
+            clip: pickRandomClip(clipsForName(name)),
+          }))
     matchAssignments = matchClips.map(() => null)
     matchActiveSlot = 0
     matchGraded = false
@@ -1424,9 +1577,9 @@ export const setupQuiz = (
   })
 
   /** 挑戦状の1問を、プランの形式(択一・入力・マッチ)に応じて出題する。 */
-  const renderPlannedQuestion = (plan: QuestionPlan) => {
+  const renderPlannedQuestion = (plan: QuestionPlan, draw: NextDraw | null) => {
     if (plan.kind === 'match') {
-      renderMatchQuestion(plan)
+      renderMatchQuestion(plan, draw)
       return
     }
     // 回答方式は問題単位で切り替える(ラジオの選択は変更しない)。
@@ -1438,7 +1591,9 @@ export const setupQuiz = (
           : QUIZ_MODE_NAME_INPUT
     currentAnswer = plan.answerName
     currentQuestionClip =
-      plan.fixedClip ?? pickRandomClip(clipsForName(currentAnswer))
+      draw?.plan === plan
+        ? (draw.clips[0]?.clip ?? null)
+        : (plan.fixedClip ?? pickRandomClip(clipsForName(currentAnswer)))
     prepareQuestionView()
     playCurrentAudio()
     if (plan.kind === 'choice') {
@@ -1456,16 +1611,32 @@ export const setupQuiz = (
     showNameInputForm()
   }
 
+  /** 出題の共通の後始末: 次の問題を抽選し、今の問題以外の音声を捨てて先読みを仕込む。 */
+  const afterQuestionRendered = () => {
+    drawNextQuestion()
+    retainPreparedAudio([
+      currentQuestionClip,
+      ...matchClips.map((item) => item.clip),
+      ...(nextDraw?.clips.map((item) => item.clip) ?? []),
+    ])
+    prefetchAfterCurrentAudioLoads()
+  }
+
   const renderQuestion = () => {
     choicesRoot.innerHTML = ''
     setHidden(matchRoot, true)
+    // マッチング以外の問題では前のマッチングの音声を先読み対象にしない。
+    matchClips = []
+    const draw = nextDraw
+    nextDraw = null
     if (activeChallenge) {
       const plan = challengeQueue.shift()
       if (plan === undefined) {
         showResultScreen()
         return
       }
-      renderPlannedQuestion(plan)
+      renderPlannedQuestion(plan, draw)
+      afterQuestionRendered()
       return
     }
     // 4択の選択肢に使う候補。ランダムモードでは使用済みを除いた available、
@@ -1492,13 +1663,20 @@ export const setupQuiz = (
       const answerPool = isFirstQuestion
         ? excludeRecentFirstAnswers(available)
         : available
-      currentAnswer = answerPool[Math.floor(Math.random() * answerPool.length)]
+      // 先に抽選してあった答えが今も候補にあればそれを使う(音声を先読み済み)。
+      currentAnswer =
+        draw && !isFirstQuestion && answerPool.includes(draw.answer)
+          ? draw.answer
+          : answerPool[Math.floor(Math.random() * answerPool.length)]
       choicePool = available
     }
     if (isFirstQuestion) {
       rememberFirstAnswer(currentAnswer)
     }
-    currentQuestionClip = pickRandomClip(clipsForName(currentAnswer))
+    currentQuestionClip =
+      draw && draw.plan === null && draw.answer === currentAnswer
+        ? (draw.clips[0]?.clip ?? null)
+        : pickRandomClip(clipsForName(currentAnswer))
     prepareQuestionView()
     playCurrentAudio()
 
@@ -1508,6 +1686,7 @@ export const setupQuiz = (
         choices.forEach((name) => usedChoiceNames.add(name))
       }
       renderChoiceButtons(choices)
+      afterQuestionRendered()
       return
     }
 
@@ -1515,6 +1694,7 @@ export const setupQuiz = (
       usedChoiceNames.add(currentAnswer)
     }
     showNameInputForm()
+    afterQuestionRendered()
   }
 
   const startQuiz = () => {
@@ -1539,6 +1719,7 @@ export const setupQuiz = (
     currentAnswer = ''
     currentQuestionClip = null
     questionNumber = 0
+    nextDraw = null
     resultEntries = []
     roundQueue = []
     if (isPoolDrawMode()) {
@@ -1585,6 +1766,7 @@ export const setupQuiz = (
     currentAnswer = ''
     currentQuestionClip = null
     questionNumber = 0
+    nextDraw = null
     resultEntries = []
     roundQueue = []
     challengeQueue = challenge.shuffle
