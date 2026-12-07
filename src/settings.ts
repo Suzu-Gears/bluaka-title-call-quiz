@@ -258,8 +258,17 @@ export const setupSettings = (): void => {
     void (async () => {
       applyUpdateButton.disabled = true
       setUpdateNote('更新を適用しています...')
-      await applyUpdateNow()
-      // ここには基本的に戻らない(リロードされる)
+      const result = await applyUpdateNow()
+      if (result === 'reloading') {
+        // リロードされるので、ここには基本的に戻らない
+        return
+      }
+      applyUpdateButton.disabled = false
+      setUpdateNote(
+        result === 'failed'
+          ? '更新できませんでした。通信環境を確認して、もう一度お試しください。'
+          : '更新を反映できませんでした。しばらくしてからお試しください。',
+      )
     })()
   })
 
