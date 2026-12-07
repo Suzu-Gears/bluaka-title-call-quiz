@@ -99,7 +99,25 @@ select option {
   padding: 0;
   min-height: 100vh;
   background-color: var(--color-bg-main);
-  /* ゲームのホーム画面風: 淡い水色 + 大きなひし形パターン */
+  /* ::before(z-index: -1)を .main の背景色より上・中身より下に置くため */
+  isolation: isolate;
+  font-family: sans-serif;
+}
+
+/* ゲームのホーム画面風: 淡い水色 + 大きなひし形パターン。
+   background-attachment: fixed だと Chrome はスクロールの毎フレームで画面全体を
+   描き直す(GPU の弱い端末やソフトウェア描画でラスタ負荷が約8倍)ため、
+   画面に固定した独立レイヤーに描いて合成だけで済ませる。
+   見た目は fixed と同じ(ビューポート基準)。吸着中の .list-head は面積が小さく
+   負荷が無視できるので、柄を揃えるため fixed のまま残している。
+   iOS Safari は background-attachment: fixed を無視して柄がページと一緒に
+   流れていたが、この方式では他のブラウザと同じく固定される。 */
+.main::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     repeating-linear-gradient(
       45deg,
@@ -112,8 +130,6 @@ select option {
       transparent 56px 112px
     ),
     linear-gradient(180deg, #d3ecfa 0%, #b7ddf3 55%, #c7e6f7 100%);
-  background-attachment: fixed;
-  font-family: sans-serif;
 }
 
 /* タイトルのバナー。右端に設定ボタン(PWA時のみ表示)が乗る */
