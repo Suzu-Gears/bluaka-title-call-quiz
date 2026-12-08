@@ -1,11 +1,6 @@
-import {
-  applyUpdateNow,
-  checkForUpdate,
-  clearServiceWorkersAndCaches,
-  getRunningBuildStamp,
-  registerAppServiceWorker,
-  type ServerVersionInfo,
-} from '@/lib/appUpdate'
+import { formatVersionLabel } from 'pwa-app-update'
+
+import { appUpdater } from '@/lib/appUpdate'
 import {
   downloadAllAssets,
   fetchCacheManifest,
@@ -14,29 +9,6 @@ import {
   type CacheManifest,
 } from '@/lib/assetCache'
 import { closeOnBackdropClick } from '@/lib/uiState'
-
-declare const __APP_VERSION__: string
-
-/**
- * 設定画面(歯車)。PWA(スタンドアロン)として開いているときだけ表示し、
- * ステータス確認・アップデート・全データダウンロード・キャッシュクリア・
- * 初期化を手動で行えるようにする。
- * 通常のブラウザタブでは何も表示しない(更新は自動適用に任せる)。
- */
-
-/** ホーム画面から起動した PWA(standalone 表示)かどうか。 */
-const isStandaloneDisplay = (): boolean =>
-  window.matchMedia('(display-mode: standalone)').matches ||
-  // iOS Safari 独自プロパティ(古い iOS のホーム画面アプリ用フォールバック)
-  ('standalone' in navigator &&
-    (navigator as { standalone?: boolean }).standalone === true)
-
-/** 開発・動作確認用: `?pwa` を付けるとブラウザタブでも PWA 扱いにできる。 */
-const isPwaDebugForced = (): boolean =>
-  new URLSearchParams(window.location.search).has('pwa')
-
-export const isPwaMode = (): boolean =>
-  isStandaloneDisplay() || isPwaDebugForced()
 
 /** このアプリが localStorage に保存しているデータかどうか(初期化の対象判定)。 */
 const isAppStorageKey = (key: string): boolean =>
@@ -51,26 +23,11 @@ const removeAllAppStorage = (): void => {
   }
 }
 
-/** ビルド識別子(Date.now() の文字列)を「2026/08/16 12:34」形式にする。 */
-const formatBuildStamp = (stamp: string): string | null => {
-  const ms = Number(stamp)
-  if (!Number.isFinite(ms) || ms <= 0) {
-    return null
-  }
-  const date = new Date(ms)
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-const formatVersionLabel = (
-  appVersion: string | null,
-  buildStamp: string,
-): string => {
-  const builtAt = formatBuildStamp(buildStamp)
-  const version = appVersion ?? '不明'
-  return builtAt ? `${version}（${builtAt} ビルド）` : version
-}
-
+/**
+ * 設定画面(歯車)。ステータス確認・アップデート・全データダウンロード・
+ * キャッシュ削除・初期化を手動で行えるようにする。更新とダウンロードは
+ * PWA(ホーム画面から起動)のときだけ表示する(通常のタブは起動時に自動更新)。
+ */
 export const setupSettings = (): void => {
   const openButton = document.getElementById(
     'settings-open',
@@ -124,7 +81,8 @@ export const setupSettings = (): void => {
   // 歯車は常時表示し、PWA(ホーム画面追加)でしか意味を持たないセクション
   // (更新・全データダウンロード)だけを出し分ける。Web版の通常タブは
   // 起動時に自動更新され、Service Worker も使わないため。
-  const pwa = isPwaMode()
+  const pwa = appUpdater.isPwa
+  const { messages } = appUpdater
   openButton.hidden = false
   dialog.querySelectorAll<HTMLElement>('.pwa-only').forEach((element) => {
     element.hidden = !pwa
@@ -140,25 +98,13 @@ export const setupSettings = (): void => {
     dialog.querySelectorAll<HTMLElement>('.cache-section').forEach((el) => {
       el.hidden = true
     })
-    void (async () => {
-      let leftovers = false
-      try {
-        if (navigator.serviceWorker) {
-          const regs = await navigator.serviceWorker.getRegistrations()
-          leftovers = regs.length > 0
-        }
-        if (!leftovers && 'caches' in window) {
-          leftovers = (await caches.keys()).length > 0
-        }
-      } catch {
-        // 判定できなければ隠したままにする
-      }
+    void appUpdater.hasServiceWorkerOrCaches().then((leftovers) => {
       if (leftovers) {
         dialog.querySelectorAll<HTMLElement>('.cache-section').forEach((el) => {
           el.hidden = false
         })
       }
-    })()
+    })
   }
 
   const setElementText = (element: HTMLElement | null, message: string) => {
@@ -184,10 +130,7 @@ export const setupSettings = (): void => {
   // --- ステータス欄 -------------------------------------------------------
 
   if (currentVersionText) {
-    currentVersionText.textContent = formatVersionLabel(
-      __APP_VERSION__,
-      getRunningBuildStamp(),
-    )
+    currentVersionText.textContent = appUpdater.runningVersionLabel
   }
 
   const renderNetworkState = () => {
@@ -201,66 +144,41 @@ export const setupSettings = (): void => {
 
   // --- アップデート -------------------------------------------------------
 
-  let latestInfo: ServerVersionInfo | null = null
-  let updateAvailable = false
-
+  // 確認・適用は pwa-app-update が行い、ここでは状態を表示するだけ
   const renderUpdateState = () => {
+    const state = appUpdater.getState()
     if (latestVersionText) {
-      latestVersionText.textContent = latestInfo
-        ? formatVersionLabel(latestInfo.appVersion, latestInfo.version)
-        : '取得できませんでした'
+      latestVersionText.textContent = state.latest
+        ? formatVersionLabel(state.latest.appVersion, state.latest.version)
+        : state.checked
+          ? messages.latestUnknown
+          : messages.latestChecking
     }
     if (badge) {
-      badge.hidden = !updateAvailable
+      badge.hidden = !state.available
     }
     if (updateButtonBadge) {
-      updateButtonBadge.hidden = !updateAvailable
+      updateButtonBadge.hidden = !state.available
     }
     if (applyUpdateButton) {
-      applyUpdateButton.hidden = !updateAvailable
+      applyUpdateButton.hidden = !state.available
+      applyUpdateButton.disabled = state.applying
     }
-    setUpdateNote(updateAvailable ? '新しいバージョンがあります。' : '')
-  }
-
-  /** 更新確認。showResult が真のときだけ結果をステータス欄へ出す。 */
-  const runUpdateCheck = async (showResult: boolean) => {
     if (checkUpdateButton) {
-      checkUpdateButton.disabled = true
+      checkUpdateButton.disabled = state.checking || state.applying
     }
-    try {
-      const result = await checkForUpdate()
-      latestInfo = result.info
-      updateAvailable = result.available
-      renderUpdateState()
-      if (!showResult) {
-        return
-      }
-      if (result.info === null) {
-        setUpdateNote('確認できませんでした。通信環境を確認してください。')
-        return
-      }
-      if (!result.available) {
-        setUpdateNote('最新の状態です。')
-      }
-    } finally {
-      if (checkUpdateButton) {
-        checkUpdateButton.disabled = false
-      }
-    }
+    setUpdateNote(state.note)
   }
+  appUpdater.subscribe(renderUpdateState)
+  renderUpdateState()
 
   checkUpdateButton?.addEventListener('click', () => {
-    setUpdateNote('更新を確認しています...')
-    void runUpdateCheck(true)
+    void appUpdater.check({ showResult: true })
   })
 
   applyUpdateButton?.addEventListener('click', () => {
-    void (async () => {
-      applyUpdateButton.disabled = true
-      setUpdateNote('更新を適用しています...')
-      await applyUpdateNow()
-      // ここには基本的に戻らない(リロードされる)
-    })()
+    // 成功するとリロードされる。失敗の文言は状態の note に入る
+    void appUpdater.apply()
   })
 
   // --- データのダウンロード -----------------------------------------------
@@ -372,14 +290,11 @@ export const setupSettings = (): void => {
   clearCacheButton?.addEventListener('click', () => {
     void (async () => {
       clearCacheButton.disabled = true
-      setCacheStatus('キャッシュを削除しています...')
-      await clearServiceWorkersAndCaches()
-      if (pwa) {
-        // 解除したままだとオフライン起動できなくなるため、その場で登録し直す
-        // (Web版は残骸の掃除が目的なので登録しない)
-        registerAppServiceWorker()
-      }
-      setCacheStatus('キャッシュをクリアしました。')
+      setCacheStatus(messages.clearingCache)
+      // PWA ではオフラインで起動できるよう、その場で SW を登録し直す
+      // (Web版は残骸の掃除が目的なので登録しない)
+      await appUpdater.clearCaches()
+      setCacheStatus(messages.cacheCleared)
       clearCacheButton.disabled = false
       void renderCacheSizeLine()
     })()
@@ -396,7 +311,7 @@ export const setupSettings = (): void => {
       resetButton.disabled = true
       setResetStatus('初期化しています...')
       removeAllAppStorage()
-      await clearServiceWorkersAndCaches()
+      await appUpdater.clearCaches()
       window.location.reload()
     })()
   })
@@ -414,7 +329,7 @@ export const setupSettings = (): void => {
     dialog.focus({ preventScroll: true })
     // 開くたびに最新情報へ更新する(結果メッセージは出さない)
     if (pwa) {
-      void runUpdateCheck(false)
+      void appUpdater.check()
       void renderCacheSizeLine()
     }
   })
@@ -426,8 +341,5 @@ export const setupSettings = (): void => {
   // 外にあるときだけ閉じる(パディング部分のタップでは閉じない)。
   closeOnBackdropClick(dialog)
 
-  // 起動時に一度だけ更新を確認し、あれば歯車にバッジを出す(適用はしない)。
-  if (pwa) {
-    void runUpdateCheck(false)
-  }
+  // 起動時の更新の確認は main.ts の appUpdater.start() が行う
 }
