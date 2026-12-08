@@ -505,6 +505,8 @@ export const setupStudentGrid = (entries: readonly QuizEntry[]): void => {
   // 再生中のカードは要素参照で持つ。名前をセレクタに埋め込まないため
   // 記号を含む名前でも壊れない。
   let playingCard: HTMLElement | null = null
+  /** play() の結果が最新の再生のものかを見分ける通し番号。 */
+  let playRequest = 0
 
   const resetAudio = () => {
     if (!playingCard) return
@@ -554,11 +556,24 @@ export const setupStudentGrid = (entries: readonly QuizEntry[]): void => {
     sharedAudioPlayer.src = resolveAssetUrl(clip.file)
     sharedAudioPlayer.currentTime = 0
     sharedAudioPlayer.load()
+    // 読み込み中に次のカードを押すと、前の play() は AbortError で後から reject
+    // される。その後始末を無条件に行うと、新しく鳴らし始めた音まで止めてしまう
+    // (素早く 2 回押すと無音になっていた)。この再生がまだ最新のときだけ扱う。
+    const request = ++playRequest
+    const isLatest = () => request === playRequest && playingCard === card
     const playPromise = sharedAudioPlayer.play()
     if (playPromise !== undefined) {
       playPromise
-        .then(() => card.querySelector('img')?.classList.add('playing'))
-        .catch(() => resetAudio())
+        .then(() => {
+          if (isLatest()) {
+            card.querySelector('img')?.classList.add('playing')
+          }
+        })
+        .catch(() => {
+          if (isLatest()) {
+            resetAudio()
+          }
+        })
     }
   }
 

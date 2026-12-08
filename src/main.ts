@@ -4,10 +4,7 @@ import fitty from 'fitty'
 
 import { setupStudentGrid } from '@/cardList'
 import { setupAnalytics } from '@/lib/analytics'
-import {
-  applyPendingAppUpdate,
-  registerAppServiceWorker,
-} from '@/lib/appUpdate'
+import { appUpdater } from '@/lib/appUpdate'
 import { resolveAssetUrl } from '@/lib/assetPath'
 import { setupConsoleEasterEgg } from '@/lib/consoleEasterEgg'
 import {
@@ -16,10 +13,8 @@ import {
   type QuizEntry,
 } from '@/lib/interfaces'
 import { APP_ERROR_TEXT } from '@/lib/uiText'
-import { isPwaMode, setupSettings } from '@/settings'
+import { setupSettings } from '@/settings'
 import './styles.css'
-
-declare const __APP_VERSION__: string
 
 let pageSwitchGuard: ((targetId: string) => boolean) | null = null
 
@@ -115,15 +110,10 @@ const loadEntries = async (): Promise<QuizEntry[]> => {
 document.addEventListener('touchstart', () => {}, { passive: true })
 
 const bootstrap = async () => {
-  // 通常のブラウザタブでは黙って自動更新する。
-  // PWA(スタンドアロン)では設定画面からの手動更新+バッジ表示に切り替える。
-  if (!isPwaMode()) {
-    void applyPendingAppUpdate()
-  } else {
-    // PWA では SW が音声・画像のキャッシュ配信とオフライン起動を担う。
-    // 通常のブラウザタブは従来どおり SW なしで動かす。
-    registerAppServiceWorker()
-  }
+  // 通常のブラウザタブでは黙って自動更新する。PWA(スタンドアロン)では
+  // SW を登録し(音声・画像のキャッシュ配信とオフライン起動を担う)、
+  // 更新は確認してバッジを出すだけにする(適用は設定画面から)。
+  appUpdater.start()
   setupAnalytics()
   setupSettings()
   setupFontLoadRefit()
