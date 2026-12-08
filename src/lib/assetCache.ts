@@ -1,13 +1,15 @@
+import { appUpdateConfig } from '../../pwa-app-update.config'
+
 import { resolveAssetUrl } from '@/lib/assetPath'
 
 /**
  * 設定画面の「キャッシュ」欄を支えるモジュール。
  * ビルド時に生成される cache-manifest.json(全配信ファイルの一覧とサイズ)を元に、
  * サーバー上の総サイズ表示・端末に保存済みの割合表示・一括ダウンロードを行う。
- * キャッシュ名は sw.js のランタイムキャッシュと共有する。
+ * キャッシュ名は Service Worker (pwa-app-update) と共有する。
  */
 
-export const ASSET_CACHE_NAME = 'bluaka-title-call-quiz-assets-v1'
+export const ASSET_CACHE_NAME = appUpdateConfig.cacheName
 
 const MANIFEST_FETCH_TIMEOUT_MS = 10000
 
@@ -70,7 +72,10 @@ export function formatBytes(bytes: number): string {
 
 export const fetchCacheManifest = async (): Promise<CacheManifest | null> => {
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), MANIFEST_FETCH_TIMEOUT_MS)
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    MANIFEST_FETCH_TIMEOUT_MS,
+  )
   try {
     const response = await fetch(
       `${resolveAssetUrl('cache-manifest.json')}?t=${Date.now()}`,
