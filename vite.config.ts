@@ -1,14 +1,34 @@
 import { fileURLToPath, URL } from 'node:url'
+import { stripVTControlCharacters } from 'node:util'
 
 import { pwaAppUpdate } from 'pwa-app-update/vite'
-import { defineConfig, loadEnv } from 'vite'
+import { createLogger, defineConfig, loadEnv, type Logger } from 'vite'
 
 import { appUpdateConfig } from './pwa-app-update.config'
+
+/**
+ * Cloudflare Pages のビルドログは色の制御文字(ESC[32m など)を解釈せず
+ * 文字のまま表示するため、ファイル一覧が文字化けのように見える。
+ * Cloudflare 上(CF_PAGES=1)でだけ制御文字を取り除く。手元の色はそのまま。
+ */
+function plainLogger(): Logger | undefined {
+  if (!process.env.CF_PAGES) {
+    return undefined
+  }
+  const logger = createLogger()
+  for (const level of ['info', 'warn', 'warnOnce', 'error'] as const) {
+    const original = logger[level].bind(logger)
+    logger[level] = (msg, options) =>
+      original(stripVTControlCharacters(msg), options)
+  }
+  return logger
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     base: env.BASE_PATH || '/',
+    customLogger: plainLogger(),
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
