@@ -972,9 +972,11 @@
         音声・画像などの全データをまとめて端末に保存します。モバイル回線では通信量にご注意ください（Wi-Fi
         推奨）。
       </p>
+      <!-- pwa-only は付けない(PWA で一括表示されて空のバーが出るため)。
+           表示はダウンロード中だけ settings.ts が切り替える -->
       <div
         id="settings-download-progress"
-        class="settings-download-progress pwa-only"
+        class="settings-download-progress"
         hidden
       >
         <progress
