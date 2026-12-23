@@ -259,7 +259,7 @@ const findEdits = (matches: Match[], overrides: Overrides): Change[] =>
     const review: string[] = []
     if (name !== student.name && !fixed.name) {
       review.push(
-        `名前が「${student.name}」から「${name}」に変わる。2.x の進捗は名前がキーなので、この生徒の攻略済みが消えて見える。3.0.0 までは overrides.json の students["${id}"].name に今の名前を書いて固定する`,
+        `名前が「${student.name}」から「${name}」に変わる。今の進捗は名前がキーなので、この生徒の攻略済みが消えて見える。画面を作り直すまでは overrides.json の students["${id}"].name に今の名前を書いて固定する`,
       )
     }
     if (cv !== student.cv && !fixed.cv) {
@@ -430,7 +430,7 @@ export const checkOverrides = (
     ),
     ...unreadable.map(
       ({ name, reading = name }) =>
-        `${name} の読みに漢字が残っています（${reading}）。3.0.0 の画面で、かなでも答えられるようにするためのものです。overrides.json の "readings" の中に、"巫女": "ミコ" のように書くと、この知らせは止まります`,
+        `${name} の読みに漢字が残っています（${reading}）。作り直した画面で、かなでも答えられるようにするためのものです。overrides.json の "readings" の中に、"巫女": "ミコ" のように書くと、この知らせは止まります`,
     ),
   ]
 }

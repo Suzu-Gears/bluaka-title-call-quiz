@@ -3,7 +3,7 @@ import type { QuizEntry, TitleCallClip } from '@/lib/interfaces'
 
 import { parseFile } from './ledger'
 
-/** 2.x の画面が読む final.json。3.0.0 で画面が目録を直接読むようになったら消す。 */
+/** 今の画面が読む final.json。作り直した画面が目録を直接読むようになったら消す。 */
 
 const costumeOf = (name: string) => /（([^）]+)）/.exec(name)?.[1] ?? ''
 const withoutCostume = (name: string) => name.replace(/（[^）]+）/g, '').trim()
