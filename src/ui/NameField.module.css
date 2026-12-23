@@ -1,0 +1,55 @@
+@layer ui {
+  .root {
+    position: relative;
+  }
+
+  /* 4 行半で切り、下に続きがあると分かるようにする */
+  .list {
+    position: absolute;
+    inset: calc(100% + 4px) 0 auto;
+    z-index: 1;
+    max-height: calc(48px * 4.5);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-white);
+    box-shadow: var(--ba-sh-btn);
+  }
+
+  .option {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 10px;
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-sm);
+    line-height: 1.2;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .option:active {
+    background: var(--ba-seg-off);
+  }
+
+  @media (hover: hover) {
+    .option:hover {
+      background: var(--ba-seg-off);
+    }
+  }
+
+  .option[aria-selected='true'] {
+    background: var(--ba-navy-deep);
+    color: var(--ba-on-dark);
+  }
+
+  .image {
+    --image-r: var(--ba-r-sm);
+
+    flex: none;
+    width: 36px;
+  }
+}

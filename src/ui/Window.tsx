@@ -1,0 +1,103 @@
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+
+import { cx } from './cx'
+import { IconButton } from './IconButton'
+import { CloseIcon } from './icons'
+import shared from './shared.module.css'
+import { useToastHost } from './Toast'
+import css from './Window.module.css'
+
+/**
+ * 開いてからこの時間(ms)は、幕を押しても閉じない。
+ * 開くボタンを二度押しすると、2 回目が幕に当たるため。
+ */
+const VEIL_DELAY = 400
+
+type Props = {
+  open: boolean
+  title: string
+  /** ×・Escape・後ろの幕で呼ぶ。`open` を false にすること */
+  onClose: () => void
+  children: ReactNode
+  /** 下に固定する操作。1つなら中央、2つなら等分に並ぶ */
+  actions?: ReactNode
+}
+
+/** 画面に重ねて出す窓。長い中身は、窓の中だけがスクロールする。 */
+export const Window = ({ open, title, onClose, children, actions }: Props) => {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const openedAt = useRef(0)
+  const pressedVeil = useRef(false)
+  const titleId = useId()
+  useToastHost(ref, open)
+
+  // 部品ごと消えるときも、要素が残っているうちに閉じてフォーカスを戻す
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    if (!open || !dialog) return
+    // 開いている間は後ろのスクロールを止める。スクロールバーが場所を取る
+    // 環境では、消えた分だけ画面が横へずれるので、場所を残す
+    const root = document.documentElement
+    const hasScrollbar = window.innerWidth > root.clientWidth
+    root.style.scrollbarGutter = hasScrollbar ? 'stable' : ''
+    dialog.showModal()
+    // 任せると × に移り、iOS の Safari では指で開いても輪が出る
+    titleRef.current?.focus()
+    // 閉じても残る前回のスクロール位置を、先頭へ戻す
+    bodyRef.current?.scrollTo(0, 0)
+    openedAt.current = performance.now()
+    return () => dialog.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      className={css.veil}
+      aria-labelledby={titleId}
+      onClose={(event) => {
+        // Escape や Android の「戻る」では、ブラウザが先に閉じる
+        if (open && !event.currentTarget.open) onClose()
+      }}
+      onPointerDown={(event) => {
+        pressedVeil.current =
+          event.target === event.currentTarget &&
+          performance.now() - openedAt.current > VEIL_DELAY
+      }}
+      onClick={(event) => {
+        // 窓の中から字を選んで外で離したときは閉じない
+        if (pressedVeil.current && event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
+    >
+      <div className={css.window}>
+        <div className={css.head}>
+          <h2
+            ref={titleRef}
+            id={titleId}
+            className={cx(css.title, shared.bold)}
+            tabIndex={-1}
+          >
+            {title}
+          </h2>
+          <div className={css.close}>
+            <IconButton icon={<CloseIcon />} label="閉じる" onClick={onClose} />
+          </div>
+        </div>
+        {/* 押せる物が無い長い文も、キーボードでスクロールできるようにする */}
+        <div
+          ref={bodyRef}
+          className={css.body}
+          role="group"
+          aria-labelledby={titleId}
+          tabIndex={0}
+        >
+          {children}
+        </div>
+        {actions && <div className={css.actions}>{actions}</div>}
+      </div>
+    </dialog>
+  )
+}

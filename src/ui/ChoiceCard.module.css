@@ -1,0 +1,40 @@
+@layer ui {
+  .card {
+    --board-r: var(--ba-r-card);
+    --board-shadow: var(--ba-sh-card);
+    --image-r: var(--ba-r-tag);
+    padding: 6px 6px 8px;
+  }
+
+  .label {
+    display: block;
+    margin-top: 6px;
+    container-type: inline-size;
+  }
+
+  .tag {
+    height: 40px;
+    margin-inline: 4px;
+    padding-inline: 3px;
+    font-size: var(--ba-fs-sm);
+    line-height: 17px;
+  }
+
+  /* StudentName の fitNarrow と同じ境目 */
+  @container (max-width: 127px) {
+    .tag {
+      margin-inline: 1px;
+      padding-inline: 2px;
+      font-size: var(--ba-fs-body);
+      line-height: 16px;
+    }
+  }
+
+  /* 右のカードの縁に 3px 掛かるので、後ろに隠れないように前へ出す */
+  .mark {
+    position: absolute;
+    top: -15px;
+    right: -15px;
+    z-index: 1;
+  }
+}

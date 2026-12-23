@@ -1,0 +1,123 @@
+/*
+ * 見た目の値。ゲームの画面写真 14 枚を測って決めた。
+ * 写真(幅 2000px)から幅 375px への換算は、枠と操作の部品が 0.5 倍、4択の
+ * カードが 0.7 倍、一覧のカードが 0.37 倍、生徒選択が 0.65 倍。
+ * 押せる部品は 44px 以上、字は 14px 以上にする。
+ */
+@layer tokens {
+  :root {
+    /* 平行四辺形。傾きはこの 1 つだけ。inset は tan10° / 2 で、
+       高さに掛けると、傾けた分のはみ出しを打ち消す余白になる */
+    --ba-skew: -10deg;
+    --ba-skew-inset: 0.0882;
+
+    /* 字 */
+    --ba-ink: #2d4562;
+    --ba-text: #3a3b3b;
+    --ba-text-sub: #5f676b; /* 窓・一覧・行の上だけ。背景の上では薄すぎる */
+    --ba-text-hint: #6b6f73;
+    --ba-placeholder: #6b727a;
+    --ba-on-dark: #fff;
+    --ba-on-yellow: #492214;
+
+    /* 紺と青。選択中(deep)と見出し(head)は別の紺にして見分ける */
+    --ba-navy-deep: #163757;
+    --ba-navy-head: #304f72;
+    --ba-navy-tag: #445367;
+    --ba-navy-trough: #2b3f5f;
+    --ba-teal: #255a7e;
+    --ba-blue: #466399;
+
+    /* 黄は、先へ進む決め手。水色は、確定・開く・聴く */
+    --ba-yellow: #f4ea4c;
+    --ba-yellow-line: #ffee22;
+    --ba-yellow-name: #faf39f;
+    --ba-yellow-frame: #fde80a;
+    --ba-cyan: #7df;
+
+    /* 正誤 */
+    --ba-ok: #cbff01;
+    --ba-ok-glow: #a5dba9;
+    --ba-ok-mark: #3f9f16;
+    --ba-ok-ink: #176d20;
+    --ba-ok-face: #b6ee67;
+    --ba-ng: #cb1a24;
+
+    /* 小札と星 */
+    --ba-info: #0077b8;
+    --ba-done: #707070;
+    --ba-dot: #fb4415;
+    --ba-star: #fae433;
+    --ba-star-line: #766148;
+    --ba-star-off: #cacdcc;
+
+    /* 面 */
+    --ba-white: #fff;
+    --ba-bar: #f9fbfa;
+    --ba-win: #f7f7f5;
+    --ba-page: #f3fcfd;
+    --ba-row: #f1f3f4;
+    --ba-tray: #d8dadc;
+    --ba-btn-white: #f3f3f3;
+    --ba-seg-off: #e8f3f6;
+    --ba-off: #d7d7d7;
+    --ba-off-ink: #5a5a5a;
+    --ba-list-head: #8abbd1;
+    --ba-list-frame: #6ea3be;
+    --ba-veil: rgba(0, 0, 0, 0.54);
+
+    /* 線と、ぼけない縁 */
+    --ba-line: #d4d4d5;
+    --ba-line-strong: #808b94;
+    --ba-list-line: #58758d;
+    --ba-page-line: #b2c0c0;
+    --ba-edge: #1b242d;
+    --ba-card-edge: #686a70;
+    --ba-row-edge: #46575f;
+
+    /* 角丸 */
+    --ba-r-sm: 3px;
+    --ba-r-tag: 4px;
+    --ba-r-md: 8px;
+    --ba-r-lg: 10px;
+    --ba-r-card: 11px;
+
+    /* 影 */
+    --ba-sh-btn: 0 2px 3px rgba(0, 0, 0, 0.28);
+    --ba-sh-white: 0 3px 2px rgba(0, 0, 0, 0.16);
+    --ba-sh-bar: 0 1.5px 1.5px rgba(4, 42, 70, 0.32);
+    --ba-sh-foot: 0 -1px 2px rgba(4, 42, 70, 0.3);
+    --ba-sh-win: 0 2px 0 var(--ba-edge), 0 6px 3px -1px rgba(0, 0, 0, 0.48);
+    --ba-sh-card: 0 3px 0 var(--ba-card-edge), 0 0 0 1px rgba(0, 0, 0, 0.08);
+    --ba-sh-row: inset 0 0 0 1px #fff, 0 3px 0 var(--ba-row-edge);
+    --ba-sh-mark: 0 1px 3px rgba(0, 0, 0, 0.35);
+
+    /* 大きさ */
+    --ba-h-bar: 48px;
+    --ba-h-lg: 60px;
+    --ba-h-md: 52px;
+    --ba-h-sm: 44px;
+    --ba-gutter: 16px;
+
+    /* 字の大きさ */
+    --ba-fs-xl: 22px;
+    --ba-fs-lg: 20px;
+    --ba-fs-md: 18px;
+    --ba-fs-sm: 16px;
+    --ba-fs-body: 14px;
+
+    /* 動き */
+    --ba-t-press: 0.1s ease-out;
+    --ba-t-win: 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ba-t-bar: 0.18s ease-out;
+
+    /* キーボードの輪の色。暗い面の上では、その部品が白に変える */
+    --ba-focus: var(--ba-navy-deep);
+
+    /* 安全領域。試験で上書きできるように変数にしておく */
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+  }
+}

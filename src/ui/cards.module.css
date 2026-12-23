@@ -1,0 +1,78 @@
+/* 生徒カードどうしで使い回す形。部品側(layer ui)の指定が必ず勝つ */
+@layer shared {
+  /* 白い台紙。--board-r と --board-shadow を渡す */
+  .board {
+    position: relative;
+    display: block;
+    width: 100%;
+    border-radius: var(--board-r);
+    background: var(--ba-white);
+    box-shadow: var(--board-shadow);
+  }
+
+  /* 台紙の縁に重ねる枠。生徒選択の「選んだ」も正解と同じ黄緑を使う */
+  .selected {
+    --frame: var(--ba-yellow-frame);
+  }
+
+  .correct {
+    --frame: var(--ba-ok);
+    --frame-glow: 0 0 5px var(--ba-ok-glow);
+  }
+
+  .wrong {
+    --frame: var(--ba-ng);
+  }
+
+  .selected::after,
+  .correct::after,
+  .wrong::after {
+    content: '';
+    position: absolute;
+    inset: var(--frame-inset, -1.5px);
+    border: var(--frame-w, 4px) solid var(--frame);
+    border-radius: var(--frame-r, calc(var(--board-r) + 1px));
+    box-shadow: var(--frame-glow, none);
+    pointer-events: none;
+  }
+
+  /* 画像だけを薄くする。名前は読めるままにする */
+  .dimmed img {
+    filter: grayscale(0.7);
+    opacity: 0.5;
+  }
+
+  /* 紺の札。shared の slant と一緒に使う */
+  .tag {
+    --face: var(--ba-navy-tag);
+    --slant-r: var(--ba-r-tag);
+    display: grid;
+    place-items: center;
+    color: var(--ba-on-dark);
+    text-align: center;
+  }
+
+  /* 名前が台紙の外にあるカード。輪は台紙(最初の子)にだけ付ける */
+  .captioned {
+    display: block;
+    width: 100%;
+  }
+
+  .captioned:focus-visible {
+    outline: none;
+  }
+
+  .captioned:focus-visible > :first-child {
+    outline: 3px solid var(--ba-focus);
+    outline-offset: 2px;
+  }
+
+  .caption {
+    display: block;
+    margin-inline: -4px;
+    font-size: var(--ba-fs-body);
+    letter-spacing: -0.02em;
+    text-align: center;
+    text-wrap: balance;
+  }
+}

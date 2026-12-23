@@ -1,0 +1,142 @@
+@layer ui {
+  html:has(.veil[open]) {
+    overflow: hidden;
+  }
+
+  /* 幕は dialog 自身に塗る。::backdrop は閉じた瞬間に消えるので、薄れて
+     消える動きを付けられない(Safari に overlay が無いため) */
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    padding: calc(var(--sat) + 16px) calc(var(--sar) + 16px)
+      calc(var(--sab) + 16px) calc(var(--sal) + 16px);
+    overflow: hidden;
+    border: 0;
+    background: var(--ba-veil);
+    color: var(--ba-text);
+    opacity: 0;
+    transition:
+      opacity 0.15s,
+      display 0.15s allow-discrete;
+  }
+
+  .veil[open] {
+    display: flex;
+    opacity: 1;
+  }
+
+  /* 薄れて消える間も、後ろの画面を押せるようにする */
+  .veil:not([open]) {
+    pointer-events: none;
+  }
+
+  .veil::backdrop {
+    display: none;
+  }
+
+  .window {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 480px;
+    max-height: 100%;
+    overflow: hidden;
+    border-radius: var(--ba-r-lg);
+    background: var(--ba-win);
+    box-shadow: var(--ba-sh-win);
+    transition: transform var(--ba-t-win);
+  }
+
+  @starting-style {
+    .veil[open] {
+      opacity: 0;
+    }
+
+    .veil[open] .window {
+      transform: translateY(24px);
+    }
+  }
+
+  .head {
+    position: relative;
+    display: flex;
+    flex: none;
+    justify-content: center;
+    height: 44px;
+    padding-inline: 44px;
+    border-bottom: 1px solid #e1e4e3;
+    background: var(--ba-bar);
+  }
+
+  .title {
+    height: 44px;
+    padding: 0 3px;
+    overflow: hidden;
+    border-bottom: 4px solid var(--ba-yellow-line);
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-lg);
+    line-height: 40px;
+    outline: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .close {
+    --icon-ink: var(--ba-ink);
+
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  /* 窓の端で切れるので、輪は内側に出す */
+  .close :focus-visible,
+  .body:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .body {
+    min-height: 0;
+    padding: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .body:not(:last-child) {
+    padding-bottom: 6px;
+  }
+
+  .actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 12px 12px;
+  }
+
+  .actions > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .actions > :only-child {
+    flex: 0 1 190px;
+  }
+
+  /* 白いボタンが読む値。窓の地も白に近いので、縁を付けて見分ける */
+  .body,
+  .actions {
+    --plain-face: var(--ba-white);
+    --plain-ink: var(--ba-teal);
+    --plain-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.35), 0 3px 2px rgba(0, 0, 0, 0.14);
+  }
+}

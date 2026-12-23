@@ -1,8 +1,10 @@
 import { fileURLToPath, URL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
+import react from '@vitejs/plugin-react'
 import { pwaAppUpdate } from 'pwa-app-update/vite'
-import { createLogger, defineConfig, loadEnv, type Logger } from 'vite'
+import { createLogger, loadEnv, type Logger } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 import { appUpdateConfig } from './pwa-app-update.config'
 
@@ -36,6 +38,7 @@ export default defineConfig(({ mode }) => {
     },
     // __BUILD_STAMP__ / __APP_VERSION__ の埋め込みと、version.json・
     // cache-manifest.json・sw.js の書き出しは pwa-app-update が行う
-    plugins: [pwaAppUpdate({ config: appUpdateConfig })],
+    plugins: [react(), pwaAppUpdate({ config: appUpdateConfig })],
+    test: { environment: 'node', include: ['src/**/*.test.ts'] },
   }
 })

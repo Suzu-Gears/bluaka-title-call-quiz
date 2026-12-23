@@ -1,0 +1,11 @@
+@layer ui {
+  .dot {
+    position: relative;
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    transform: rotate(45deg);
+    border-radius: var(--ba-r-tag);
+    background: var(--ba-dot);
+  }
+}

@@ -1,0 +1,32 @@
+@layer ui {
+  /* 左右の 1px は、傾けた分のはみ出し */
+  .ticks {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 10px;
+    padding-inline: 1px;
+  }
+
+  .tick {
+    flex: 1;
+    height: 100%;
+    transform: skewX(var(--ba-skew));
+    border: 1px solid var(--ba-navy-trough);
+    background: var(--ba-navy-trough);
+  }
+
+  .current {
+    background: var(--ba-white);
+  }
+
+  .correct {
+    background: var(--ba-ok);
+  }
+
+  .wrong {
+    height: 50%;
+    border-color: var(--ba-ng);
+    background: var(--ba-ng);
+  }
+}

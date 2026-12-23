@@ -1,0 +1,25 @@
+@layer ui {
+  .board {
+    --board-r: 7px;
+    --board-shadow: 0 1.5px 0 var(--ba-card-edge);
+    --frame-glow: none;
+    --frame-inset: 0;
+    --frame-w: 3px;
+    --frame-r: 7px;
+    --image-r: var(--ba-r-sm);
+    padding: 5px;
+  }
+
+  .mark {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    z-index: 1;
+  }
+
+  .caption {
+    margin-top: 6px;
+    color: var(--ba-ink);
+    line-height: 17px;
+  }
+}

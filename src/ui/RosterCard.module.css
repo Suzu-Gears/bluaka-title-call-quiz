@@ -1,0 +1,52 @@
+@layer ui {
+  /* 影は、切り抜く台紙の外側に付ける */
+  .photo {
+    display: block;
+    border-radius: 5px;
+    filter: drop-shadow(0 0 0.7px #aab2b6)
+      drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
+  }
+
+  /* 右下の切れ込みは余白の 2 倍まで。それより大きいと画像に掛かる */
+  .paper {
+    --image-r: 2px;
+    display: block;
+    padding: 4px;
+    border-radius: 5px;
+    background: var(--paper, var(--ba-white));
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - 8px),
+      calc(100% - 8px) 100%,
+      0 100%
+    );
+  }
+
+  .caption {
+    margin-top: 5px;
+    color: var(--caption-ink, var(--ba-text-sub));
+    line-height: 18px;
+  }
+
+  .playing {
+    --paper: var(--ba-cyan);
+    --caption-ink: var(--ba-ink);
+  }
+
+  /* 名前の下の黄色い線。折り返しても行ごとに引く */
+  .marker {
+    background: linear-gradient(var(--ba-yellow-name), var(--ba-yellow-name)) 0
+      100% / 100% 3px no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* 幅 320px の画面では 7 字が 1 行に入らない。ここを入れ物にすると、
+     StudentName の fitNarrow が効く */
+  @media (max-width: 340px) {
+    .caption {
+      container-type: inline-size;
+    }
+  }
+}

@@ -1,0 +1,13 @@
+@layer ui {
+  .grid {
+    display: grid;
+    /* 74.5px は、名前の 1 行に 6 字が入る幅(左右へ 4px ずつ出る分を引く)。
+       幅 375px で 4 列、それより狭いと 3 列になる */
+    grid-template-columns: repeat(auto-fill, minmax(74.5px, 1fr));
+    gap: 12px 8px;
+    align-items: start;
+    padding: 10px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-page);
+  }
+}

@@ -1,0 +1,41 @@
+@layer ui {
+  .name {
+    line-break: strict;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+
+  .part {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  /* 全角の括弧は外側の半分が空いている。詰めて、見た目を中央に置く */
+  .paren {
+    margin-inline: -0.45em;
+  }
+
+  .wrap {
+    text-wrap: balance;
+    word-break: break-all;
+  }
+
+  .wrap .part {
+    display: inline;
+    margin-inline: 0;
+    white-space: normal;
+  }
+
+  @container (max-width: 127px) {
+    .wrapNarrow {
+      text-wrap: balance;
+      word-break: break-all;
+    }
+
+    .wrapNarrow .part {
+      display: inline;
+      margin-inline: 0;
+      white-space: normal;
+    }
+  }
+}

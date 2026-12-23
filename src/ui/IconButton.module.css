@@ -1,0 +1,20 @@
+@layer ui {
+  /* 絵の色はふつう青。窓の × のように変える所では --icon-ink を渡す */
+  .button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--ba-r-tag);
+    color: var(--icon-ink, var(--ba-blue));
+  }
+
+  .button:focus-visible {
+    outline-offset: 2px;
+  }
+
+  .button:is(:disabled, [aria-disabled='true']) {
+    color: var(--ba-line-strong);
+  }
+}

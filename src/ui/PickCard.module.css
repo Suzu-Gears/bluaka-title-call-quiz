@@ -1,0 +1,51 @@
+@layer ui {
+  .card {
+    --board-r: var(--ba-r-lg);
+    --board-shadow: 0 3px 0 var(--ba-card-edge);
+    --image-r: var(--ba-r-tag);
+    padding: 4px 4px 7px;
+  }
+
+  /* 枠は左右の辺を通し、上下の辺は両端の 25px だけ残す */
+  .picked::after {
+    mask: linear-gradient(90deg, #000 25px, #0000 0 calc(100% - 25px), #000 0);
+  }
+
+  /* 枠の光は mask で一緒に消えるので、別に描く */
+  .picked::before {
+    content: '';
+    position: absolute;
+    inset: -1.5px;
+    border-radius: 11px;
+    box-shadow: var(--frame-glow);
+    pointer-events: none;
+  }
+
+  .tag {
+    height: 36px;
+    margin: 5px 4px 0;
+    /* 無いと、幅 360px と 402px で 1 行の名前が斜めの辺に触れる。
+       増やすと、360px で「（クリスマス）」が 1 行に入らない */
+    padding-inline: 0.5px;
+    font-size: var(--ba-fs-body);
+    letter-spacing: -0.02em;
+    line-height: 15px;
+  }
+
+  /* 番号の札。左だけ半円で、枠の内側に付く */
+  .order {
+    position: absolute;
+    top: 7px;
+    right: 2.5px;
+    display: grid;
+    place-items: center;
+    min-width: 27px;
+    height: 25px;
+    padding: 0 2px 0 4px;
+    border-radius: 13px 0 0 13px;
+    background: var(--ba-ok-face);
+    color: var(--ba-ok-ink);
+    font-size: var(--ba-fs-sm);
+    line-height: 1;
+  }
+}

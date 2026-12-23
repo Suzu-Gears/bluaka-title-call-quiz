@@ -1,0 +1,64 @@
+/* 部品どうしで使い回す形。部品側(layer ui)の指定が必ず勝つ */
+@layer shared {
+  /*
+   * 平行四辺形の土台。土台だけを傾け、字と絵は傾けない。
+   * 地は単色だけにする(濃淡は付けない)。
+   *   --face        地の色
+   *   --slant-h     高さ。左右のはみ出しを箱の中へ収めるときに渡す
+   *   --slant-r     角丸
+   *   --slant-shadow 影
+   */
+  .slant {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .slant::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(var(--slant-h, 0px) * var(--ba-skew-inset));
+    z-index: -1;
+    transform: skewX(var(--ba-skew));
+    border-radius: var(--slant-r, 0);
+    background-color: var(--face);
+    box-shadow: var(--slant-shadow, none);
+  }
+
+  /* 輪も土台と一緒に傾ける */
+  .slant:focus-visible {
+    outline: none;
+  }
+
+  .slant:focus-visible::before {
+    outline: 3px solid var(--ba-focus);
+    outline-offset: 3px;
+  }
+
+  .press {
+    transition: transform var(--ba-t-press);
+  }
+
+  .press:active:not(:disabled, [aria-disabled='true']) {
+    transform: scale(0.95);
+  }
+
+  .bold {
+    -webkit-text-stroke: 0.035em currentColor;
+  }
+
+  .srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .press:active:not(:disabled, [aria-disabled='true']) {
+      transform: none;
+      filter: brightness(0.94);
+    }
+  }
+}

@@ -1,0 +1,17 @@
+@layer screen {
+  .nav:not([hidden]) {
+    display: flex;
+    gap: 4px;
+    padding: calc(var(--sat) + 4px) 12px 4px;
+    background: var(--ba-white);
+  }
+
+  .nav a {
+    padding: 12px 8px;
+    color: var(--ba-ink);
+  }
+
+  .nav a[aria-current] {
+    box-shadow: inset 0 -3px 0 var(--ba-yellow-line);
+  }
+}

@@ -1,0 +1,86 @@
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  button,
+  input {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    /* 長押しで中の字が選ばれ、つまみと拡大鏡が出るのを止める */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  button:disabled,
+  button[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  ul,
+  ol {
+    list-style: none;
+  }
+
+  img,
+  svg {
+    display: block;
+  }
+
+  /* 書体は 1 つの太さしかない。機械的な太字にせず、太らせる所は
+     shared.module.css の bold で縁取る */
+  h1,
+  h2,
+  h3,
+  b,
+  strong {
+    font-size: inherit;
+    font-weight: 400;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: #dfe5ed;
+    color: var(--ba-text);
+    font-family: 'Kosugi Maru', 'Hiragino Maru Gothic ProN', sans-serif;
+    font-size: var(--ba-fs-body);
+    font-synthesis: none;
+    line-height: 1.4;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ba-focus);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

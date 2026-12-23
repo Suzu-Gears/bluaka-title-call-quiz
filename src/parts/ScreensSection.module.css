@@ -1,0 +1,55 @@
+@layer screen {
+  .ticks {
+    padding: 8px 16px;
+  }
+
+  .message {
+    height: 32px;
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-md);
+    text-align: center;
+  }
+
+  /* 低い画面では、再生と問いを 1 行に並べる */
+  @media (max-height: 700px) {
+    .ask {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      height: 64px;
+    }
+
+    .message {
+      height: auto;
+    }
+  }
+
+  .roster {
+    padding: 16px 8px;
+  }
+
+  .pick {
+    padding: 16px 12px;
+  }
+
+  .setup {
+    display: grid;
+    gap: 10px;
+    padding: 16px 16px calc(var(--action-bar-height, 0px) + 16px);
+  }
+
+  .result {
+    padding: 16px;
+  }
+
+  .facts {
+    padding: 4px 4px 0;
+  }
+
+  .goals {
+    display: grid;
+    gap: 6px;
+    padding: 8px 4px 4px;
+  }
+}

@@ -1,0 +1,69 @@
+@layer ui {
+  .button {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    height: var(--slant-h);
+    padding: 0 16px;
+    white-space: nowrap;
+  }
+
+  .lg {
+    --slant-h: var(--ba-h-lg);
+
+    font-size: var(--ba-fs-xl);
+  }
+
+  .md {
+    --slant-h: var(--ba-h-md);
+
+    font-size: var(--ba-fs-md);
+  }
+
+  .sm {
+    --slant-h: var(--ba-h-sm);
+
+    font-size: var(--ba-fs-sm);
+  }
+
+  .primary,
+  .secondary {
+    --slant-r: var(--ba-r-md);
+    --slant-shadow: var(--ba-sh-btn);
+  }
+
+  .primary {
+    --face: var(--ba-yellow);
+
+    color: var(--ba-on-yellow);
+  }
+
+  .secondary {
+    --face: var(--ba-cyan);
+
+    color: var(--ba-ink);
+  }
+
+  /* 窓の中では、窓が --plain-* を渡して見た目を変える */
+  .plain {
+    --face: var(--plain-face, var(--ba-btn-white));
+    --slant-r: var(--ba-r-sm);
+    --slant-shadow: var(--plain-shadow, var(--ba-sh-white));
+
+    color: var(--plain-ink, var(--ba-ink));
+  }
+
+  .button:is(:disabled, [aria-disabled='true']) {
+    --face: var(--ba-off);
+
+    color: var(--ba-off-ink);
+  }
+
+  .button:is(.primary, .secondary):active:not(
+      :disabled,
+      [aria-disabled='true']
+    ) {
+    --slant-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
+  }
+}

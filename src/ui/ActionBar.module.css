@@ -1,0 +1,26 @@
+@layer ui {
+  /* Tab で移った先が、操作欄の後ろに隠れないようにする */
+  html:has(.bar) {
+    scroll-padding-bottom: calc(var(--action-bar-height, 0px) + 16px);
+  }
+
+  .bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 12px calc(var(--sar) + 12px) calc(var(--sab) + 12px)
+      calc(var(--sal) + 12px);
+    background: var(--ba-bar);
+    box-shadow: var(--ba-sh-foot);
+  }
+
+  /* 字の長さや押せるかどうかで、幅が変わらないようにする。拡大表示などで
+     字が入らないときは、縦に並べる */
+  .bar > * {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+}

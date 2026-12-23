@@ -1,0 +1,56 @@
+/* Segment・ToggleGroup・Stepper で共有する、横につながった平行四辺形 */
+@layer ui {
+  /* すき間を 2px にそろえるため、土台は 1 つずつの箱から左右にはみ出す。
+     両端のはみ出しはここの余白に収める */
+  .group {
+    display: flex;
+    gap: 2px;
+    padding-inline: calc(var(--ba-h-sm) * var(--ba-skew-inset));
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .cell {
+    --face: var(--ba-seg-off);
+
+    display: flex;
+    flex: 1;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    height: var(--ba-h-sm);
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-sm);
+    white-space: nowrap;
+  }
+
+  .cell:first-child {
+    --slant-r: var(--ba-r-tag) 0 0 var(--ba-r-tag);
+  }
+
+  .cell:last-child {
+    --slant-r: 0 var(--ba-r-tag) var(--ba-r-tag) 0;
+  }
+
+  .cell:is([aria-checked='true'], [aria-pressed='true']) {
+    --face: var(--ba-navy-deep);
+
+    color: var(--ba-on-dark);
+  }
+
+  .cell[aria-disabled='true'] {
+    --face: var(--ba-off);
+
+    color: var(--ba-off-ink);
+  }
+
+  /* 続いた形なので、押しても縮めない */
+  .cell:active:not([aria-disabled='true'])::before {
+    filter: brightness(0.94);
+  }
+
+  /* 輪が隣の土台に隠れないようにする */
+  .group > :focus-visible {
+    z-index: 1;
+  }
+}

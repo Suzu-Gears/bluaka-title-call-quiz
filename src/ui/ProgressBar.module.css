@@ -1,0 +1,71 @@
+@layer ui {
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--ba-ink);
+  }
+
+  .count {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .count b {
+    font-size: var(--ba-fs-sm);
+    -webkit-text-stroke: 0.035em currentColor;
+  }
+
+  /* 満ちた部分は背景で描く。中に要素を重ねて動かすと、iOS の Safari で
+     描き残しの線が出る */
+  .bar {
+    --fill: var(--ba-cyan);
+
+    flex: 1;
+    min-width: 64px;
+    height: 12px;
+    transform: skewX(var(--ba-skew));
+    border: 1px solid var(--ba-navy-trough);
+    background: linear-gradient(var(--fill) 0 0) 0 0 / 0 100% no-repeat
+      var(--ba-navy-trough);
+    transition: background-size var(--ba-t-bar);
+  }
+
+  .failed {
+    --fill: var(--ba-ng);
+  }
+
+  /* 端から端までを 1.2 秒で往復する */
+  .unknown {
+    background-size: 30% 100%;
+    animation: sweep 0.6s ease-in-out infinite alternate;
+  }
+
+  @keyframes sweep {
+    to {
+      background-position-x: 100%;
+    }
+  }
+
+  /* 止まった 30% の棒は進み具合に見えるので、全体を中間の色で塗る */
+  @media (prefers-reduced-motion: reduce) {
+    .unknown {
+      --fill: color-mix(in srgb, var(--ba-cyan), var(--ba-navy-trough));
+
+      background-size: 100% 100%;
+    }
+  }
+
+  .error {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    color: var(--ba-ink);
+  }
+
+  .error svg {
+    flex: none;
+    color: var(--ba-ng);
+  }
+}
