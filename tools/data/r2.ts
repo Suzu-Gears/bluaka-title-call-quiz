@@ -16,8 +16,13 @@ export interface StoredObject {
 export interface Bucket {
   list(): Promise<StoredObject[]>
   get(key: string): Promise<Uint8Array>
-  /** 既にあれば例外。 */
-  put(key: string, bytes: Uint8Array, contentType: string): Promise<void>
+  /** 既にあれば例外。replacing は、上書きしてよい前の中身の MD5。それと違えば例外。 */
+  put(
+    key: string,
+    bytes: Uint8Array,
+    contentType: string,
+    replacing?: string,
+  ): Promise<void>
 }
 
 /** 手元ではアクセスキーを .env に置く。既にある環境変数は変わらない。 */
@@ -85,14 +90,14 @@ export const openBucket = (env: NodeJS.ProcessEnv): Bucket => {
       }
     },
 
-    async put(key, bytes, contentType) {
+    async put(key, bytes, contentType, replacing) {
       await client.send(
         new PutObjectCommand({
           Bucket,
           Key: key,
           Body: bytes,
           ContentType: contentType,
-          IfNoneMatch: '*',
+          ...(replacing ? { IfMatch: `"${replacing}"` } : { IfNoneMatch: '*' }),
         }),
       )
     },

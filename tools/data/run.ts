@@ -1,10 +1,14 @@
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-/**
- * コマンドとして動かされたときだけ main を動かす。テストから読み込んだだけなら何もしない。
- * 自分で書いた Error は、読む人に向けた文だけを出す。ほかの例外は、調べられるように全部出す。
- */
+/** 自分で書いた Error は、読む人に向けた文だけを出す。ほかの例外は、調べられるように全部出す。 */
+export const printError = (error: unknown) => {
+  console.error(
+    error instanceof Error && error.name === 'Error' ? error.message : error,
+  )
+}
+
+/** コマンドとして動かされたときだけ main を動かす。テストから読み込んだだけなら何もしない。 */
 export const runMain = async (
   url: string,
   main: () => Promise<void>,
@@ -14,9 +18,7 @@ export const runMain = async (
     return
   }
   await main().catch((error: unknown) => {
-    console.error(
-      error instanceof Error && error.name === 'Error' ? error.message : error,
-    )
+    printError(error)
     process.exitCode = 1
   })
 }

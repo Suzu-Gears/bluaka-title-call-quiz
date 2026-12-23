@@ -4,8 +4,9 @@
   "version": "2.1.1",
   "scripts": {
     "dev": "vite",
-    "build": "npm run data:build && vite build",
+    "build": "npm run data:intake && npm run data:build && vite build",
     "preview": "vite preview",
+    "data:intake": "tsx tools/ingest/intake.ts",
     "data:build": "tsx tools/data/build.ts",
     "data:published": "tsx tools/data/published.ts",
     "data:update": "tsx tools/ingest/index.ts",

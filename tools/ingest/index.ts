@@ -3,10 +3,17 @@ import { mkdir, rm } from 'node:fs/promises'
 import { stdin, stdout } from 'node:process'
 import { createInterface } from 'node:readline'
 
-import { formsOf, imageFile, type Data, type Ledger } from '../data/ledger'
+import { complete, openAdded, unrecorded } from '../data/added'
+import {
+  formsOf,
+  imageFile,
+  type Data,
+  type Ledger,
+  type StudentRecord,
+} from '../data/ledger'
 import { folderMedia, openMedia, previewMedia, type Media } from '../data/media'
 import { fetchProduction, pushLedger } from '../data/production'
-import { waitUntilPublished } from '../data/published'
+import { readCurrent, waitUntilPublished } from '../data/published'
 import { loadEnv } from '../data/r2'
 import { runMain } from '../data/run'
 import { applyChanges, idOf, needsReview, type Change } from './change'
@@ -30,8 +37,8 @@ export interface Update {
   message: string
 }
 
-const questionFor = (changes: Change[], others: string[]) => {
-  const isReady = others.length > 0 || !changes.every(needsReview)
+const questionFor = (changes: Change[], hasOthers: boolean) => {
+  const isReady = hasOthers || !changes.every(needsReview)
   const ids = [...new Set(changes.filter(needsReview).map(idOf))]
   return [
     '',
@@ -83,12 +90,15 @@ const filesOf = (change: Change): string[] => {
 /** 見せて、答えを聞き、R2 に置く。目録に書くことが無ければ null。 */
 export const update = async ({
   data,
+  pending = [],
   web,
   media,
   today,
   ask,
 }: {
   data: Data
+  /** data の目録のうち、まだ Git に無い分。 */
+  pending?: StudentRecord[]
   web: Web
   media: Media
   today: string
@@ -114,13 +124,14 @@ export const update = async ({
   const others = files.filter(
     (file) => !changes.flatMap(filesOf).includes(file),
   )
-  console.log(describeResult(ledger, result, others))
-  if (changes.length + others.length === 0) {
+  console.log(describeResult(ledger, result, { others, pending }))
+  const hasOthers = others.length + pending.length > 0
+  if (changes.length === 0 && !hasOthers) {
     return null
   }
 
-  const chosen = choose(await ask(questionFor(changes, others)), changes)
-  if (!chosen || chosen.length + others.length === 0) {
+  const chosen = choose(await ask(questionFor(changes, hasOthers)), changes)
+  if (!chosen || (chosen.length === 0 && !hasOthers)) {
     console.log('何も変えずに終わりました')
     return null
   }
@@ -130,13 +141,13 @@ export const update = async ({
     await media.put(file, await preview.get(file))
     console.log(`R2 に置きました: ${file}`)
   }
-  if (chosen.length === 0) {
+  if (chosen.length + pending.length === 0) {
     console.log('目録は変わらないので、production に push するものはありません')
     return null
   }
   return {
     ledger: applyChanges(ledger, chosen),
-    message: commitMessage(data, chosen),
+    message: commitMessage(ledger, chosen, pending),
   }
 }
 
@@ -159,16 +170,21 @@ export const askOn =
     }
   }
 
+export const todayInJapan = () =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(
+    new Date(),
+  )
+
 export const main = async (env: NodeJS.ProcessEnv, web: Web, ask: Ask) => {
   console.log('調べています（30 秒ほど）\n')
-  const { commit, data } = fetchProduction()
+  const { commit, data: recorded } = fetchProduction()
+  const data = complete(recorded, await openAdded(env).read())
   const next = await update({
     data,
+    pending: unrecorded(data.ledger, recorded.ledger).students,
     web,
     media: openMedia(env),
-    today: new Intl.DateTimeFormat('sv-SE', {
-      timeZone: 'Asia/Tokyo',
-    }).format(new Date()),
+    today: todayInJapan(),
     ask: env.MEDIA_DIR
       ? async () => {
           console.log('\nMEDIA_DIR があるので、見るだけです')
@@ -181,7 +197,7 @@ export const main = async (env: NodeJS.ProcessEnv, web: Web, ask: Ask) => {
   }
   pushLedger(commit, next.ledger, next.message)
   console.log('production に push しました。公開されるまで待ちます（数分）')
-  await waitUntilPublished({ ...data, ledger: next.ledger })
+  await waitUntilPublished(() => readCurrent(env))
   console.log('公開しました')
 }
 

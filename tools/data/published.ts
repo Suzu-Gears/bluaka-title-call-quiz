@@ -3,15 +3,17 @@ import { isDeepStrictEqual } from 'node:util'
 
 import type { QuizEntry } from '@/lib/interfaces'
 
+import { complete, openAdded } from './added'
 import { compose } from './compose'
 import { toEntries } from './final'
 import type { Data } from './ledger'
 import { fetchProduction } from './production'
+import { loadEnv } from './r2'
 import { runMain } from './run'
 
 /**
  * npm run data:published
- * production の data/ が、公開中のサイトに出るまで待つ。
+ * production の data/ と、公開のビルドが取り込んだ分が、公開中のサイトに出るまで待つ。
  */
 
 export const SITE = 'https://bluaka-title-call-quiz.pages.dev'
@@ -57,17 +59,22 @@ const readLive = async (url: string): Promise<Entries> => {
   return entries
 }
 
-/** 公開の途中は読めないこともあるので、読めないのも「まだ」として待つ。 */
+/** 公開されるはずのもの。 */
+export const readCurrent = async (env: NodeJS.ProcessEnv): Promise<Data> =>
+  complete(fetchProduction().data, await openAdded(env).read())
+
+/** 公開の途中は読めないこともあるので、サイトが読めないのは「まだ」として待つ。 */
 export const waitUntilPublished = async (
-  { ledger, overrides }: Data,
+  read: () => Promise<Data>,
   wait: Wait = sleep,
 ): Promise<void> => {
-  const entries = toEntries(compose(ledger, overrides))
-  // JSON にすると消える undefined の項目を、比べる前に落とす
-  const expected: Entries = JSON.parse(JSON.stringify(entries))
   const url = `${SITE}/data/final.json`
+  let data = await read()
 
   for (let waited = 0; ; waited += INTERVAL) {
+    const entries = toEntries(compose(data.ledger, data.overrides))
+    // JSON にすると消える undefined の項目を、比べる前に落とす
+    const expected: Entries = JSON.parse(JSON.stringify(entries))
     const difference = await readLive(url).then(
       (live) => differenceFrom(expected, live),
       (error: unknown) => `読めません（${String(error)}）`,
@@ -82,10 +89,13 @@ export const waitUntilPublished = async (
     }
     console.log(`まだです: ${difference}`)
     await wait(INTERVAL)
+    // 待つ間にビルドが新しい生徒を取り込むことがある。読み直せなければ、前に読んだものと比べる
+    data = await read().catch(() => data)
   }
 }
 
 await runMain(import.meta.url, async () => {
-  await waitUntilPublished(fetchProduction().data)
+  const env = loadEnv()
+  await waitUntilPublished(() => readCurrent(env))
   console.log('公開中のデータは production と同じです')
 })

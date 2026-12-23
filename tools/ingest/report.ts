@@ -1,14 +1,10 @@
 import type { StudentId } from '@/core/catalog'
-import { isDeepStrictEqual } from 'node:util'
 
-import { compose } from '../data/compose'
-import { toEntries } from '../data/final'
 import {
   formsOf,
   LEDGER_FILE,
   OVERRIDES_FILE,
   parseFile,
-  type Data,
   type Ledger,
   type StudentRecord,
 } from '../data/ledger'
@@ -77,20 +73,30 @@ const summaryOf = (ledger: Ledger, changes: Change[]): string => {
   ].join('、')
 }
 
-/** 画面のデータが変わらなければ、Cloudflare Pages のビルドを省く [CF-Pages-Skip] を付ける。 */
+const recordsOf = (pending: StudentRecord[]): string[] =>
+  pending.flatMap(({ id, name, cv, clips }) => [
+    `${name}（${id}、${cv}）`,
+    ...clips.map(({ file }) => file),
+  ])
+
+/** pending は、公開のビルドが取り込んで、まだ Git に無い分。 */
 export const commitMessage = (
-  { ledger, overrides }: Data,
+  ledger: Ledger,
   changes: Change[],
+  pending: StudentRecord[] = [],
 ): string => {
-  const entriesOf = (ledger: Ledger) => toEntries(compose(ledger, overrides))
-  const isSameScreen = isDeepStrictEqual(
-    entriesOf(ledger),
-    entriesOf(applyChanges(ledger, changes)),
-  )
+  const summary = [
+    ...(changes.length > 0 ? [summaryOf(ledger, changes)] : []),
+    ...(pending.length > 0
+      ? [`${pending.map(({ name }) => name).join('、')}を記録`]
+      : []),
+  ].join('、')
   return [
-    `${isSameScreen ? '[CF-Pages-Skip] ' : ''}data: ${summaryOf(ledger, changes)}`,
+    `data: ${summary}`,
     '',
-    ...detailsOf(changes).map((line) => `- ${line}`),
+    ...[...detailsOf(changes), ...recordsOf(pending)].map(
+      (line) => `- ${line}`,
+    ),
     '',
   ].join('\n')
 }
@@ -216,17 +222,24 @@ const reviewLines = (ledger: Ledger, reviewed: Reviewed[]): string[] => {
   })
 }
 
-/** 見つかったことの全部。others は、目録には入らず R2 に置くだけのファイル。 */
+/** 見つかったことの全部。others は、目録には入らず R2 に置くだけのファイル。pending は commitMessage と同じ。 */
 export const describeResult = (
   ledger: Ledger,
   { changes, notes, troubles }: Result,
-  others: string[],
+  {
+    others = [],
+    pending = [],
+  }: { others?: string[]; pending?: StudentRecord[] } = {},
 ): string => {
   const ready = changes.filter((change) => !needsReview(change))
   const reviewed = changes.filter(needsReview)
   const needsEdit = reviewed.length > 0 || troubles.length > 0
   return [
     ...section(`足すもの: ${summaryOf(ledger, ready)}`, detailsOf(ready)),
+    ...section(
+      'Git の目録に記録するもの（公開のビルドが取り込んだ分。画面は変わらない）',
+      recordsOf(pending),
+    ),
     ...section('R2 に置くだけのもの', others),
     ...section(
       '確かめてから足すもの',
@@ -241,6 +254,8 @@ export const describeResult = (
           'students["10158"].cv は、"students" の中に "10158": {"cv":"…"} と書くという意味',
         ])
       : []),
-    ...(changes.length + others.length === 0 ? ['足すものはありません'] : []),
+    ...(changes.length + others.length + pending.length === 0
+      ? ['足すものはありません']
+      : []),
   ].join('\n\n')
 }
