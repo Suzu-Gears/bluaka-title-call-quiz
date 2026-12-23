@@ -8,7 +8,7 @@ import { dataOf, student } from './testData'
 const entriesOf = ({ ledger, overrides }: Data) =>
   toEntries(compose(ledger, overrides))
 
-it('2.x の画面が読む形にする', () => {
+it('今の画面が読む形にする', () => {
   const file = 'audio/10144/np0288_title.g2.mp3'
   const shun = student({
     id: 10143,

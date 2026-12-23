@@ -282,6 +282,8 @@
     {"id":26017,"name":"ラナ","cv":"飯田ヒカル","clips":[{"file":"audio/26017/ch0322_title.g1.mp3","from":"schaledb","schaledbMd5":"c7d5bc4730b7cb399a1ae9897cef9b24"}]},
     {"id":10154,"name":"マナミ","cv":"内田真礼","clips":[{"file":"audio/10154/ch0339_title.g1.mp3","from":"schaledb","schaledbMd5":"717c297a74bbeecd6d394ef92d5d57c8"}]},
     {"id":20064,"name":"ウララ","cv":"大葵梨央","clips":[{"file":"audio/20064/ch0340_title.g1.mp3","from":"schaledb","schaledbMd5":"bf460901f01cb568539531ae08043b38"}]},
-    {"id":10155,"name":"シミコ（マジカル）","cv":"富田美憂","clips":[{"file":"audio/10155/ch0327_title.g1.mp3","from":"schaledb","schaledbMd5":"193923c858fe230bcc084545c1fa079e"}]}
+    {"id":10155,"name":"シミコ（マジカル）","cv":"富田美憂","clips":[{"file":"audio/10155/ch0327_title.g1.mp3","from":"schaledb","schaledbMd5":"193923c858fe230bcc084545c1fa079e"}]},
+    {"id":10156,"name":"イクミ","cv":"山根綺","since":"2026-12-24","clips":[]},
+    {"id":20065,"name":"マミ","cv":"宮松芽叶","since":"2026-12-24","clips":[{"file":"audio/20065/ch0359_title.g1.mp3","from":"schaledb","schaledbMd5":"78b51b6f1731fdfa403d1264b0417cc6"}]}
   ]
 }
