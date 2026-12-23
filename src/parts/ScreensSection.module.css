@@ -3,26 +3,8 @@
     padding: 8px 16px;
   }
 
-  .message {
-    height: 32px;
-    color: var(--ba-ink);
-    font-size: var(--ba-fs-md);
-    text-align: center;
-  }
-
-  /* 低い画面では、再生と問いを 1 行に並べる */
-  @media (max-height: 700px) {
-    .ask {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      justify-content: center;
-      height: 64px;
-    }
-
-    .message {
-      height: auto;
-    }
+  .voice {
+    padding: 0 16px 12px;
   }
 
   .roster {

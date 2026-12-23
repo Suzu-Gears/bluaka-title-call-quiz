@@ -1,35 +1,44 @@
 import { cx } from './cx'
 import css from './Waveform.module.css'
 
-/** 棒の高さ(px)。描き直しても形が変わらないように決めておく */
-const HEIGHTS = {
-  left: [23, 42, 16, 31, 38, 12, 8, 38, 24],
-  right: [22, 20, 38, 42, 38, 33, 17, 22, 17],
-} as const
+const BARS = 40
+const PITCH = 6
+const WIDTH = 3
+const HEIGHT = 42
+/** 音の無い所も点として残す */
+const MIN_HEIGHT = 4.5
+
+const SILENCE: readonly number[] = Array(BARS).fill(0)
 
 type Props = {
-  side: keyof typeof HEIGHTS
-  /** 声が流れている間だけ動かす */
-  moving: boolean
+  /** 声の大きさ(0〜1)を 40 個。無ければ点の列 */
+  levels?: readonly number[]
+  /** 聴いた割合(0〜1) */
+  progress: number
 }
 
-/** 再生ボタンの左右に置く、飾りの波形。高さ 700px 以下の画面では出さない。 */
-export const Waveform = ({ side, moving }: Props) => (
+/** 声の波形。聴いた所まで色が付く。 */
+export const Waveform = ({ levels = SILENCE, progress }: Props) => (
   <svg
-    className={cx(css.wave, moving && css.moving)}
-    viewBox="0 0 68 44"
-    width="68"
-    height="44"
+    className={css.wave}
+    viewBox={`0 0 ${BARS * PITCH - (PITCH - WIDTH)} ${HEIGHT}`}
+    // 板の幅と高さが変わっても、端から端まで広げる
+    preserveAspectRatio="none"
     aria-hidden
   >
-    {HEIGHTS[side].map((height, index) => (
-      <rect
-        key={index}
-        x={index * 8}
-        y={22 - height / 2}
-        width="4"
-        height={height}
-      />
-    ))}
+    {levels.map((level, index) => {
+      const height = Math.max(MIN_HEIGHT, level * HEIGHT)
+      return (
+        <rect
+          key={index}
+          className={cx(index < progress * BARS && css.heard)}
+          x={index * PITCH}
+          y={(HEIGHT - height) / 2}
+          width={WIDTH}
+          height={height}
+          rx={WIDTH / 2}
+        />
+      )
+    })}
   </svg>
 )

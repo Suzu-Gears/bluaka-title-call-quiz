@@ -11,13 +11,6 @@
     gap: 8px;
   }
 
-  .question p {
-    height: 32px;
-    color: var(--ba-ink);
-    font-size: var(--ba-fs-md);
-    text-align: center;
-  }
-
   .group {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -37,20 +30,5 @@
 
   .kinds {
     padding: 24px 16px calc(var(--action-bar-height, 0px) + 16px);
-  }
-
-  /* 見本と同じく、低い画面では再生ボタンの横に問いを並べる */
-  @media (max-height: 700px) {
-    .question {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      justify-content: center;
-      height: 64px;
-    }
-
-    .question p {
-      height: auto;
-    }
   }
 }

@@ -1,0 +1,41 @@
+@layer ui {
+  .panel {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    width: 100%;
+    max-width: 440px;
+    margin-inline: auto;
+    padding: 8px 14px 6px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+    box-shadow: var(--ba-sh-bar);
+  }
+
+  .side {
+    flex: 1;
+    min-width: 0;
+    container-type: inline-size;
+  }
+
+  /* 「このタイトルコールは誰？」の 12 字が、幅 320px の画面でも 1 行に入る */
+  .message {
+    margin-top: 4px;
+    color: var(--ba-ink);
+    font-size: min(var(--ba-fs-md), 8.2cqi);
+    line-height: 24px;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  @media (max-height: 700px) {
+    .panel {
+      padding-block: 4px;
+    }
+
+    .message {
+      margin-top: 0;
+      line-height: 22px;
+    }
+  }
+}

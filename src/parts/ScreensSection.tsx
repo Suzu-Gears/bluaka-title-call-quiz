@@ -14,7 +14,7 @@ import type { Judgement } from '@/ui/JudgeMark'
 import { ListRow } from '@/ui/ListRow'
 import { PickCard } from '@/ui/PickCard'
 import { PickTray } from '@/ui/PickTray'
-import { PlayButton } from '@/ui/PlayButton'
+import type { PlayStatus } from '@/ui/PlayButton'
 import { ProgressBar } from '@/ui/ProgressBar'
 import { ResultCard } from '@/ui/ResultCard'
 import { ResultGrid } from '@/ui/ResultGrid'
@@ -26,9 +26,15 @@ import { Stepper } from '@/ui/Stepper'
 import { TextField } from '@/ui/TextField'
 import { Ticks, type TickState } from '@/ui/Ticks'
 import { TopBar } from '@/ui/TopBar'
+import { VoicePlayer } from '@/ui/VoicePlayer'
 import { Window } from '@/ui/Window'
 
-import { pickByName, useSampleStudents, type SampleStudent } from './sample'
+import {
+  pickByName,
+  SAMPLE_LEVELS,
+  useSampleStudents,
+  type SampleStudent,
+} from './sample'
 import css from './ScreensSection.module.css'
 
 const VIEWS = {
@@ -88,11 +94,21 @@ type QuizProps = {
   students: SampleStudent[]
   states: readonly ChoiceState[]
   ticks: readonly TickState[]
+  voice: PlayStatus
+  levels?: readonly number[]
   message: string
   actions: ReactNode
 }
 
-const Quiz = ({ students, states, ticks, message, actions }: QuizProps) => (
+const Quiz = ({
+  students,
+  states,
+  ticks,
+  voice,
+  levels,
+  message,
+  actions,
+}: QuizProps) => (
   <Page
     title="クイズ"
     side={
@@ -104,9 +120,15 @@ const Quiz = ({ students, states, ticks, message, actions }: QuizProps) => (
     <div className={css.ticks}>
       <Ticks states={ticks} />
     </div>
-    <div className={css.ask}>
-      <PlayButton status="idle" onClick={noop} />
-      <p className={css.message}>{message}</p>
+    <div className={css.voice}>
+      <VoicePlayer
+        status={voice}
+        levels={levels}
+        progress={0.55}
+        onClick={noop}
+      >
+        {message}
+      </VoicePlayer>
     </div>
     <ChoiceGrid>
       {pickByName(students, CHOICES).map((student, index) => (
@@ -129,6 +151,7 @@ const Question = ({ students }: { students: SampleStudent[] }) => (
     students={students}
     states={['idle', 'selected', 'idle', 'idle']}
     ticks={['correct', 'wrong', 'current', ...PENDING]}
+    voice="playing"
     message="このタイトルコールは誰？"
     actions={
       <>
@@ -146,6 +169,8 @@ const Answer = ({ students }: { students: SampleStudent[] }) => (
     students={students}
     states={['dimmed', 'correct', 'wrong', 'dimmed']}
     ticks={['correct', 'wrong', 'wrong', ...PENDING]}
+    voice="playing"
+    levels={SAMPLE_LEVELS}
     message="不正解…"
     actions={
       <>
