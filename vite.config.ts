@@ -39,6 +39,12 @@ export default defineConfig(({ mode }) => {
     // __BUILD_STAMP__ / __APP_VERSION__ の埋め込みと、version.json・
     // cache-manifest.json・sw.js の書き出しは pwa-app-update が行う
     plugins: [react(), pwaAppUpdate({ config: appUpdateConfig })],
-    test: { environment: 'node', include: ['src/**/*.test.ts'] },
+    test: {
+      environment: 'node',
+      // ffmpeg と git を動かすので、ほかの仕事と重なると既定の 5 秒を超えることがある
+      testTimeout: 30_000,
+      hookTimeout: 30_000,
+      include: ['src/**/*.test.ts', 'tools/**/*.test.ts'],
+    },
   }
 })
