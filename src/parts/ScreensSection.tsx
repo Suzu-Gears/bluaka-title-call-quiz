@@ -248,12 +248,13 @@ const Setup = ({ openWindow = false }: { openWindow?: boolean }) => {
         <Segment
           label="難易度"
           options={[
-            { value: 'normal', label: 'NORMAL' },
-            { value: 'hard', label: 'HARD' },
-            { value: 'lunatic', label: 'LUNATIC' },
+            { value: 'normal', label: 'Normal' },
+            { value: 'hard', label: 'Hard' },
+            { value: 'lunatic', label: 'Lunatic' },
           ]}
           value={level}
           onChange={setLevel}
+          italic
         />
         <SectionHead>問題数</SectionHead>
         <Stepper

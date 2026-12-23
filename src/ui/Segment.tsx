@@ -9,6 +9,8 @@ type Props<T extends string> = {
   options: readonly { value: T; label: string }[]
   value: T
   onChange: (value: T) => void
+  /** 難易度は、ゲームと同じく斜体にする */
+  italic?: boolean
 }
 
 /** 1 つだけ選ぶ切り替え。 */
@@ -17,6 +19,7 @@ export const Segment = <T extends string>({
   options,
   value,
   onChange,
+  italic = false,
 }: Props<T>) => {
   // 保存した値が選択肢から消えていても、先頭には Tab で入れるようにする
   const current = Math.max(
@@ -55,7 +58,7 @@ export const Segment = <T extends string>({
           role="radio"
           aria-checked={option.value === value}
           tabIndex={index === current ? 0 : -1}
-          className={cx(shared.slant, css.cell)}
+          className={cx(shared.slant, css.cell, italic && css.italic)}
           onClick={() => onChange(option.value)}
         >
           {option.label}

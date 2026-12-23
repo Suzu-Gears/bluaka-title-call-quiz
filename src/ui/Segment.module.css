@@ -1,4 +1,4 @@
-/* Segment・ToggleGroup・Stepper で共有する、横につながった平行四辺形 */
+/* Segment・ToggleGroup で共有する、横につながった平行四辺形 */
 @layer ui {
   /* すき間を 2px にそろえるため、土台は 1 つずつの箱から左右にはみ出す。
      両端のはみ出しはここの余白に収める */
@@ -42,6 +42,12 @@
     --face: var(--ba-off);
 
     color: var(--ba-off-ink);
+  }
+
+  /* 斜体の字は書体に無いので、ブラウザに傾けさせる(base.css では止めている) */
+  .italic {
+    font-style: italic;
+    font-synthesis: style;
   }
 
   /* 続いた形なので、押しても縮めない */

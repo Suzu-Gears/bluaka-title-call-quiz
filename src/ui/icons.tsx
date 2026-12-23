@@ -109,8 +109,3 @@ export const WrongIcon = (props: IconProps) => (
 )
 
 /** 目標の星。地とふちの色は CSS の fill と stroke で決める */
-export const StarIcon = (props: IconProps) => (
-  <svg viewBox="0 0 24 24" width="20" strokeWidth="1.5" {...line} {...props}>
-    <path d="m12 2 3 6.5 7 .9-5.2 4.9 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.9z" />
-  </svg>
-)
