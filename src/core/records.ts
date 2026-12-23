@@ -87,7 +87,7 @@ const newestOf = (a: readonly Answer[], b: readonly Answer[]): Answer[] =>
     .sort(newestFirst)
     .slice(0, KEPT_ANSWERS)
 
-/** 両方にある鍵だけ join で合わせる。 */
+/** 両方にあるキーだけ join で合わせる。 */
 const unite = <T>(
   a: Record<string, T>,
   b: Record<string, T>,
