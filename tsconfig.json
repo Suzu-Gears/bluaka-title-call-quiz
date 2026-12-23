@@ -13,6 +13,7 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.d.ts",
+    "tools/**/*.ts",
     "vite.config.ts",
     "pwa-app-update.config.ts"
   ],
