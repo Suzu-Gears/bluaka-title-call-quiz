@@ -89,6 +89,46 @@ export function mergeWithStudents(
   return next
 }
 
+/**
+ * 2 つの記録を、生徒ごとに「正解数の多い方」と「誤答数の多い方」で合わせる。
+ *
+ * 合計できないのは、どちらの端末で答えた分かが記録に残っていないため。足すと
+ * 同じ回答を二重に数える。多い方なら、何度合わせても、どの順で合わせても
+ * 結果が変わらない。
+ *
+ * 回答数ではなく誤答数で比べるのは、片方で正解、もう片方で誤答した生徒を
+ * 復習の対象に残すため(回答数の多い方を取ると、どちらも 1 回なので誤答が消える)。
+ * 連続正解数は誤答の多い方のものを使う。誤答が同数なら、その後に正解を
+ * 重ねた方が新しいので、大きい方にする。
+ */
+export function mergeProficiency(
+  a: ProficiencyMap,
+  b: ProficiencyMap,
+): ProficiencyMap {
+  const merged: ProficiencyMap = { ...a }
+  for (const [name, theirs] of Object.entries(b)) {
+    const ours = Object.hasOwn(merged, name) ? merged[name] : undefined
+    if (!ours) {
+      merged[name] = theirs
+      continue
+    }
+    const ourWrong = Math.max(0, ours.attempts - ours.correct)
+    const theirWrong = Math.max(0, theirs.attempts - theirs.correct)
+    const correct = Math.max(ours.correct, theirs.correct)
+    merged[name] = {
+      correct,
+      attempts: correct + Math.max(ourWrong, theirWrong),
+      streak:
+        ourWrong === theirWrong
+          ? Math.max(ours.streak, theirs.streak)
+          : ourWrong > theirWrong
+            ? ours.streak
+            : theirs.streak,
+    }
+  }
+  return merged
+}
+
 /** 1 回の回答を記録した新しいエントリを返す。誤答は連続正解数をリセットする。 */
 export function applyAnswerToEntry(
   entry: ProficiencyEntry | undefined,

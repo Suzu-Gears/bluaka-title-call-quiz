@@ -302,7 +302,7 @@ export const setupSettings = (): void => {
 
   resetButton?.addEventListener('click', () => {
     const confirmed = window.confirm(
-      '進捗(クイズの正答記録)や設定をすべて削除して初期状態に戻します。\nこの操作は取り消せません。よろしいですか？',
+      '進捗(クイズの正答記録)や設定をこの端末からすべて削除して、初期状態に戻します。\nクラウドに保存した記録は消えません（同じ同期コードを入れると戻ります）。\nこの操作は取り消せません。よろしいですか？',
     )
     if (!confirmed) {
       return

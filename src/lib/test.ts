@@ -17,6 +17,7 @@ import {
   titleCallFileTitle,
 } from '@/lib/bluearchiveWikiClient'
 import { buildChallengePlans } from '@/lib/challengePlan'
+import { isMissingObjectError } from '@/lib/cloudflareR2Client'
 import type { QuizEntry, Student, TitleCallClip } from '@/lib/interfaces'
 import {
   buildQuizEntries,
@@ -26,11 +27,11 @@ import {
   quizEntriesToCsv,
   stripCostume,
 } from '@/lib/jsonUtils'
+import { syncProgress } from '@/lib/progressSync'
 import {
   buildProgressExport,
   countProficiencyRecords,
   parseProgressExport,
-  pickNewerSide,
   serializeProgressExport,
 } from '@/lib/progressTransfer'
 import { buildChoices, shuffleArray } from '@/lib/quizEngine'
@@ -41,6 +42,7 @@ import {
   filterCandidates,
   isClearedEntry,
   isTransientNameInputQuery,
+  mergeProficiency,
   mergeWithStudents,
   needsReviewEntry,
   normalizeKanaForSearch,
@@ -53,6 +55,7 @@ import {
   selectLearningTargets,
   selectReviewTargets,
   summarizeQuizResults,
+  type ProficiencyMap,
 } from '@/lib/quizProgress'
 import {
   buildQuestionSheetText,
@@ -68,11 +71,18 @@ import {
   summarizeQuestionTypes,
   type SharedQuizPayloadV2,
 } from '@/lib/quizShare'
-import { HttpStatusError, isNotFoundError } from '@/lib/schaleDBClient'
 import {
+  assertAssetKind,
+  HttpStatusError,
+  isNotFoundError,
+} from '@/lib/schaleDBClient'
+import {
+  fetchRemoteProgress,
   isValidSyncCode,
   isValidSyncEndpointUrl,
   parseSyncPayload,
+  pushRemoteProgress,
+  readSyncResponse,
 } from '@/lib/syncClient'
 import {
   clipsForMember,
@@ -914,19 +924,348 @@ const deterministicRandom = () => 0
 }
 
 {
-  // Last Write Wins。判断できない時刻はローカル優先で上書きしない。
-  assert.equal(
-    pickNewerSide('2026-01-01T00:00:00Z', '2026-02-01T00:00:00Z'),
-    'remote',
+  // 合わせ方: 生徒ごとに大きい方。どの順で何度合わせても同じ結果になる。
+  const entry = (correct: number, attempts: number, streak: number) => ({
+    correct,
+    attempts,
+    streak,
+  })
+  assert.deepEqual(
+    mergeProficiency(
+      { A: entry(16, 20, 2), B: entry(0, 3, 0), C: entry(1, 1, 1) },
+      { A: entry(6, 15, 0), B: entry(1, 2, 1), D: entry(2, 2, 2) },
+    ),
+    {
+      A: entry(16, 25, 0),
+      B: entry(1, 4, 0),
+      C: entry(1, 1, 1),
+      D: entry(2, 2, 2),
+    },
   )
+  // 片方で正解、もう片方で誤答した生徒は、合わせても復習の対象に残る
   assert.equal(
-    pickNewerSide('2026-03-01T00:00:00Z', '2026-02-01T00:00:00Z'),
-    'local',
+    needsReviewEntry(
+      mergeProficiency({ A: entry(1, 1, 1) }, { A: entry(0, 1, 0) }).A,
+    ),
+    true,
   )
-  assert.equal(pickNewerSide(null, '2026-02-01T00:00:00Z'), 'remote')
-  assert.equal(pickNewerSide('2026-02-01T00:00:00Z', null), 'local')
-  assert.equal(pickNewerSide('2026-02-01T00:00:00Z', 'broken'), 'local')
-  assert.equal(pickNewerSide(null, null), 'local')
+
+  const names = ['A', 'B', 'C']
+  const randomMap = (): ProficiencyMap =>
+    Object.fromEntries(
+      names
+        .filter(() => Math.random() < 0.8)
+        .map((name) => {
+          const attempts = Math.floor(Math.random() * 5)
+          const correct = Math.floor(Math.random() * (attempts + 1))
+          const streak = Math.floor(Math.random() * (correct + 1))
+          return [name, entry(correct, attempts, streak)]
+        }),
+    )
+  for (let i = 0; i < 2000; i += 1) {
+    const [a, b, c] = [randomMap(), randomMap(), randomMap()]
+    const ab = mergeProficiency(a, b)
+    assert.deepEqual(ab, mergeProficiency(b, a))
+    assert.deepEqual(mergeProficiency(ab, b), ab)
+    assert.deepEqual(
+      mergeProficiency(ab, c),
+      mergeProficiency(a, mergeProficiency(b, c)),
+    )
+    for (const merged of Object.values(ab)) {
+      assert.ok(merged.streak <= merged.correct)
+      assert.ok(merged.correct <= merged.attempts)
+    }
+    // 共通の記録から分かれた 2 台。続きを答えた方がそのまま残り、
+    // 実際に答えた回数を超えない
+    const answers = Array.from({ length: 6 }, () => Math.random() < 0.6)
+    const play = (from: ProficiencyMap['A'], results: boolean[]) =>
+      results.reduce(
+        (current, isCorrect) => applyAnswerToEntry(current, isCorrect),
+        from,
+      )
+    const base = play(entry(0, 0, 0), answers.slice(0, 2))
+    const left = play(base, answers.slice(2, 4))
+    const right = play(base, answers.slice(4))
+    assert.deepEqual(mergeProficiency({ A: base }, { A: left }), { A: left })
+    const both = mergeProficiency({ A: left }, { A: right }).A
+    assert.ok(both.attempts <= answers.length)
+    assert.ok(both.correct <= answers.filter(Boolean).length)
+  }
+}
+
+{
+  // クラウド同期の流れ。1つの保存先を、複数の端末が使う。
+  const createServer = (initial: ProficiencyMap | null = null) => {
+    const server = {
+      payload: initial && {
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        proficiency: initial,
+      },
+      online: true,
+      pushCount: 0,
+    }
+    return server
+  }
+  type Server = ReturnType<typeof createServer>
+  const createDevice = (server: Server, initial: ProficiencyMap = {}) => {
+    const device = {
+      records: initial,
+      current: true,
+      /** クラウドを読み終える直前に起きること(回答や初期化)。 */
+      whileFetching: () => {},
+      answer: (name: string, isCorrect: boolean) => {
+        device.records = {
+          ...device.records,
+          [name]: applyAnswerToEntry(device.records[name], isCorrect),
+        }
+      },
+      sync: (push = true, keepUpdatedAt = false) =>
+        syncProgress(
+          {
+            fetchRemote: async () => {
+              if (!server.online) throw new Error('offline')
+              device.whileFetching()
+              return server.payload && structuredClone(server.payload)
+            },
+            pushRemote: async (payload) => {
+              if (!server.online) throw new Error('offline')
+              server.pushCount += 1
+              server.payload = structuredClone(payload)
+            },
+            getLocal: () => device.records,
+            setLocal: (map) => {
+              device.records = map
+            },
+            isCurrent: () => device.current,
+            now: () => '2026-02-01T00:00:00.000Z',
+          },
+          { push, keepUpdatedAt },
+        ),
+    }
+    return device
+  }
+  const attemptsOf = (map: ProficiencyMap | undefined, name: string) =>
+    map?.[name]?.attempts ?? 0
+
+  // 2台で交互に遊んでも、別の端末が保存した記録は消えない
+  {
+    const server = createServer()
+    const phone = createDevice(server)
+    const pc = createDevice(server)
+    phone.answer('アル', true)
+    await phone.sync()
+    pc.answer('ヒナ', false)
+    await pc.sync()
+    phone.answer('ミカ', true)
+    await phone.sync()
+    await pc.sync()
+    for (const name of ['アル', 'ヒナ', 'ミカ']) {
+      assert.equal(attemptsOf(server.payload?.proficiency, name), 1)
+      assert.equal(attemptsOf(phone.records, name), 1)
+      assert.equal(attemptsOf(pc.records, name), 1)
+    }
+  }
+
+  // 新しい端末でコードだけ入れて遊んでも、クラウドの記録は残り、手元にも入る
+  {
+    const server = createServer({
+      アル: { correct: 9, attempts: 10, streak: 3 },
+    })
+    const fresh = createDevice(server)
+    fresh.answer('アル', false)
+    fresh.answer('ヒナ', true)
+    await fresh.sync()
+    assert.equal(attemptsOf(server.payload?.proficiency, 'アル'), 10)
+    assert.equal(attemptsOf(server.payload?.proficiency, 'ヒナ'), 1)
+    // 書き戻しているので、次に解いた分は 11 回目として数えられる
+    fresh.answer('アル', true)
+    await fresh.sync()
+    assert.equal(attemptsOf(server.payload?.proficiency, 'アル'), 11)
+  }
+
+  // 読めなかったときは送らない。つながったときに、答えた分が届く
+  {
+    const server = createServer({
+      アル: { correct: 5, attempts: 5, streak: 5 },
+    })
+    const device = createDevice(server)
+    device.answer('ヒナ', true)
+    server.online = false
+    await assert.rejects(device.sync())
+    assert.equal(server.pushCount, 0)
+    assert.equal(attemptsOf(device.records, 'ヒナ'), 1)
+    server.online = true
+    await device.sync()
+    assert.equal(attemptsOf(server.payload?.proficiency, 'アル'), 5)
+    assert.equal(attemptsOf(server.payload?.proficiency, 'ヒナ'), 1)
+  }
+
+  // 通信を待つ間に答えた分も消えない
+  {
+    const server = createServer({
+      アル: { correct: 1, attempts: 1, streak: 1 },
+    })
+    const device = createDevice(server)
+    device.whileFetching = () => device.answer('ヒナ', true)
+    await device.sync()
+    assert.equal(attemptsOf(device.records, 'ヒナ'), 1)
+    assert.equal(attemptsOf(server.payload?.proficiency, 'ヒナ'), 1)
+  }
+
+  // 待つ間に初期化やコードの変更があれば、どちらにも書かない
+  {
+    const server = createServer({
+      アル: { correct: 1, attempts: 1, streak: 1 },
+    })
+    const device = createDevice(server)
+    device.whileFetching = () => {
+      device.current = false
+      device.records = {}
+    }
+    assert.deepEqual(await device.sync(), { status: 'cancelled' })
+    assert.deepEqual(device.records, {})
+    assert.equal(server.pushCount, 0)
+  }
+
+  // 差が無ければ送らない。読込だけのときも送らない
+  {
+    const server = createServer({
+      アル: { correct: 1, attempts: 1, streak: 1 },
+    })
+    // 起動時に作られる 0 件の行は、差とみなさない
+    const device = createDevice(server, mergeWithStudents({}, ['アル', 'ヒナ']))
+    await device.sync()
+    assert.equal(server.pushCount, 0)
+    assert.equal(attemptsOf(device.records, 'アル'), 1)
+    device.answer('ヒナ', true)
+    await device.sync(false)
+    assert.equal(server.pushCount, 0)
+    await device.sync()
+    assert.equal(server.pushCount, 1)
+  }
+
+  // 起動時に送っても更新時刻は進めない。2.0.x の端末に置き換えを促さないため
+  {
+    const server = createServer({
+      アル: { correct: 1, attempts: 1, streak: 1 },
+    })
+    const before = server.payload?.updatedAt
+    const device = createDevice(server)
+    device.answer('ヒナ', true)
+    await device.sync(true, true)
+    assert.equal(server.pushCount, 1)
+    assert.equal(attemptsOf(server.payload?.proficiency, 'ヒナ'), 1)
+    assert.equal(server.payload?.updatedAt, before)
+    device.answer('ヒナ', true)
+    await device.sync()
+    assert.notEqual(server.payload?.updatedAt, before)
+
+    // クラウドに記録が無ければ、今の時刻を使う
+    const empty = createServer()
+    const first = createDevice(empty)
+    first.answer('アル', true)
+    await first.sync(true, true)
+    assert.equal(empty.payload?.updatedAt, '2026-02-01T00:00:00.000Z')
+  }
+}
+
+{
+  // 取得の応答。「まだ無い」と「読めない」を取り違えない
+  const proficiency = { A: { correct: 1, attempts: 2, streak: 0 } }
+  const json = JSON.stringify({
+    updatedAt: '2026-08-16T00:00:00Z',
+    proficiency,
+  })
+  assert.deepEqual(readSyncResponse({ found: true, json })?.proficiency, {
+    A: { correct: 1, attempts: 2, streak: 0 },
+  })
+  assert.equal(readSyncResponse({ found: false }), null)
+  // コードを発行した直後の行
+  assert.equal(readSyncResponse({ found: true, json: '' }), null)
+  for (const broken of [
+    null,
+    [],
+    'text',
+    { found: true, json: '{"updatedAt":' },
+    { found: true, json: '{}' },
+    { found: true, proficiency: 'x' },
+    { found: false, error: 'invalid code' },
+    { ok: false, error: 'busy' },
+  ]) {
+    assert.throws(() => readSyncResponse(broken), JSON.stringify(broken))
+  }
+}
+
+{
+  // GAS は失敗しても HTTP 200 を返す。成功と取り違えない
+  const originalFetch = globalThis.fetch
+  const storage = new Map([
+    ['bluaka-title-call-quiz2.syncEndpoint.v1', 'https://example.test/exec'],
+  ])
+  const globals = globalThis as { localStorage?: unknown }
+  const originalStorage = Object.getOwnPropertyDescriptor(
+    globalThis,
+    'localStorage',
+  )
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: (key: string) => storage.get(key) ?? null },
+  })
+  const payload = { updatedAt: '2026-08-16T00:00:00Z', proficiency: {} }
+  const respond = (body: string, status = 200) => {
+    globalThis.fetch = async () => new Response(body, { status })
+  }
+  try {
+    respond('{"ok":true,"updatedAt":"2026-08-16T00:00:00Z"}')
+    await pushRemoteProgress('0v9wr3km2p', payload)
+    respond('{"ok":false,"error":"busy"}')
+    await assert.rejects(pushRemoteProgress('0v9wr3km2p', payload), /busy/)
+    respond('<!DOCTYPE html><title>エラー</title>')
+    await assert.rejects(pushRemoteProgress('0v9wr3km2p', payload))
+    await assert.rejects(fetchRemoteProgress('0v9wr3km2p'))
+    respond('', 500)
+    await assert.rejects(pushRemoteProgress('0v9wr3km2p', payload), /500/)
+  } finally {
+    globalThis.fetch = originalFetch
+    if (originalStorage) {
+      Object.defineProperty(globalThis, 'localStorage', originalStorage)
+    } else {
+      delete globals.localStorage
+    }
+  }
+}
+
+{
+  // 取得したファイルの中身の検査。SchaleDB は無い画像に 200 と HTML を返す
+  const bytes = (text: string) =>
+    Uint8Array.from(text, (char) => char.charCodeAt(0))
+  const url = 'https://example.test/a'
+  const webp = bytes('RIFF\x10\x00\x00\x00WEBPVP8 ')
+  assertAssetKind(webp, 'image/webp', 'webp', url)
+  assertAssetKind(bytes('ID3\x04'), 'audio/mpeg', 'mp3', url)
+  assertAssetKind(Uint8Array.of(0xff, 0xfb, 0x90), null, 'mp3', url)
+  assertAssetKind(bytes('OggS\x00'), 'application/ogg', 'ogg', url)
+
+  const caught = (body: Uint8Array, type: string | null): unknown => {
+    try {
+      assertAssetKind(body, type, 'webp', url)
+    } catch (error) {
+      return error
+    }
+    return assert.fail('検査を通ってしまいました')
+  }
+  const html = bytes('<!DOCTYPE html><html lang="en">')
+  assert.equal(isNotFoundError(caught(html, 'text/html')), true)
+  assert.equal(isNotFoundError(caught(html, null)), true)
+  // HTML でもない壊れたデータは「未公開」ではなく失敗として数える
+  assert.equal(isNotFoundError(caught(bytes('oops'), 'image/webp')), false)
+  assert.equal(isNotFoundError(caught(new Uint8Array(), null)), false)
+
+  // R2 に「無い」と言えるのは NoSuchKey だけ
+  const named = (name: string) => Object.assign(new Error(name), { name })
+  assert.equal(isMissingObjectError(named('NoSuchKey')), true)
+  assert.equal(isMissingObjectError(named('AccessDenied')), false)
+  assert.equal(isMissingObjectError(named('TimeoutError')), false)
 }
 
 {

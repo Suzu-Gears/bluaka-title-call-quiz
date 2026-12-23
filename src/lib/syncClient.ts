@@ -24,6 +24,27 @@ const SYNC_CODE_PATTERN = /^(?=.*[0-9])(?=.*[a-z])[0-9a-z]{10}$/i
 
 const CUSTOM_ENDPOINT_STORAGE_KEY = 'bluaka-title-call-quiz2.syncEndpoint.v1'
 
+/** GAS は混んでいるとロックを最大 20 秒待つので、それより長くする。 */
+const REQUEST_TIMEOUT_MS = 30_000
+
+/**
+ * 送受信して本文を返す。応答の無い通信をいつまでも待たない
+ * (待ち続けると、次の同期も始められない)。
+ */
+async function requestText(url: string, init: RequestInit): Promise<string> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  try {
+    const response = await fetch(url, { ...init, signal: controller.signal })
+    if (!response.ok) {
+      throw new Error(`同期サーバーの応答が異常です (${response.status})`)
+    }
+    return await response.text()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export interface SyncPayload {
   updatedAt: string
   proficiency: ProficiencyMap
@@ -79,15 +100,12 @@ export async function requestNewSyncCode(): Promise<string> {
   if (!endpoint) {
     throw new Error('同期エンドポイントが設定されていません。')
   }
-  const response = await fetch(endpoint, {
+  const text = await requestText(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action: 'create' }),
   })
-  if (!response.ok) {
-    throw new Error(`同期サーバーの応答が異常です (${response.status})`)
-  }
-  const data = (await response.json()) as { ok?: unknown; code?: unknown }
+  const data = JSON.parse(text) as { ok?: unknown; code?: unknown }
   const code = typeof data.code === 'string' ? data.code.trim() : ''
   if (!data.ok || !isValidSyncCode(code)) {
     throw new Error('同期コードを発行できませんでした。')
@@ -124,19 +142,51 @@ export function parseSyncPayload(raw: unknown): SyncPayload | null {
   }
 }
 
+/**
+ * 取得の応答を読む。まだ保存が無いときだけ null を返す。
+ *
+ * 記録があるはずなのに読めないときは例外にする。null にすると、
+ * 呼び出し側が「空」とみなして手元の内容で上書きしてしまう。
+ */
+export function readSyncResponse(raw: unknown): SyncPayload | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('同期サーバーの応答を解釈できませんでした。')
+  }
+  assertServerAccepted(raw)
+  const payload = parseSyncPayload(raw)
+  if (payload) {
+    return payload
+  }
+  const { json, proficiency } = raw as { json?: unknown; proficiency?: unknown }
+  // コードを発行した直後の行は、本体が空文字で返ってくる。
+  if ((json === undefined || json === '') && proficiency === undefined) {
+    return null
+  }
+  throw new Error('クラウドの記録が壊れています。')
+}
+
+/** GAS は失敗しても HTTP 200 を返し、本文の error や ok: false で知らせる。 */
+function assertServerAccepted(raw: unknown): void {
+  const { ok, error } = raw as { ok?: unknown; error?: unknown }
+  if (ok === false || error) {
+    throw new Error(`同期サーバーが失敗を返しました (${String(error)})`)
+  }
+}
+
 export async function fetchRemoteProgress(
   code: string,
 ): Promise<SyncPayload | null> {
   const endpoint = getSyncEndpoint()
-  if (!endpoint || !isValidSyncCode(code)) {
-    return null
+  if (!endpoint) {
+    throw new Error('同期エンドポイントが設定されていません。')
+  }
+  if (!isValidSyncCode(code)) {
+    throw new Error('同期コードの形式が正しくありません。')
   }
   const url = `${endpoint}${endpoint.includes('?') ? '&' : '?'}code=${encodeURIComponent(code.trim())}`
-  const response = await fetch(url, { method: 'GET', cache: 'no-store' })
-  if (!response.ok) {
-    throw new Error(`同期サーバーの応答が異常です (${response.status})`)
-  }
-  return parseSyncPayload(await response.json())
+  return readSyncResponse(
+    JSON.parse(await requestText(url, { method: 'GET', cache: 'no-store' })),
+  )
 }
 
 export async function pushRemoteProgress(
@@ -150,14 +200,15 @@ export async function pushRemoteProgress(
   if (!isValidSyncCode(code)) {
     throw new Error('同期コードの形式が正しくありません。')
   }
-  const response = await fetch(endpoint, {
+  const text = await requestText(endpoint, {
     method: 'POST',
     // GAS は CORS プリフライトに応答できないため、単純リクエストになる
     // text/plain で送る(本文の中身は JSON)。
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ code: code.trim(), ...payload }),
   })
-  if (!response.ok) {
-    throw new Error(`同期サーバーの応答が異常です (${response.status})`)
+  // 本文の無い応答は、GAS 以外の保存先のために成功とみなす。
+  if (text.trim()) {
+    assertServerAccepted(JSON.parse(text) ?? {})
   }
 }
