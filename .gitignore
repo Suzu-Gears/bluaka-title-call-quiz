@@ -32,6 +32,7 @@ public/*/
 # (再生成は tools/build-font-subset.py)
 !public/fonts/
 tmp/
+test-results/
 
 # GAS (local credentials/config)
 gas/.gas-autopilot.json

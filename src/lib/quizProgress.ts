@@ -1,5 +1,3 @@
-import type { Student } from '@/lib/interfaces'
-
 const DEFAULT_QUESTION_COUNT = 10
 
 export interface QuizFilterOptions {
@@ -9,8 +7,8 @@ export interface QuizFilterOptions {
 }
 
 export interface QuizCandidate {
-  name: Student['Name']
-  costume: Student['Costume']
+  name: string
+  costume: string
   isCollaboration: boolean
 }
 
