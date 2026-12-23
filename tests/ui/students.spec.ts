@@ -74,9 +74,9 @@ for (const [width, height] of [
   })
 }
 
-/** 4択のほかに画面が使う高さ。上の帯 + 目盛り + 再生と問い + 下の操作欄 */
-const OTHERS = 48 + 26 + (92 + 32) + 76
-const OTHERS_LOW = 48 + 26 + 64 + 76
+/** 4択のほかに画面が使う高さ。上の帯 + 目盛り + 声の板 + 下の操作欄 */
+const OTHERS = 48 + 26 + (84 + 12) + 76
+const OTHERS_LOW = 48 + 26 + (58 + 12) + 76
 
 for (const { width, height, sat, sab, others } of [
   { width: 375, height: 812, sat: 50, sab: 34, others: OTHERS },

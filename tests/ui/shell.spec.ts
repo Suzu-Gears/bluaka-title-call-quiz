@@ -260,12 +260,17 @@ test('棒: 値が読み上げに出る。長さが分からないときは値を
   await expect(page.getByText('通信が切れました')).toBeVisible()
 })
 
-test.describe('再生ボタン', () => {
+test.describe('声の再生', () => {
+  const heard = (quiz: Locator) =>
+    quiz.locator('rect').evaluateAll((bars) => {
+      const colors = bars.map((bar) => getComputedStyle(bar).fill)
+      return colors.filter((color) => color !== colors.at(-1)).length
+    })
+
   test('押すと、読み込み中、停止、再生の順に変わる', async ({ page }) => {
     const quiz = page.getByRole('region', { name: 'クイズ', exact: true })
     const play = quiz.getByRole('button')
     const size = await box(play)
-    expect(size.width).toBe(72)
     await play.focus()
     await page.keyboard.press('Enter')
     await expect(play).toHaveAccessibleName('読み込み中')
@@ -276,14 +281,68 @@ test.describe('再生ボタン', () => {
     expect(await box(play)).toEqual(size)
   })
 
-  test('高さ 700px 以下では 56px になり、波形を消す', async ({ page }) => {
-    const quiz = page.getByRole('region', { name: 'クイズ', exact: true })
-    const wave = quiz.locator('[aria-hidden]').first()
-    await expect(wave).toBeVisible()
-    await page.setViewportSize({ width: 375, height: 700 })
-    expect((await box(quiz.getByRole('button'))).width).toBe(56)
-    await expect(wave).toBeHidden()
+  test('出題中は点の列にして、声の形を見せない', async ({ page }) => {
+    const heights = (region: string) =>
+      page
+        .getByRole('region', { name: region, exact: true })
+        .locator('rect')
+        .evaluateAll((bars) => bars.map((bar) => bar.getAttribute('height')))
+    expect(new Set(await heights('クイズ')).size).toBe(1)
+    expect(new Set(await heights('声の再生')).size).toBeGreaterThan(5)
   })
+
+  test('聴いた所まで色が付き、終わると元に戻る', async ({ page }) => {
+    const quiz = page.getByRole('region', { name: 'クイズ', exact: true })
+    expect(await heard(quiz)).toBe(0)
+    await quiz.getByRole('button').click()
+    await expect.poll(() => heard(quiz)).toBeGreaterThan(5)
+    const before = await heard(quiz)
+    await expect.poll(() => heard(quiz)).toBeGreaterThan(before)
+    await expect(quiz.getByRole('button')).toHaveAccessibleName('再生')
+    expect(await heard(quiz)).toBe(0)
+  })
+
+  test('読み込み中や失敗でも、板の大きさは変わらない', async ({ page }) => {
+    const panels = page
+      .getByRole('region', { name: '声の再生' })
+      .getByRole('button')
+      .locator('..')
+    const sizes = await panels.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { width, height } = element.getBoundingClientRect()
+        return `${width}×${height}`
+      }),
+    )
+    expect(sizes).toEqual(Array(4).fill('343×84'))
+  })
+
+  for (const [width, height] of [
+    [320, 568],
+    [375, 700],
+    [375, 812],
+    [900, 812],
+  ]) {
+    test(`問いが 1 行に入り、押せる大きさがある ${width}×${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height })
+      const quiz = page.getByRole('region', { name: 'クイズ', exact: true })
+      const { lines, size } = await quiz
+        .getByText('このタイトルコールは誰？')
+        .evaluate((element) => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          return {
+            lines: range.getClientRects().length,
+            size: parseFloat(getComputedStyle(element).fontSize),
+          }
+        })
+      expect(lines).toBe(1)
+      expect(size).toBeGreaterThanOrEqual(14)
+      const { width: button } = await box(quiz.getByRole('button'))
+      expect(button).toBeGreaterThanOrEqual(44)
+    })
+  }
 })
 
 test('動きを減らす設定では、波形・棒・窓が動かない', async ({ page }) => {

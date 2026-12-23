@@ -5,15 +5,17 @@ import { Background } from '@/ui/Background'
 import { Button } from '@/ui/Button'
 import { IconButton } from '@/ui/IconButton'
 import { GearIcon } from '@/ui/icons'
-import { PlayButton, type PlayStatus } from '@/ui/PlayButton'
+import type { PlayStatus } from '@/ui/PlayButton'
 import { ProgressBar } from '@/ui/ProgressBar'
 import { Segment } from '@/ui/Segment'
 import { TextField } from '@/ui/TextField'
 import { Ticks, type TickState } from '@/ui/Ticks'
 import { ToastProvider, useToast } from '@/ui/Toast'
 import { TopBar } from '@/ui/TopBar'
+import { VoicePlayer } from '@/ui/VoicePlayer'
 import { Window } from '@/ui/Window'
 
+import { SAMPLE_LEVELS } from './sample'
 import css from './ShellSection.module.css'
 
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -61,11 +63,24 @@ const ShellSection = () => (
         <Ticks states={ticks('ooxoxxon'.padEnd(20, '-'))} />
         <Ticks states={ticks('ooxoxxon'.padEnd(21, '-'))} />
       </Group>
-      <Group title="再生ボタン">
-        <PlayButton status="loading" onClick={() => {}} />
-        <PlayButton status="playing" progress={0.7} onClick={() => {}} />
-        <PlayButton status="failed" onClick={() => {}} />
-        <PlayButton status="disabled" onClick={() => {}} />
+      <Group title="声の再生">
+        <VoicePlayer status="loading" onClick={() => {}}>
+          このタイトルコールは誰？
+        </VoicePlayer>
+        <VoicePlayer
+          status="playing"
+          levels={SAMPLE_LEVELS}
+          progress={0.7}
+          onClick={() => {}}
+        >
+          正解！
+        </VoicePlayer>
+        <VoicePlayer status="failed" onClick={() => {}}>
+          音声を再生できません
+        </VoicePlayer>
+        <VoicePlayer status="disabled" onClick={() => {}}>
+          まだ音声がありません
+        </VoicePlayer>
       </Group>
       <Bars />
       <Windows />
@@ -88,7 +103,7 @@ const Quiz = () => {
     if (status !== 'playing') return
     const start = performance.now()
     let frame = requestAnimationFrame(function tick(now) {
-      const ratio = Math.min((now - start) / 3000, 1)
+      const ratio = Math.min((now - start) / 1500, 1)
       setProgress(ratio)
       if (ratio === 1) setStatus('idle')
       else frame = requestAnimationFrame(tick)
@@ -99,14 +114,13 @@ const Quiz = () => {
   return (
     <section className={css.quiz} aria-label="クイズ">
       <Ticks states={ticks('oxn-------')} />
-      <div className={css.question}>
-        <PlayButton
-          status={status}
-          progress={progress}
-          onClick={() => setStatus(status === 'playing' ? 'idle' : 'loading')}
-        />
-        <p>このタイトルコールは誰？</p>
-      </div>
+      <VoicePlayer
+        status={status}
+        progress={progress}
+        onClick={() => setStatus(status === 'playing' ? 'idle' : 'loading')}
+      >
+        このタイトルコールは誰？
+      </VoicePlayer>
     </section>
   )
 }
