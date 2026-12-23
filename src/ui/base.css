@@ -42,8 +42,7 @@
     display: block;
   }
 
-  /* 書体は 1 つの太さしかない。機械的な太字にせず、太らせる所は
-     shared.module.css の bold で縁取る */
+  /* 太さは 1 つだけ。ゲームも題・名前・ボタンの太さを変えていない */
   h1,
   h2,
   h3,
@@ -55,6 +54,13 @@
 }
 
 @layer base {
+  /* 書体の線は字の大きさの 8〜9% で、ゲームの字（10〜12%）より細い。
+     どの字にも同じ割合の縁取りを付けて揃える */
+  *,
+  ::placeholder {
+    -webkit-text-stroke: 0.03em currentColor;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;

@@ -31,7 +31,7 @@ export const RosterCard = ({
         <StudentImage src={image} />
       </span>
     </span>
-    <span className={cx(cards.caption, css.caption, playing && shared.bold)}>
+    <span className={cx(cards.caption, css.caption)}>
       <span className={css.marker}>
         <StudentName name={name} fit={7} fitNarrow={6} />
       </span>

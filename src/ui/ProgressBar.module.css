@@ -13,7 +13,6 @@
 
   .count b {
     font-size: var(--ba-fs-sm);
-    -webkit-text-stroke: 0.035em currentColor;
   }
 
   /* 満ちた部分は背景で描く。中に要素を重ねて動かすと、iOS の Safari で

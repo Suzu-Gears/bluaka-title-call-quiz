@@ -42,10 +42,6 @@
     transform: scale(0.95);
   }
 
-  .bold {
-    -webkit-text-stroke: 0.035em currentColor;
-  }
-
   .srOnly {
     position: absolute;
     width: 1px;

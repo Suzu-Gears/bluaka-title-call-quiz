@@ -11,7 +11,5 @@ type Props = {
 
 /** 見出し帯。 */
 export const SectionHead = ({ as: Heading = 'h2', children }: Props) => (
-  <Heading className={cx(shared.slant, shared.bold, css.head)}>
-    {children}
-  </Heading>
+  <Heading className={cx(shared.slant, css.head)}>{children}</Heading>
 )
