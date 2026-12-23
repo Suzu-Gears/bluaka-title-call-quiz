@@ -156,7 +156,11 @@ test.describe('窓', () => {
 })
 
 test.describe('知らせ', () => {
-  test.beforeEach(({ page }) => page.clock.install())
+  // 時計を止める。動いたままだと、端末が重いときに待ち時間がずれる
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: 0 })
+    await page.clock.pauseAt(1000)
+  })
 
   test('3秒で消え、操作欄に重ならない', async ({ page }) => {
     await button(page, 'ふつう').click()
