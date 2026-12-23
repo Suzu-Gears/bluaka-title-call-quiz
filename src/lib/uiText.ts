@@ -48,13 +48,13 @@ export const PROGRESS_UI_TEXT = {
     '下のテキストをコピーするか、ファイルとして保存してください。別の端末やブラウザの「進捗をインポート」に貼り付けると復元できます。',
   importTitle: '進捗をインポート',
   importDescription:
-    'エクスポートしたテキストを貼り付けるか、ファイルを選択して「読み込む」を押してください。現在の進捗は置き換えられます。',
+    'エクスポートしたテキストを貼り付けるか、ファイルを選択して「読み込む」を押してください。今の進捗と、生徒ごとに正解数・誤答数の多い方で合わせます。',
+  importConfirm:
+    '今の進捗と合わせます。合わせた後は元に戻せません。よろしいですか？',
   copied: 'コピーしました。',
   copyFailed:
     'コピーできませんでした。テキストを選択して手動でコピーしてください。',
   downloaded: 'ファイルとして保存しました。',
-  importConfirm:
-    '現在の進捗を、読み込んだデータで置き換えます。よろしいですか？',
   importFailedParse:
     'データを解釈できませんでした。エクスポートしたテキスト全体を貼り付けてください。',
   importFailedEmpty: '読み込める記録が含まれていませんでした。',
@@ -70,7 +70,9 @@ export const SYNC_UI_TEXT = {
   generated:
     '新しい同期コードを発行しました。控えておいてください。まだクラウドには保存されていません。',
   uploading: 'クラウドへ保存しています...',
-  uploaded: 'クラウドへ保存しました。',
+  uploaded: 'クラウドの記録と合わせて保存しました。',
+  uploadedFirst:
+    'クラウドへ保存しました。このコードの記録はまだ無かったので、新しく作りました。別の端末の記録が入らないときは、コードを確かめてください。',
   downloading: 'クラウドから読み込んでいます...',
   downloadEmpty: 'このコードで保存されたデータは見つかりませんでした。',
   failed: '通信に失敗しました。時間をおいて試してください。',
@@ -81,8 +83,6 @@ export const SYNC_UI_TEXT = {
   endpointSaved: '保存先を自分のスプレッドシートに変更しました。',
   endpointCleared: '保存先を既定（作者のシート）に戻しました。',
   noEndpoint: '保存先が設定されていません。保存先URLを入力してください。',
-  downloadConfirm:
-    'クラウドのデータで現在の進捗を置き換えます。よろしいですか？',
 } as const
 
 export const QUIZ_SHARE_UI_TEXT = {
@@ -240,4 +240,4 @@ export const formatImportSucceeded = (count: number): string =>
   `${count} 件の記録を読み込みました。`
 
 export const formatSyncDownloaded = (updatedAt: string): string =>
-  `クラウドのデータ(${updatedAt})を読み込みました。`
+  `クラウドの記録(${updatedAt})と合わせました。`

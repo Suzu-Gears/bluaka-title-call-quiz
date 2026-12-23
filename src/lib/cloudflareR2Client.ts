@@ -54,10 +54,17 @@ function getClient(): S3Client {
   return s3Client
 }
 
-/** バケット内のキーを列挙する。1000件超も継続トークンで全件取得する。 */
-export async function listObjectKeys(prefix?: string): Promise<string[]> {
+export interface R2ObjectInfo {
+  key: string
+  size: number
+  /** 引用符を外した ETag。分割せずに置いたものは中身の MD5 と同じ。 */
+  etag: string
+}
+
+/** バケット内のオブジェクトを列挙する。1000件超も継続トークンで全件取得する。 */
+export async function listObjects(prefix?: string): Promise<R2ObjectInfo[]> {
   const client = getClient()
-  const keys: string[] = []
+  const objects: R2ObjectInfo[] = []
   let continuationToken: string | undefined
 
   do {
@@ -70,7 +77,11 @@ export async function listObjectKeys(prefix?: string): Promise<string[]> {
     )
     for (const item of response.Contents ?? []) {
       if (item.Key) {
-        keys.push(item.Key)
+        objects.push({
+          key: item.Key,
+          size: item.Size ?? 0,
+          etag: (item.ETag ?? '').replaceAll('"', ''),
+        })
       }
     }
     continuationToken = response.IsTruncated
@@ -78,7 +89,11 @@ export async function listObjectKeys(prefix?: string): Promise<string[]> {
       : undefined
   } while (continuationToken)
 
-  return keys
+  return objects
+}
+
+export async function listObjectKeys(prefix?: string): Promise<string[]> {
+  return (await listObjects(prefix)).map((object) => object.key)
 }
 
 export async function downloadObjectToFile(
@@ -142,17 +157,39 @@ export async function deleteObject(key: string): Promise<void> {
   )
 }
 
-/** 存在しない場合は null。壊れた JSON も null(呼び出し側で初期化する)。 */
+/** キーが存在しない、という応答かどうか。通信や権限の失敗は含めない。 */
+export function isMissingObjectError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'NoSuchKey'
+}
+
+/**
+ * JSON を読む。存在しない場合だけ null を返す。
+ *
+ * 通信の失敗や壊れた JSON は例外にする。null にすると、呼び出し側が
+ * 「まだ無い」と受け取って空の内容で書き戻し、録り直しの記録や
+ * 人手で付けたラベルを消してしまう。
+ */
 export async function getObjectJson(key: string): Promise<unknown | null> {
+  let text: string
   try {
     const response = await getClient().send(
       new GetObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key }),
     )
     if (!response.Body) {
+      throw new Error('本体が空です')
+    }
+    text = await response.Body.transformToString()
+  } catch (error) {
+    if (isMissingObjectError(error)) {
       return null
     }
-    return JSON.parse(await response.Body.transformToString())
+    throw new Error(
+      `R2 の ${key} を読めませんでした: ${(error as Error).message}`,
+    )
+  }
+  try {
+    return JSON.parse(text)
   } catch {
-    return null
+    throw new Error(`R2 の ${key} が JSON として壊れています。`)
   }
 }
