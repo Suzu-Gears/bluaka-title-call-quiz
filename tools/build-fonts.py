@@ -75,7 +75,8 @@ def used_chars() -> set[int]:
 
 def unpacked(path: Path) -> bytes:
     """woff2 の展開は遅いので、1 回だけ済ませて使い回す。"""
-    font = TTFont(str(path))
+    # 作り直した時刻を入れない。入れると、字が同じでも全ファイルが変わる
+    font = TTFont(str(path), recalcTimestamp=False)
     font.flavor = None
     # 字の上下の余白を 2 つのフォントで揃える。違うと、混ざった行だけ高さが変わり、
     # 字の背景に引く線の位置もずれる
