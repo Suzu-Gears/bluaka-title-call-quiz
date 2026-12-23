@@ -3,8 +3,9 @@ Copyright 2010 The Kosugi Maru Project Authors (https://github.com/googlefonts/k
 
 Licensed under the Apache License, Version 2.0 (the text follows).
 
-Changes: the font was split into subsets and converted to WOFF2
-(tools/build-fonts.py). The glyph shapes are unchanged.
+Changes: the font was split into subsets, converted to WOFF2, and given
+the same line metrics as the other font used here (tools/build-fonts.py).
+The glyph shapes are unchanged.
 
 ------------------------------------------------------------------------
 

@@ -35,7 +35,7 @@ const sourceText = (dir: string): string =>
 describe('書体', () => {
   it('最初に読む書体(core)が、一番後ろに書かれている', () => {
     expect(faces.length).toBeGreaterThan(1)
-    expect(faces.at(-1)?.[1]).toBe('./kosugi-maru-core.woff2')
+    expect(faces.at(-1)?.[1]).toBe('./mplus-rounded-core.woff2')
   })
 
   // 足りないときは tools/build-fonts.py を実行する
