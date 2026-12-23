@@ -16,6 +16,7 @@ type Props = Pick<
   | 'placeholder'
   | 'error'
   | 'disabled'
+  | 'autoFocus'
 > & {
   /** 入力に合う生徒。候補を出さない難しさでは渡さない */
   candidates?: readonly Candidate[]

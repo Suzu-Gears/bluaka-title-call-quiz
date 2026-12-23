@@ -24,6 +24,11 @@
     background: var(--ba-ok);
   }
 
+  /* 数えない問題。正誤のどちらにも見えないように、枠だけにする */
+  .silent {
+    background: transparent;
+  }
+
   .wrong {
     height: 50%;
     border-color: var(--ba-ng);

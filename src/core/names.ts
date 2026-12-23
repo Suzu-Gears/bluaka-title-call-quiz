@@ -14,7 +14,12 @@ const foldName = (value: string): string =>
 export interface NameIndex {
   /** 入力がどの生徒の名前か。読みや以前の名前でもよい。 */
   find: (input: string) => Student | undefined
-  /** 入力の途中で出す候補。名前の頭が合うものを先に、あとは五十音順。8 人まで。 */
+  /**
+   * 名前に入力を含む生徒。頭が合うものを先に、あとは五十音順。
+   * 探せる字が無ければ null。
+   */
+  search: (input: string) => Student[] | null
+  /** 入力の途中で出す候補。search の先頭の 8 人まで。 */
   suggest: (input: string) => Student[]
 }
 
@@ -33,24 +38,26 @@ export const indexNames = (students: readonly Student[]): NameIndex => {
     ),
     ...rows.map(({ student, name }) => [name, student] as const),
   ])
+  const search = (input: string): Student[] | null => {
+    // ローマ字入力の途中の字（「あｋ」の「ｋ」）は無視する
+    const query = foldName(input).replace(/[a-z]+$/, '')
+    if (!query) {
+      return null
+    }
+    const matching = (test: (key: string) => boolean) =>
+      rows
+        .filter(({ name, others }) => [name, ...others].some(test))
+        .map(({ student }) => student)
+    return [
+      ...new Set([
+        ...matching((key) => key.startsWith(query)),
+        ...matching((key) => key.includes(query)),
+      ]),
+    ]
+  }
   return {
     find: (input) => exact.get(foldName(input)),
-    suggest: (input) => {
-      // ローマ字入力の途中の字（「あｋ」の「ｋ」）は無視する
-      const query = foldName(input).replace(/[a-z]+$/, '')
-      if (!query) {
-        return []
-      }
-      const matching = (test: (key: string) => boolean) =>
-        rows
-          .filter(({ name, others }) => [name, ...others].some(test))
-          .map(({ student }) => student)
-      return [
-        ...new Set([
-          ...matching((key) => key.startsWith(query)),
-          ...matching((key) => key.includes(query)),
-        ]),
-      ].slice(0, 8)
-    },
+    search,
+    suggest: (input) => (search(input) ?? []).slice(0, 8),
   }
 }

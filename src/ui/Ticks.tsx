@@ -2,7 +2,8 @@ import { cx } from './cx'
 import { ProgressBar } from './ProgressBar'
 import css from './Ticks.module.css'
 
-export type TickState = 'correct' | 'wrong' | 'current' | 'pending'
+/** silent は、声が鳴らず数えない問題 */
+export type TickState = 'correct' | 'wrong' | 'silent' | 'current' | 'pending'
 
 /** これより多いと 1 つが細くなりすぎるので、棒に替える */
 const MAX_TICKS = 20
@@ -12,7 +13,7 @@ export const Ticks = ({ states }: { states: readonly TickState[] }) => {
   const count = (state: TickState) => states.filter((s) => s === state).length
   const correct = count('correct')
   const wrong = count('wrong')
-  const answered = correct + wrong
+  const answered = correct + wrong + count('silent')
   const position = answered + count('current')
   return (
     <div
