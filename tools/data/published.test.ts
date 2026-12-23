@@ -39,7 +39,7 @@ it('同じになるまで待ち、同じになれば終わる', async () => {
     .mockResolvedValueOnce(new Response('', { status: 503 }))
     .mockResolvedValueOnce(new Response('<!doctype html>'))
     .mockResolvedValueOnce(siteWith(data))
-  await waitUntilPublished(data, wait)
+  await waitUntilPublished(async () => data, wait)
   expect(wait).toHaveBeenCalledTimes(4)
   expect(fetched).toHaveBeenLastCalledWith(
     'https://bluaka-title-call-quiz.pages.dev/data/final.json',
@@ -49,7 +49,7 @@ it('同じになるまで待ち、同じになれば終わる', async () => {
 
 it('違うまま 20 分たてば、違う生徒の名前を出して失敗する', async () => {
   fetched.mockImplementation(async () => siteWith(waitingVoice))
-  await expect(waitUntilPublished(data, wait)).rejects.toThrow(
+  await expect(waitUntilPublished(async () => data, wait)).rejects.toThrow(
     '1 人が違います（シミコ（マジカル））',
   )
   const waited = wait.mock.calls.reduce((sum, [ms]) => sum + ms, 0)
@@ -62,7 +62,7 @@ it('1 人増えただけなら、並びの番号がずれたほかの生徒は�
   fetched
     .mockResolvedValueOnce(siteWith(data))
     .mockResolvedValueOnce(siteWith(added))
-  await waitUntilPublished(added, wait)
+  await waitUntilPublished(async () => added, wait)
   expect(console.log).toHaveBeenCalledExactlyOnceWith(
     'まだです: 1 人が違います（アイ）',
   )
@@ -72,6 +72,25 @@ it('公開中のものに余計な生徒が残っている間も待つ', async (
   fetched
     .mockResolvedValueOnce(siteWith(data))
     .mockResolvedValueOnce(siteWith(dataOf([aru])))
-  await waitUntilPublished(dataOf([aru]), wait)
+  await waitUntilPublished(async () => dataOf([aru]), wait)
   expect(wait).toHaveBeenCalledTimes(1)
+})
+
+it('待つ間にビルドが取り込んだ生徒も数える。途中で読み直せなくても待ち続ける', async () => {
+  const read = vi
+    .fn<() => Promise<Data>>()
+    .mockResolvedValueOnce(dataOf([aru]))
+    .mockRejectedValueOnce(new Error('読めない'))
+    .mockResolvedValue(data)
+  fetched
+    .mockResolvedValueOnce(siteWith(dataOf([])))
+    .mockImplementation(async () => siteWith(data))
+  await waitUntilPublished(read, wait)
+  expect(wait).toHaveBeenCalledTimes(2)
+})
+
+it('初めから読めなければ、待たずに失敗する', async () => {
+  const read = () => Promise.reject(new Error('書き間違い'))
+  await expect(waitUntilPublished(read, wait)).rejects.toThrow('書き間違い')
+  expect(wait).not.toHaveBeenCalled()
 })

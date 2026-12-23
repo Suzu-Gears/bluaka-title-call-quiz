@@ -47,3 +47,18 @@ describe('R2 から取るとき', () => {
     await expect(bucket.get('image/10000.webp')).rejects.toThrow()
   })
 })
+
+describe('R2 に置くとき', () => {
+  it.each([
+    ['新しく置くなら、まだ無いこと', undefined, ['*', undefined]],
+    ['上書きするなら、前の中身のままであること', 'abc', [undefined, '"abc"']],
+  ])('%sを条件にする', async (_, replacing, expected) => {
+    let headers: unknown
+    const bucket = await bucketOf((request, response) => {
+      headers = [request.headers['if-none-match'], request.headers['if-match']]
+      request.resume().on('end', () => response.end())
+    })
+    await bucket.put('meta/a.json', Buffer.from('{}'), 'text/plain', replacing)
+    expect(headers).toEqual(expected)
+  })
+})
