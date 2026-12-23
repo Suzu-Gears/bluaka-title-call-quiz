@@ -9,6 +9,9 @@ const box = async (locator: Locator) => {
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true })
 
+/** 知らせ(Toast)。声の板の文(p)も status なので、置き場所の div で分ける。 */
+const toastIn = (scope: Page | Locator) => scope.locator('div[role="status"]')
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/parts.html?s=shell')
   await expect(
@@ -164,9 +167,9 @@ test.describe('知らせ', () => {
 
   test('3秒で消え、操作欄に重ならない', async ({ page }) => {
     await button(page, 'ふつう').click()
-    const toast = page.getByRole('status').getByText('保存しました')
+    const toast = toastIn(page).getByText('保存しました')
     await expect(toast).toBeVisible()
-    const { y, height } = await box(page.getByRole('status'))
+    const { y, height } = await box(toastIn(page))
     expect(y + height).toBeLessThan((await box(button(page, '次へ'))).y - 12)
     await page.clock.runFor(2900)
     await expect(toast).toBeVisible()
@@ -218,18 +221,18 @@ test.describe('知らせ', () => {
     await page.keyboard.press('Tab')
     await expect(undo).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('status')).toHaveText('元に戻しました')
+    await expect(toastIn(page)).toHaveText('元に戻しました')
     await expect(button(page, 'もう一度聴く')).toBeFocused()
   })
 
   test('窓が開いている間は、窓の中に出す', async ({ page }) => {
-    const outside = await page.getByRole('status').elementHandle()
+    const outside = await toastIn(page).elementHandle()
     await button(page, '入力の窓').click()
     const dialog = page.getByRole('dialog', { name: 'データの引き継ぎ' })
     await button(page, 'コピー').click()
-    await expect(dialog.getByRole('status')).toHaveText('コピーしました')
+    await expect(toastIn(dialog)).toHaveText('コピーしました')
     await button(page, 'OK').click()
-    await expect(page.getByRole('status')).toHaveText('コピーしました')
+    await expect(toastIn(page)).toHaveText('コピーしました')
     // 要素ごと作り直すと、読み上げられないことがある
     expect(await outside?.textContent()).toBe('コピーしました')
   })
