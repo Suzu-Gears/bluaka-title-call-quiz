@@ -1,21 +1,24 @@
 # 作り直し版(src/ui)の書体を作る。
 #
-# Kosugi Maru を 2 種類に分ける。
+# M PLUS Rounded 1c Medium を 2 種類に分ける。
 #   1. core   かな・英数・記号と、今のデータと UI で使う漢字。最初に読む。
-#   2. rest   残りの漢字。Unicode の順に 512 字分ずつ区切り、その区切りの字が
+#   2. rest   残りの字。Unicode の順に 512 字分ずつ区切り、その区切りの字が
 #             画面に出たときだけ読む。
+# M PLUS に無い漢字（「嶌」など）は、Kosugi Maru から同じ区切りで補う。
 #
-# rest が全部の漢字を持つので、新しい生徒の名前や、利用者が打った字が core に
-# 無くても表示が欠けない。書体を毎回のビルドで作り直す必要もない。
-# core に入っていない字が増えたら、読み込みを減らすために作り直してよい。
+# 新しい生徒の名前や、利用者が打った字が core に無くても表示が欠けないので、
+# 書体を毎回のビルドで作り直す必要はない。core に入っていない字が増えたら、
+# 読み込みを減らすために作り直してよい。
 #
 # 実行:
 #   npm run local-cache:fetch   # public/data/final.json を最新にする
 #   pip install fonttools brotli
-#   python tools/build-fonts.py
+#   curl -LO https://raw.githubusercontent.com/google/fonts/main/ofl/mplusrounded1c/MPLUSRounded1c-Medium.ttf
+#   python tools/build-fonts.py MPLUSRounded1c-Medium.ttf
 import io
 import json
 import re
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -23,17 +26,23 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = (
+KOSUGI = (
     ROOT
     / 'node_modules/@fontsource/kosugi-maru/files/kosugi-maru-japanese-400-normal.woff2'
 )
 CORE_DIR = ROOT / 'src/ui/fonts'
-REST_DIR = ROOT / 'public/fonts/kosugi-maru'
+REST_DIR = ROOT / 'public/fonts'
 BLOCK = 512
 
-
-def is_kanji(code: int) -> bool:
-    return 0x3400 <= code <= 0x9FFF or 0xF900 <= code <= 0xFAFF
+# 日本語の画面にいつ出てもおかしくない字。漢字は使っているものだけを足す
+BASIC = [
+    (0x0020, 0x00FF),  # 英数字と記号
+    (0x2010, 0x203B),  # ダッシュ、引用符、…、※
+    (0x2190, 0x2193),  # 矢印
+    (0x25A0, 0x266F),  # ■●★♪
+    (0x3000, 0x30FF),  # 句読点、括弧、かな
+    (0xFF01, 0xFF9F),  # 全角の英数字、半角カナ
+]
 
 
 def strings_in(node) -> str:
@@ -64,10 +73,18 @@ def used_chars() -> set[int]:
     return {ord(char) for char in text}
 
 
-def unpacked_source() -> bytes:
+def unpacked(path: Path) -> bytes:
     """woff2 の展開は遅いので、1 回だけ済ませて使い回す。"""
-    font = TTFont(str(SOURCE))
+    font = TTFont(str(path))
     font.flavor = None
+    # 字の上下の余白を 2 つの書体で揃える。違うと、混ざった行だけ高さが変わり、
+    # 字の背景に引く線の位置もずれる
+    em = font['head'].unitsPerEm
+    ascent, descent = round(em * 0.88), round(em * 0.12)
+    hhea, os2 = font['hhea'], font['OS/2']
+    hhea.ascent, hhea.descent, hhea.lineGap = ascent, -descent, 0
+    os2.sTypoAscender, os2.sTypoDescender, os2.sTypoLineGap = ascent, -descent, 0
+    os2.usWinAscent, os2.usWinDescent = ascent, descent
     out = io.BytesIO()
     font.save(out)
     return out.getvalue()
@@ -100,10 +117,10 @@ def unicode_range(codes: set[int]) -> str:
     )
 
 
-def font_face(url: str, codes: str) -> str:
+def font_face(family: str, url: str, codes: str) -> str:
     return (
         '@font-face {\n'
-        "  font-family: 'Kosugi Maru';\n"
+        f"  font-family: '{family}';\n"
         '  font-display: swap;\n'
         f"  src: url('{url}') format('woff2');\n"
         f'  unicode-range: {codes};\n'
@@ -111,54 +128,73 @@ def font_face(url: str, codes: str) -> str:
     )
 
 
-def main() -> None:
-    available = set(TTFont(str(SOURCE)).getBestCmap())
-    kanji = {code for code in available if is_kanji(code)}
-    core = (available - kanji) | (used_chars() & kanji)
-    rest = kanji - core
-
-    CORE_DIR.mkdir(parents=True, exist_ok=True)
-    REST_DIR.mkdir(parents=True, exist_ok=True)
-    for old in REST_DIR.glob('*.woff2'):
+def write_blocks(
+    pool: ProcessPoolExecutor, source: bytes, family: str, folder: str, codes: set[int]
+) -> list[str]:
+    """512 字分ずつの書体を書き出し、広く取った範囲の @font-face を返す。"""
+    out = REST_DIR / folder
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob('*.woff2'):
         old.unlink()
 
     blocks: dict[int, set[int]] = {}
-    for code in rest:
+    for code in codes:
         blocks.setdefault(code // BLOCK * BLOCK, set()).add(code)
     starts = sorted(blocks)
+    fonts = list(pool.map(make_subset, [source] * len(starts), map(blocks.get, starts)))
 
-    source = unpacked_source()
+    for start, data in zip(starts, fonts):
+        (out / f'{start:x}.woff2').write_bytes(data)
+    sizes = [len(data) for data in fonts]
+    print(
+        f'{folder}: {len(codes)} 字, {len(sizes)} 個, '
+        f'1 個 {min(sizes):,}〜{max(sizes):,} bytes, 計 {sum(sizes):,} bytes'
+    )
+    return [
+        font_face(
+            family,
+            f'/fonts/{folder}/{start:x}.woff2',
+            f'U+{start:X}-{start + BLOCK - 1:X}',
+        )
+        for start in starts
+    ]
+
+
+def main() -> None:
+    mplus = Path(sys.argv[1])
+    available = set(TTFont(str(mplus)).getBestCmap())
+    used = used_chars()
+    basic = {code for first, last in BASIC for code in range(first, last + 1)}
+    core = available & (basic | used)
+    extra = set(TTFont(str(KOSUGI)).getBestCmap()) - available
+    print('M PLUS に無く、今のデータと UI で使う字:', ''.join(map(chr, sorted(used & extra))))
+
+    source = unpacked(mplus)
     with ProcessPoolExecutor(max_workers=6) as pool:
         core_job = pool.submit(make_subset, source, core)
-        rest_jobs = [pool.submit(make_subset, source, blocks[s]) for s in starts]
+        rest = write_blocks(
+            pool, source, 'M PLUS Rounded 1c', 'mplus-rounded', available - core
+        )
+        kosugi = write_blocks(
+            pool, unpacked(KOSUGI), 'Kosugi Maru', 'kosugi-maru', extra
+        )
         core_data = core_job.result()
-        rest_data = [job.result() for job in rest_jobs]
 
-    core_file = CORE_DIR / 'kosugi-maru-core.woff2'
+    CORE_DIR.mkdir(parents=True, exist_ok=True)
+    core_file = CORE_DIR / 'mplus-rounded-core.woff2'
     core_file.write_bytes(core_data)
-    print(f'core: {len(core)} 字, {core_file.stat().st_size:,} bytes')
+    print(f'core: {len(core)} 字, {len(core_data):,} bytes')
 
     css = [
         '/* tools/build-fonts.py が作る。手で直さない。 */\n',
-        '/* 残りの漢字。広く取った範囲に字が出たときだけ読む */\n',
+        '/* M PLUS に無い字 */\n',
+        *kosugi,
+        '/* 残りの字。広く取った範囲に字が出たときだけ読む */\n',
+        *rest,
+        # 範囲が重なる字は、後に書いた方が使われる。core を必ず最後に置く
+        '/* 最初に読む分 */\n',
+        font_face('M PLUS Rounded 1c', './mplus-rounded-core.woff2', unicode_range(core)),
     ]
-    for start, data in zip(starts, rest_data):
-        name = f'{start:x}.woff2'
-        (REST_DIR / name).write_bytes(data)
-        css.append(
-            font_face(
-                f'/fonts/kosugi-maru/{name}',
-                f'U+{start:X}-{start + BLOCK - 1:X}',
-            )
-        )
-    sizes = [len(data) for data in rest_data]
-    print(
-        f'rest: {len(rest)} 字, {len(sizes)} 個, '
-        f'1 個 {min(sizes):,}〜{max(sizes):,} bytes, 計 {sum(sizes):,} bytes'
-    )
-    # 範囲が重なる字は、後に書いた方が使われる。core を必ず最後に置く
-    css.append('/* 最初に読む分 */\n')
-    css.append(font_face('./kosugi-maru-core.woff2', unicode_range(core)))
     (CORE_DIR / 'fonts.css').write_text('\n'.join(css), encoding='utf-8')
 
 

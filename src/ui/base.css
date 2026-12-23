@@ -54,13 +54,6 @@
 }
 
 @layer base {
-  /* 書体の線は字の大きさの 8〜9% で、ゲームの字（10〜12%）より細い。
-     どの字にも同じ割合の縁取りを付けて揃える */
-  *,
-  ::placeholder {
-    -webkit-text-stroke: 0.03em currentColor;
-  }
-
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -70,7 +63,9 @@
     min-height: 100dvh;
     background: #dfe5ed;
     color: var(--ba-text);
-    font-family: 'Kosugi Maru', 'Hiragino Maru Gothic ProN', sans-serif;
+    font-family:
+      'M PLUS Rounded 1c', 'Kosugi Maru', 'Hiragino Maru Gothic ProN',
+      sans-serif;
     font-size: var(--ba-fs-body);
     font-synthesis: none;
     line-height: 1.4;

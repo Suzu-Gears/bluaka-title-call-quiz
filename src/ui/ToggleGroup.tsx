@@ -41,7 +41,7 @@ export const ToggleGroup = <T extends string>({
   </div>
 )
 
-/** 書体に ✓ の字が無いので絵で描く */
+/** 太さと位置を字に左右されないよう、絵で描く */
 const CheckMark = () => (
   <svg
     viewBox="0 0 14 14"
