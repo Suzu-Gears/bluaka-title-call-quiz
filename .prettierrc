@@ -10,7 +10,7 @@
   "pluginSearchDirs": false,
   "overrides": [
     {
-      "files": "*.ts",
+      "files": ["*.ts", "*.tsx"],
       "options": {
         "semi": false
       }

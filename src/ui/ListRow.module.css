@@ -1,0 +1,62 @@
+@layer ui {
+  .row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    min-height: 72px;
+    padding: 10px 12px 10px 16px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-row);
+    box-shadow: var(--ba-sh-row);
+    color: var(--ba-ink);
+    text-align: left;
+    text-decoration: none;
+    transition: transform var(--ba-t-press);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .row:active:not(:disabled) {
+    filter: brightness(0.96);
+  }
+
+  /* 幅が広いので、縮みはほかの部品より小さくする */
+  @media (prefers-reduced-motion: no-preference) {
+    .row:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+  }
+
+  .text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .title,
+  .count {
+    font-size: var(--ba-fs-md);
+  }
+
+  .description {
+    color: var(--ba-text-sub);
+  }
+
+  .arrow {
+    flex: none;
+    color: var(--ba-blue);
+  }
+
+  .row:disabled {
+    background: var(--ba-off);
+    color: var(--ba-off-ink);
+  }
+
+  .row:disabled .description {
+    color: inherit;
+  }
+
+  .row:disabled .arrow {
+    visibility: hidden;
+  }
+}

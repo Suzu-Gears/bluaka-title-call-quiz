@@ -4,6 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
+    "jsx": "react-jsx",
     "skipLibCheck": true,
     "types": ["node", "vite/client", "pwa-app-update/globals"],
     "paths": {
@@ -12,9 +13,12 @@
   },
   "include": [
     "src/**/*.ts",
+    "src/**/*.tsx",
+    "tests/**/*.ts",
     "src/**/*.d.ts",
     "vite.config.ts",
-    "pwa-app-update.config.ts"
+    "pwa-app-update.config.ts",
+    "playwright.config.ts"
   ],
   "exclude": ["dist", "public", "tmp"]
 }

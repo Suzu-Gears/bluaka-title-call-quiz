@@ -1,0 +1,380 @@
+import { useState, type ReactNode } from 'react'
+
+import { ActionBar } from '@/ui/ActionBar'
+import { Background } from '@/ui/Background'
+import { Badge } from '@/ui/Badge'
+import { Button } from '@/ui/Button'
+import { ChoiceCard, type ChoiceState } from '@/ui/ChoiceCard'
+import { ChoiceGrid } from '@/ui/ChoiceGrid'
+import { FactRow } from '@/ui/FactRow'
+import { GoalRow } from '@/ui/GoalRow'
+import { IconButton } from '@/ui/IconButton'
+import { GearIcon } from '@/ui/icons'
+import type { Judgement } from '@/ui/JudgeMark'
+import { ListRow } from '@/ui/ListRow'
+import { PickCard } from '@/ui/PickCard'
+import { PickTray } from '@/ui/PickTray'
+import { PlayButton } from '@/ui/PlayButton'
+import { ProgressBar } from '@/ui/ProgressBar'
+import { ResultCard } from '@/ui/ResultCard'
+import { ResultGrid } from '@/ui/ResultGrid'
+import { Roster } from '@/ui/Roster'
+import { RosterCard } from '@/ui/RosterCard'
+import { SectionHead } from '@/ui/SectionHead'
+import { Segment } from '@/ui/Segment'
+import { Stepper } from '@/ui/Stepper'
+import { TextField } from '@/ui/TextField'
+import { Ticks, type TickState } from '@/ui/Ticks'
+import { TopBar } from '@/ui/TopBar'
+import { Window } from '@/ui/Window'
+
+import { pickByName, useSampleStudents, type SampleStudent } from './sample'
+import css from './ScreensSection.module.css'
+
+const VIEWS = {
+  question: '出題',
+  answer: '答え合わせ',
+  roster: '生徒名簿',
+  pick: '生徒選択',
+  setup: '準備',
+  window: '窓',
+  result: 'リザルト',
+} as const
+
+type View = keyof typeof VIEWS
+
+const CHOICES = [
+  'シロコ',
+  'ヒナ',
+  'ユウカ（パジャマ）',
+  'カリン（バニーガール）',
+]
+
+const STUDENTS = [
+  'ミカ',
+  'ヒナ（ドレス）',
+  'ハナコ（水着）',
+  'シロコ＊テラー',
+  'カリン（バニーガール）',
+  'ハナエ（クリスマス）',
+  'ネル（制服）',
+  'アル',
+  'サクラコ（アイドル）',
+  'イオリ',
+]
+
+const noop = () => {}
+
+const Page = ({
+  title,
+  side,
+  children,
+}: {
+  title: string
+  side?: ReactNode
+  children: ReactNode
+}) => (
+  <>
+    <Background />
+    <TopBar title={title} onBack={() => history.back()}>
+      {side}
+      <IconButton icon={<GearIcon />} label="設定" />
+    </TopBar>
+    {children}
+  </>
+)
+
+type QuizProps = {
+  students: SampleStudent[]
+  states: readonly ChoiceState[]
+  ticks: readonly TickState[]
+  message: string
+  actions: ReactNode
+}
+
+const Quiz = ({ students, states, ticks, message, actions }: QuizProps) => (
+  <Page
+    title="クイズ"
+    side={
+      <span>
+        <b>3</b> / 10
+      </span>
+    }
+  >
+    <div className={css.ticks}>
+      <Ticks states={ticks} />
+    </div>
+    <div className={css.ask}>
+      <PlayButton status="idle" onClick={noop} />
+      <p className={css.message}>{message}</p>
+    </div>
+    <ChoiceGrid>
+      {pickByName(students, CHOICES).map((student, index) => (
+        <ChoiceCard
+          key={student.id}
+          {...student}
+          state={states[index]}
+          onClick={noop}
+        />
+      ))}
+    </ChoiceGrid>
+    <ActionBar>{actions}</ActionBar>
+  </Page>
+)
+
+const PENDING = Array<TickState>(7).fill('pending')
+
+const Question = ({ students }: { students: SampleStudent[] }) => (
+  <Quiz
+    students={students}
+    states={['idle', 'selected', 'idle', 'idle']}
+    ticks={['correct', 'wrong', 'current', ...PENDING]}
+    message="このタイトルコールは誰？"
+    actions={
+      <>
+        <Button variant="secondary">もう一度聴く</Button>
+        <Button variant="primary" disabled>
+          次へ
+        </Button>
+      </>
+    }
+  />
+)
+
+const Answer = ({ students }: { students: SampleStudent[] }) => (
+  <Quiz
+    students={students}
+    states={['dimmed', 'correct', 'wrong', 'dimmed']}
+    ticks={['correct', 'wrong', 'wrong', ...PENDING]}
+    message="不正解…"
+    actions={
+      <>
+        <Button variant="secondary">もう一度聴く</Button>
+        <Button variant="primary">次の問題へ</Button>
+      </>
+    }
+  />
+)
+
+const RosterView = ({ students }: { students: SampleStudent[] }) => {
+  const [kind, setKind] = useState<'all' | 'normal' | 'costume'>('all')
+  const [query, setQuery] = useState('')
+  const [playing, setPlaying] = useState<number>()
+  const shown = students.filter(
+    ({ name }) =>
+      name.includes(query) &&
+      (kind === 'all' || name.includes('（') === (kind === 'costume')),
+  )
+  return (
+    <Page title="生徒名簿">
+      <main className={css.roster}>
+        <Roster
+          cards={[
+            ...pickByName(shown, STUDENTS),
+            ...shown.filter(({ name }) => !STUDENTS.includes(name)),
+          ].map((student) => (
+            <RosterCard
+              key={student.id}
+              {...student}
+              playing={student.id === playing}
+              onClick={() => setPlaying(student.id)}
+            />
+          ))}
+        >
+          <Segment
+            label="種類"
+            options={[
+              { value: 'all', label: 'すべて' },
+              { value: 'normal', label: '通常' },
+              { value: 'costume', label: '別衣装' },
+            ]}
+            value={kind}
+            onChange={setKind}
+          />
+          <TextField
+            label="生徒の名前"
+            hideLabel
+            search
+            placeholder="生徒の名前"
+            value={query}
+            onChange={setQuery}
+          />
+        </Roster>
+      </main>
+    </Page>
+  )
+}
+
+const Pick = ({ students }: { students: SampleStudent[] }) => {
+  const shown = pickByName(students, STUDENTS)
+  const [picked, setPicked] = useState([
+    'ミカ',
+    'ヒナ（ドレス）',
+    'カリン（バニーガール）',
+  ])
+  return (
+    <Page title="生徒を選ぶ">
+      <main className={css.pick}>
+        <PickTray>
+          {shown.map(({ id, name, image }) => (
+            <PickCard
+              key={id}
+              name={name}
+              image={image}
+              order={picked.indexOf(name) + 1 || undefined}
+              onClick={() =>
+                setPicked((names) =>
+                  names.includes(name)
+                    ? names.filter((n) => n !== name)
+                    : [...names, name],
+                )
+              }
+            />
+          ))}
+        </PickTray>
+      </main>
+    </Page>
+  )
+}
+
+const Setup = ({ openWindow = false }: { openWindow?: boolean }) => {
+  const [level, setLevel] = useState<'normal' | 'hard' | 'lunatic'>('normal')
+  const [count, setCount] = useState(10)
+  const [open, setOpen] = useState(openWindow)
+  return (
+    <Page title="出題の準備">
+      <main className={css.setup}>
+        <SectionHead>難易度</SectionHead>
+        <Segment
+          label="難易度"
+          options={[
+            { value: 'normal', label: 'NORMAL' },
+            { value: 'hard', label: 'HARD' },
+            { value: 'lunatic', label: 'LUNATIC' },
+          ]}
+          value={level}
+          onChange={setLevel}
+        />
+        <SectionHead>問題数</SectionHead>
+        <Stepper
+          label="問題数"
+          value={count}
+          min={1}
+          max={70}
+          onChange={setCount}
+        />
+        <ProgressBar label="正解した生徒" value={88} max={148} count />
+        <ListRow
+          title="生徒名簿"
+          description="282人のタイトルコールを聴く"
+          href="?s=screens&v=roster"
+        />
+        <ListRow
+          title="データの引き継ぎ"
+          description="ほかの端末と記録を合わせる"
+          onClick={() => setOpen(true)}
+        />
+      </main>
+      <ActionBar>
+        <Button variant="primary" size="lg">
+          クイズ開始
+        </Button>
+      </ActionBar>
+      <Window
+        open={open}
+        title="データの引き継ぎ"
+        onClose={() => setOpen(false)}
+        actions={
+          <>
+            <Button variant="plain">コピー</Button>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              OK
+            </Button>
+          </>
+        }
+      >
+        <SectionHead as="h3">状態</SectionHead>
+        <dl className={css.facts}>
+          <FactRow label="最後の同期" value="たった今" />
+        </dl>
+        <ul className={css.goals}>
+          <GoalRow
+            goal="最後まで回答する"
+            done
+            badge={<Badge variant="done">済み</Badge>}
+          />
+          <GoalRow
+            goal="全問正解する"
+            done={false}
+            badge={<Badge variant="info">新規</Badge>}
+          />
+        </ul>
+      </Window>
+    </Page>
+  )
+}
+
+const RESULTS: readonly Judgement[] = [
+  'correct',
+  'wrong',
+  'wrong',
+  'correct',
+  'correct',
+  'correct',
+  'correct',
+  'wrong',
+  'correct',
+  'correct',
+]
+
+const Result = ({ students }: { students: SampleStudent[] }) => (
+  <Page title="リザルト">
+    <main className={css.result}>
+      <ResultGrid>
+        {pickByName(students, STUDENTS).map((student, index) => (
+          <ResultCard
+            key={student.id}
+            {...student}
+            result={RESULTS[index]}
+            onClick={noop}
+          />
+        ))}
+      </ResultGrid>
+    </main>
+  </Page>
+)
+
+/** 部品を組み合わせた画面の例。`?s=screens&v=answer` のように 1 つずつ出す。 */
+const ScreensSection = () => {
+  const students = useSampleStudents()
+  const view = new URLSearchParams(location.search).get('v') as View | null
+  switch (view) {
+    case 'question':
+      return <Question students={students} />
+    case 'answer':
+      return <Answer students={students} />
+    case 'roster':
+      return <RosterView students={students} />
+    case 'pick':
+      return <Pick students={students} />
+    case 'setup':
+      return <Setup />
+    case 'window':
+      return <Setup openWindow />
+    case 'result':
+      return <Result students={students} />
+    default:
+      return (
+        <>
+          <Background />
+          <main className={css.setup}>
+            {Object.entries(VIEWS).map(([key, title]) => (
+              <ListRow key={key} title={title} href={`?s=screens&v=${key}`} />
+            ))}
+          </main>
+        </>
+      )
+  }
+}
+
+export default ScreensSection

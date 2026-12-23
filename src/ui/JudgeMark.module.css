@@ -1,0 +1,33 @@
+@layer ui {
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--ba-white);
+    box-shadow: var(--ba-sh-mark);
+  }
+
+  .small {
+    width: 28px;
+    height: 28px;
+  }
+
+  .correct {
+    color: var(--ba-ok-mark);
+  }
+
+  .wrong {
+    color: var(--ba-ng);
+  }
+
+  .mark svg {
+    width: 80%;
+    height: auto;
+  }
+
+  .wrong svg {
+    width: 64%;
+  }
+}

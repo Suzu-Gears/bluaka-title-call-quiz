@@ -1,0 +1,72 @@
+@layer screen {
+  .page {
+    display: grid;
+    gap: 32px;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px 16px calc(var(--sab) + 240px);
+  }
+
+  .group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .title {
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-sm);
+  }
+
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    color: var(--ba-ink);
+  }
+
+  .pair {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .pair > * {
+    flex: 1;
+  }
+
+  /* Window の代わり。窓が中の plain に渡す値も同じにする */
+  .window {
+    --plain-face: var(--ba-white);
+    --plain-ink: var(--ba-teal);
+    --plain-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.35), 0 3px 2px rgba(0, 0, 0, 0.14);
+
+    padding: 12px;
+    border-radius: var(--ba-r-lg);
+    background: var(--ba-win);
+    box-shadow: var(--ba-sh-win);
+  }
+
+  .windowBody {
+    padding: 4px 4px 10px;
+  }
+
+  .goals {
+    display: grid;
+    gap: 6px;
+    padding-top: 8px;
+  }
+
+  .notified {
+    position: relative;
+  }
+
+  .corner {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: grid;
+  }
+}

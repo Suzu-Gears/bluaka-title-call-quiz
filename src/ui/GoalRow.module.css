@@ -1,0 +1,28 @@
+@layer ui {
+  .row {
+    position: relative;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--ba-text-hint);
+  }
+
+  .done {
+    color: var(--ba-text);
+  }
+
+  .star {
+    flex: none;
+    fill: var(--ba-star-off);
+    stroke: var(--ba-line-strong);
+  }
+
+  .done .star {
+    fill: var(--ba-star);
+    stroke: var(--ba-star-line);
+  }
+
+  .goal {
+    flex: 1;
+  }
+}

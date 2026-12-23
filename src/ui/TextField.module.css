@@ -1,0 +1,100 @@
+@layer ui {
+  .field {
+    position: relative;
+    display: grid;
+    gap: 4px;
+  }
+
+  .label {
+    color: var(--ba-ink);
+  }
+
+  .box {
+    position: relative;
+  }
+
+  /* 線は影で描く。太さが変わっても字が動かず、消すボタンも 44px のまま。
+     左の 11px は、線 1px と余白 10px */
+  .input {
+    --line: inset 0 0 0 1px var(--ba-line-strong);
+
+    display: block;
+    width: 100%;
+    height: var(--ba-h-sm);
+    padding: 0 44px 0 11px;
+    border-radius: var(--ba-r-sm);
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--ba-white);
+    box-shadow: var(--line);
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-sm);
+  }
+
+  .withIcon {
+    padding-left: 41px;
+  }
+
+  .input::placeholder {
+    color: var(--ba-placeholder);
+    opacity: 1;
+  }
+
+  .input:focus {
+    --line: inset 0 0 0 2px var(--ba-navy-deep);
+
+    outline: none;
+  }
+
+  .input[aria-invalid] {
+    --line: inset 0 0 0 2px var(--ba-ng);
+  }
+
+  .input[aria-invalid]:focus {
+    --line: inset 0 0 0 2px var(--ba-ng), 0 0 0 2px var(--ba-navy-deep);
+  }
+
+  /* iOS は無効の欄の字を薄くするので、色を決め直す */
+  .input:disabled {
+    background: var(--ba-off);
+    color: var(--ba-off-ink);
+    opacity: 1;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .input:disabled::placeholder {
+    color: inherit;
+  }
+
+  .searchIcon {
+    position: absolute;
+    top: 11px;
+    left: 11px;
+    color: var(--ba-blue);
+    pointer-events: none;
+  }
+
+  .input:disabled + .searchIcon {
+    color: var(--ba-off-ink);
+  }
+
+  .clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--ba-r-sm);
+    color: var(--ba-blue);
+  }
+
+  .clear:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .error {
+    color: var(--ba-ng);
+  }
+}

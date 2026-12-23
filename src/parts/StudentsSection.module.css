@@ -1,0 +1,41 @@
+@layer screen {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding: 16px 0 48px;
+  }
+
+  .part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding-inline: var(--part-gutter, 0);
+  }
+
+  .part h2,
+  .part [role='status'] {
+    color: var(--ba-ink);
+    text-align: center;
+  }
+
+  /* 左右の余白は、見本の画面と同じ */
+  .part[aria-label='生徒名簿'] {
+    --part-gutter: 8px;
+  }
+
+  .part[aria-label='生徒選択'] {
+    --part-gutter: 12px;
+  }
+
+  .part[aria-label='結果'] {
+    --part-gutter: 16px;
+  }
+
+  .row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: center;
+  }
+}

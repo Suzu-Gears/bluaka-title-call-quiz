@@ -1,0 +1,20 @@
+@layer ui {
+  .value {
+    --face: var(--ba-teal);
+
+    display: grid;
+    flex: 1.5;
+    place-content: center;
+    height: var(--ba-h-sm);
+    color: var(--ba-on-dark);
+    font-size: var(--ba-fs-lg);
+  }
+
+  .icon {
+    color: var(--ba-blue);
+  }
+
+  [aria-disabled='true'] > .icon {
+    color: inherit;
+  }
+}

@@ -1,0 +1,63 @@
+@layer ui {
+  /* Tab で移った先が、帯の後ろに隠れないようにする */
+  html:has(.bar) {
+    scroll-padding-top: calc(var(--ba-h-bar) + var(--sat) + 16px);
+  }
+
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: calc(var(--ba-h-bar) + var(--sat));
+    padding: var(--sat) calc(var(--sar) + 4px) 0 calc(var(--sal) + 12px);
+    background: var(--ba-bar);
+    box-shadow: var(--ba-sh-bar);
+  }
+
+  /* 帯の下へ 6px はみ出す */
+  .back {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    translate: 0 6px;
+    border-radius: 50%;
+    background: var(--ba-blue);
+    box-shadow: 0 1.5px 2.5px rgba(0, 0, 0, 0.32);
+    color: var(--ba-on-dark);
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-lg);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 戻るボタンが無いときは、下の中身と左の端をそろえる */
+  .title:first-child {
+    padding-left: 4px;
+  }
+
+  .side {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-sm);
+    white-space: nowrap;
+  }
+
+  .side b {
+    font-size: var(--ba-fs-lg);
+    -webkit-text-stroke: 0.035em currentColor;
+  }
+}

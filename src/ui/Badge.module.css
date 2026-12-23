@@ -1,0 +1,26 @@
+@layer ui {
+  .badge {
+    --slant-h: 22px;
+    --slant-r: var(--ba-r-sm);
+
+    display: inline-block;
+    flex: none;
+    padding: 0 9px;
+    color: var(--ba-on-dark);
+    font-size: var(--ba-fs-body);
+    line-height: var(--slant-h);
+    white-space: nowrap;
+  }
+
+  .info {
+    --face: var(--ba-info);
+  }
+
+  .done {
+    --face: var(--ba-done);
+  }
+
+  .strong {
+    --face: var(--ba-navy-head);
+  }
+}

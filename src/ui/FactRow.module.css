@@ -1,0 +1,22 @@
+@layer ui {
+  .row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
+    border-bottom: 1px solid var(--ba-line);
+  }
+
+  .label {
+    flex: none;
+    color: var(--ba-text-sub);
+  }
+
+  .value {
+    min-width: 0;
+    color: var(--ba-ink);
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+}
