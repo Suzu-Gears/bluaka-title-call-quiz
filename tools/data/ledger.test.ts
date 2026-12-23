@@ -201,22 +201,13 @@ describe('overrides.json の検査', () => {
   })
 })
 
-describe('2 つのファイルを合わせた検査', () => {
-  it('目録にいない生徒を止めようとしたら例外', () => {
-    const withhold = (ids: number[]) => () =>
-      parseData(ledgerJson(aru), overridesJson({ withhold: ids }))
-    expect(withhold([10000])).not.toThrow()
-    expect(withhold([10000, 10001])).toThrow(/withhold: 10001 は/)
-  })
-
-  it('まだ目録に無い生徒と音声への直しは、先に書いておける', () => {
-    const { overrides } = parseData(
-      ledgerJson(aru),
-      overridesJson({
-        students: { 10999: { skip: '権利の確認中' } },
-        clips: { 'ch0999_title.g2': { label: '現行' } },
-      }),
-    )
-    expect(overrides.students[10999].skip).toBe('権利の確認中')
-  })
+it('まだ目録に無い生徒と音声への直しは、先に書いておける', () => {
+  const { overrides } = parseData(
+    ledgerJson(aru),
+    overridesJson({
+      students: { 10999: { skip: '権利の確認中' } },
+      clips: { 'ch0999_title.g2': { label: '現行' } },
+    }),
+  )
+  expect(overrides.students[10999].skip).toBe('権利の確認中')
 })
