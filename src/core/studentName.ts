@@ -12,6 +12,9 @@ export const splitStudentName = (name: string): string[] => {
     : [name]
 }
 
+/** 衣装を除いた名前。「シロコ（水着）」も「シロコ＊テラー」もシロコ。 */
+export const characterOf = (name: string): string => name.split(/[（＊]/, 1)[0]
+
 /**
  * 分けた中で一番長い部分の字数。始めの「（」は、字の左半分が空いていて
  * 詰めて描けるので数えない。

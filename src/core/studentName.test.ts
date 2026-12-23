@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { longestNamePart, splitStudentName } from './studentName'
+import { students } from '../../tests/fixtures'
+import { characterOf, longestNamePart, splitStudentName } from './studentName'
 
 describe('splitStudentName', () => {
   it.each([
@@ -33,4 +34,11 @@ describe('longestNamePart', () => {
     expect(longestNamePart('ミカ')).toBe(2)
     expect(longestNamePart('シロコ＊テラー')).toBe(4)
   })
+})
+
+it('別衣装と「＊」の付く生徒を、同じキャラにまとめる', () => {
+  const names = students.map(({ name }) => name)
+  expect(names.filter((name) => characterOf(name) === 'シロコ').sort()).toEqual(
+    ['シロコ', 'シロコ（ライディング）', 'シロコ（水着）', 'シロコ＊テラー'],
+  )
 })
