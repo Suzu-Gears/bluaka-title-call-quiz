@@ -133,7 +133,7 @@ for (const audioClips of titleCalls.values()) {
     const localPath = path.join(PUBLIC_DIR, key)
     try {
       // 実際に保存したファイルの指紋を記録する(HEAD の値ではなく)。
-      const downloaded = await downloadBinary(sourceUrl, localPath)
+      const downloaded = await downloadBinary(sourceUrl, localPath, 'mp3')
       if (useR2) {
         await uploadFileToR2(localPath, key, 'audio/mpeg')
       }

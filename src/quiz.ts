@@ -1194,8 +1194,8 @@ export const setupQuiz = (
     showResultActions()
     updateCostumeHintText()
     updateProficiencyText()
-    // クラウド同期は 1 回のクイズが終わったタイミングだけに絞る。
-    progressPanel.pushInBackground()
+    // クラウド同期は起動時と、1 回のクイズが終わったときだけに絞る。
+    progressPanel.syncInBackground('quiz-finished')
   }
 
   const isPoolDrawMode = () =>
@@ -1972,5 +1972,5 @@ export const setupQuiz = (
   updateModeUI()
   refreshFilterState()
   setQuizRunning(false)
-  void progressPanel.pullOnStartup()
+  progressPanel.syncInBackground('startup')
 }

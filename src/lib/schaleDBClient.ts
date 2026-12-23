@@ -37,8 +37,65 @@ export class HttpStatusError extends Error {
   }
 }
 
+/**
+ * 200 なのに中身が Web ページだった、というエラー。
+ * SchaleDB は無い画像にも 404 ではなく 200 とアプリの HTML を返すため、
+ * 「まだ置かれていない」と同じに扱う。
+ */
+export class MissingAssetError extends Error {
+  constructor(readonly url: string) {
+    super(`ファイルの代わりに HTML が返されました: ${url}`)
+    this.name = 'MissingAssetError'
+  }
+}
+
 export function isNotFoundError(error: unknown): boolean {
-  return error instanceof HttpStatusError && error.status === 404
+  return (
+    (error instanceof HttpStatusError && error.status === 404) ||
+    error instanceof MissingAssetError
+  )
+}
+
+export type AssetKind = 'webp' | 'mp3' | 'ogg'
+
+const ascii = (body: Uint8Array, start: number, end: number): string =>
+  String.fromCharCode(...body.subarray(start, end))
+
+/** 先頭のバイト列から、期待した形式のファイルかどうかを確かめる。 */
+export function matchesAssetKind(body: Uint8Array, kind: AssetKind): boolean {
+  switch (kind) {
+    case 'webp':
+      return ascii(body, 0, 4) === 'RIFF' && ascii(body, 8, 12) === 'WEBP'
+    case 'ogg':
+      return ascii(body, 0, 4) === 'OggS'
+    case 'mp3':
+      return (
+        ascii(body, 0, 3) === 'ID3' ||
+        // MPEG のフレーム同期(11ビットがすべて1)
+        (body.length > 1 && body[0] === 0xff && (body[1] & 0xe0) === 0xe0)
+      )
+  }
+}
+
+/** 期待した形式でなければ例外にする。保存や R2 への送信より前に呼ぶ。 */
+export function assertAssetKind(
+  body: Uint8Array,
+  contentType: string | null,
+  kind: AssetKind,
+  url: string,
+): void {
+  if (matchesAssetKind(body, kind)) {
+    return
+  }
+  const isHtml =
+    /^text\/html\b/i.test(contentType ?? '') ||
+    /^\s*<(!doctype|html)\b/i.test(ascii(body, 0, 64))
+  if (isHtml) {
+    throw new MissingAssetError(url)
+  }
+  throw new Error(
+    `${kind} ではないデータが返されました(${contentType ?? '種類不明'}、${body.length}バイト): ${url}`,
+  )
 }
 
 async function fetchJson(url: string): Promise<unknown> {
@@ -76,6 +133,7 @@ export async function fetchJsonWithCache(
 export async function downloadBinary(
   url: string,
   localPath: string,
+  kind: AssetKind,
 ): Promise<RemoteAssetSignature> {
   const response = await fetch(url)
   if (!response.ok) {
@@ -83,8 +141,9 @@ export async function downloadBinary(
   }
   // 全体をメモリに載せてから書くため、失敗時に不完全なファイルが残らない。
   // 対象は音声 15-35KB / 画像も小さく、件数も数百なので問題にならない。
-  const body = await response.arrayBuffer()
-  saveBinary(localPath, new Uint8Array(body))
+  const body = new Uint8Array(await response.arrayBuffer())
+  assertAssetKind(body, response.headers.get('content-type'), kind, url)
+  saveBinary(localPath, body)
 
   const contentLength = Number(response.headers.get('content-length'))
   return {
