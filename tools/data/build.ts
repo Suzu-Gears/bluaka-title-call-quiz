@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 
 import { FINAL_DATA_SCHEMA_VERSION, type FinalData } from '@/lib/interfaces'
 
+import { complete, openAdded } from './added'
 import { compose, filesToServe } from './compose'
 import { toEntries } from './final'
 import { readData, type Data } from './ledger'
@@ -12,8 +13,7 @@ import { loadEnv } from './r2'
 import { inParallel, runMain } from './run'
 
 /**
- * npm run build の前半。data/ の 2 つのファイルと R2 の音声・画像から、public/ に
- * 配るものをそろえる。取得元には行かない。
+ * data/ と R2 だけから、public/ に配るものをそろえる。取得元には行かない。
  */
 
 const write = async (path: string, content: Uint8Array | string) => {
@@ -83,9 +83,10 @@ export const build = async (
 }
 
 await runMain(import.meta.url, async () => {
+  const env = loadEnv()
   const { files, fetched } = await build(
-    await readData(),
-    openMedia(loadEnv()),
+    complete(await readData(), await openAdded(env).read()),
+    openMedia(env),
     'public',
     new Date().toISOString(),
   )

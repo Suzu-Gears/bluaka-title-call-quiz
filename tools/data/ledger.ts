@@ -169,10 +169,14 @@ const overridesShape = objectOf<Overrides>({
   ),
 })
 
-const assertUnique = (values: (string | number)[], what: string) => {
+const assertUnique = (
+  values: (string | number)[],
+  what: string,
+  where: string,
+) => {
   const repeated = values.find((value, index) => values.indexOf(value) < index)
   if (repeated !== undefined) {
-    throw new Error(`${LEDGER_FILE}: ${what} ${repeated} が 2 回出てきます`)
+    throw new Error(`${where}: ${what} ${repeated} が 2 回出てきます`)
   }
 }
 
@@ -186,14 +190,15 @@ const assertFormsHaveId = (student: StudentRecord) => {
 }
 
 /** 重なりも見る。同じ生徒を足した 2 つのブランチをマージすると、行が 2 つ残るため。 */
-export const parseLedger = (json: string): Ledger => {
-  const ledger = ledgerShape(parseJson(json, LEDGER_FILE), LEDGER_FILE)
+export const parseLedger = (json: string, where = LEDGER_FILE): Ledger => {
+  const ledger = ledgerShape(parseJson(json, where), where)
   const clips = ledger.students.flatMap((student) => student.clips)
   ledger.students.forEach(assertFormsHaveId)
-  assertUnique(ledger.students.flatMap(formsOf), 'Id')
+  assertUnique(ledger.students.flatMap(formsOf), 'Id', where)
   assertUnique(
     clips.map(({ file }) => parseFile(file).ref),
     '音声',
+    where,
   )
   return ledger
 }
@@ -206,23 +211,12 @@ export interface Data {
   overrides: Overrides
 }
 
-/** 停止は、書き間違えると効かないまま公開されるので、Id が目録にいるかを見る。 */
-export const parseData = (ledgerJson: string, overridesJson: string): Data => {
-  const ledger = parseLedger(ledgerJson)
-  const overrides = parseOverrides(overridesJson)
-  const ids = new Set(ledger.students.map(({ id }) => id))
-  const { withhold } = overrides
-  const unknown =
-    withhold === 'all' ? [] : withhold.filter((id) => !ids.has(id))
-  if (unknown.length > 0) {
-    throw new Error(
-      `${OVERRIDES_FILE} > withhold: ${unknown.join('、')} は ${LEDGER_FILE} の id にありません`,
-    )
-  }
-  return { ledger, overrides }
-}
+export const parseData = (ledgerJson: string, overridesJson: string): Data => ({
+  ledger: parseLedger(ledgerJson),
+  overrides: parseOverrides(overridesJson),
+})
 
-/** 手元の data/ を読む。 */
+/** 手元の data/ を読む。使う前に complete（added.ts）で、公開のビルドが取り込んだ分を足す。 */
 export const readData = async (): Promise<Data> =>
   parseData(
     await readFile(LEDGER_FILE, 'utf8'),

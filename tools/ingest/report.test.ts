@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { commitMessage, describeResult } from './report'
-import { sound, wikiUrl, World } from './testing'
+import { IKUMI, sound, wikiUrl, World } from './testing'
 
 let world: World
 beforeEach(() => {
@@ -9,10 +9,10 @@ beforeEach(() => {
 })
 
 const commit = async () =>
-  commitMessage(world.data, (await world.ingest()).ready)
+  commitMessage(world.data.ledger, (await world.ingest()).ready)
 
 const show = async (others: string[] = []) =>
-  describeResult(world.data.ledger, await world.ingest(), others)
+  describeResult(world.data.ledger, await world.ingest(), { others })
 
 describe('コミットの文', () => {
   it('1 行目に、誰が増えたかを書く', async () => {
@@ -42,12 +42,28 @@ describe('コミットの文', () => {
     )
   })
 
-  it('画面が変わらない変更には、ビルドを省く [CF-Pages-Skip] を付ける', async () => {
+  it('同じ録音の MD5 だけなら、画面は変わらないと書く', async () => {
     world.sing(10000, 'aru_title', sound(10000, { filter: 'volume=1.2' }))
     expect(await commit()).toMatch(
-      /^\[CF-Pages-Skip\] data: 音声 1 本の MD5 を記録（同じ録音なので、画面は変わらない）\n/,
+      /^data: 音声 1 本の MD5 を記録（同じ録音なので、画面は変わらない）\n/,
     )
   })
+})
+
+it('公開のビルドが取り込んだ分も書く', async () => {
+  const [aru] = world.data.ledger.students
+  expect(commitMessage(world.data.ledger, [], [aru])).toBe(
+    `data: アルを記録
+
+- アル（10000、近藤玲奈）
+- audio/10000/aru_title.g1.mp3
+`,
+  )
+  world.list(IKUMI)
+  const { ready } = await world.ingest()
+  expect(commitMessage(world.data.ledger, ready, [aru])).toMatch(
+    /^data: イクミを追加、アルを記録\n/,
+  )
 })
 
 describe('声優だけの変更', () => {
@@ -55,17 +71,17 @@ describe('声優だけの変更', () => {
     world.list({ id: 10001, name: 'エイミ', cv: '別の人' })
   })
 
-  it('画面に出るので、ビルドを省かない', async () => {
+  it('画面に出る', async () => {
     const { reviewed } = await world.ingest()
-    expect(commitMessage(world.data, reviewed)).toMatch(
+    expect(commitMessage(world.data.ledger, reviewed)).toMatch(
       /^data: エイミの名前か声優を更新\n/,
     )
   })
 
-  it('上書き表で固定してあれば、画面は変わらないので省く', async () => {
+  it('上書き表で固定してあれば、画面は変わらないと書く', async () => {
     world.data.overrides.students[10001] = { cv: '山根綺' }
     expect(await commit()).toMatch(
-      /^\[CF-Pages-Skip\] data: エイミの SchaleDB での名前か声優を記録/,
+      /^data: エイミの SchaleDB での名前か声優を記録（.*画面は変わらない）\n/,
     )
   })
 })
