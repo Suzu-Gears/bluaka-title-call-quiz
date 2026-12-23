@@ -1,0 +1,26 @@
+@layer screen {
+  /* ボタンを欄の下に置くと、候補の一覧に隠れて押せない */
+  .form {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+    align-items: start;
+    width: min(100%, 440px);
+    margin-inline: auto;
+    padding: 14px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+    box-shadow: var(--ba-sh-bar);
+  }
+
+  .cards {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    padding-top: 16px;
+  }
+
+  .card {
+    width: min(50%, 190px);
+  }
+}

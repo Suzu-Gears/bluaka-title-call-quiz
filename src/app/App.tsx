@@ -1,0 +1,35 @@
+import { Home } from '@/screens/Home'
+import { Loading } from '@/screens/Loading'
+import { Quiz } from '@/screens/Quiz'
+import { Settings } from '@/screens/Settings'
+import { Setup } from '@/screens/Setup'
+import { Students } from '@/screens/Students'
+import { rollStore } from '@/state/catalog'
+import { placeStore, type Screen } from '@/state/nav'
+import { useStore } from '@/store'
+import { Background } from '@/ui/Background'
+import { ToastProvider } from '@/ui/Toast'
+
+const SCREENS: Record<Screen, () => JSX.Element | null> = {
+  home: Home,
+  setup: Setup,
+  quiz: Quiz,
+  students: Students,
+  settings: Settings,
+}
+
+export const App = () => {
+  const { screen } = useStore(placeStore)
+  const roll = useStore(rollStore)
+  const Current = SCREENS[screen]
+  return (
+    <ToastProvider>
+      <Background />
+      {typeof roll === 'string' ? (
+        <Loading failed={roll === 'failed'} />
+      ) : (
+        <Current />
+      )}
+    </ToastProvider>
+  )
+}

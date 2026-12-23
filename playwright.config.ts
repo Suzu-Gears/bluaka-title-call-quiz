@@ -1,11 +1,12 @@
 import { defineConfig } from '@playwright/test'
 
 /**
- * 部品一覧(parts.html)を実際のブラウザで確かめる試験。
+ * 部品一覧(parts.html)と、作り直した画面(app.html)を、実際のブラウザで
+ * 確かめる試験。
  * 端末に入っている Chrome を使うので、ブラウザの取得は要らない。
  */
 export default defineConfig({
-  testDir: './tests/ui',
+  testDir: './tests',
   fullyParallel: true,
   reporter: 'list',
   use: {

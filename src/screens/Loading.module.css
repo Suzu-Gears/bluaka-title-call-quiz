@@ -1,0 +1,15 @@
+@layer screen {
+  .main {
+    display: grid;
+    gap: 24px;
+    align-content: center;
+    width: min(100%, 440px);
+    min-height: 100dvh;
+    margin-inline: auto;
+    padding: 24px;
+  }
+
+  .main > button {
+    justify-self: center;
+  }
+}
