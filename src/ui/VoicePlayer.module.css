@@ -22,10 +22,10 @@
   .message {
     margin-top: 4px;
     color: var(--ba-ink);
-    font-size: min(var(--ba-fs-md), 8.2cqi);
+    font-size: min(var(--ba-fs-md), calc(98cqi / var(--length)));
     line-height: 24px;
     text-align: center;
-    text-wrap: balance;
+    white-space: nowrap;
   }
 
   @media (max-height: 700px) {

@@ -1,0 +1,66 @@
+@layer ui {
+  .card {
+    --board-r: var(--ba-r-card);
+    --board-shadow: var(--ba-sh-card);
+    padding: 9px 9px 10px;
+  }
+
+  /* 幅 1 に対して高さ 0.86。傾けた分のはみ出し(0.86 × tan10° = 0.152)を、
+     左右から半分ずつ引いて、カードの中に収める */
+  .photo {
+    position: relative;
+    display: block;
+    aspect-ratio: 1 / 0.86;
+  }
+
+  .pane {
+    position: absolute;
+    inset: 0 7.58%;
+    overflow: hidden;
+    border-radius: 7px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    transform: skewX(var(--ba-skew));
+  }
+
+  /* 窓の傾きを打ち消し、画像はまっすぐに見せる。角まで埋まるように少し広げ、
+     顔が真ん中に来るように上へ寄せる */
+  .image {
+    position: absolute;
+    top: -4%;
+    left: -12.47%;
+    display: block;
+    width: 124.95%;
+    transform: skewX(calc(-1 * var(--ba-skew)));
+    transform-origin: 50% 38.8%;
+  }
+
+  .label {
+    display: block;
+    margin-top: 7px;
+    container-type: inline-size;
+  }
+
+  .tag {
+    height: 40px;
+    margin-inline: 3.5px;
+    padding-inline: 3px;
+    font-size: var(--ba-fs-sm);
+    line-height: 17px;
+  }
+
+  @container (max-width: 127px) {
+    .tag {
+      margin-inline: 1px;
+      padding-inline: 2px;
+      font-size: var(--ba-fs-body);
+      line-height: 16px;
+    }
+  }
+
+  .mark {
+    position: absolute;
+    top: -15px;
+    right: -15px;
+    z-index: 1;
+  }
+}
