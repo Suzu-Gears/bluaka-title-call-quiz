@@ -1,16 +1,17 @@
 import { showCopyFeedback } from '@/lib/copyFeedback'
+import { syncProgress, type ProgressSyncResult } from '@/lib/progressSync'
 import {
   buildProgressExport,
   countProficiencyRecords,
   parseProgressExport,
-  pickNewerSide,
   serializeProgressExport,
 } from '@/lib/progressTransfer'
-import type { ProficiencyMap } from '@/lib/quizProgress'
+import { mergeProficiency, type ProficiencyMap } from '@/lib/quizProgress'
 import { readStorage, writeStorage } from '@/lib/safeStorage'
 import {
   fetchRemoteProgress,
   getCustomSyncEndpoint,
+  getSyncEndpoint,
   isSyncEnabled,
   isValidSyncCode,
   isValidSyncEndpointUrl,
@@ -38,15 +39,15 @@ export interface ProgressPanelParams {
 }
 
 export interface ProgressPanel {
-  /** 起動時にクラウド側が新しければ取り込みを提案する。 */
-  pullOnStartup: () => Promise<void>
-  /** クイズ終了時などにクラウドへ保存する(失敗しても黙って続行)。 */
-  pushInBackground: () => void
+  /**
+   * クラウドと記録を合わせる。起動時とクイズの終了時に呼ぶ。
+   * 失敗しても黙って続け、次の機会にもう一度合わせる。
+   */
+  syncInBackground: (reason: 'startup' | 'quiz-finished') => void
 }
 
 const noopPanel: ProgressPanel = {
-  pullOnStartup: async () => {},
-  pushInBackground: () => {},
+  syncInBackground: () => {},
 }
 
 export const setupProgressPanel = (
@@ -102,9 +103,8 @@ export const setupProgressPanel = (
     }
   }
 
-  const getUpdatedAt = () => readStorage(PROGRESS_UPDATED_AT_STORAGE_KEY)
-  const markUpdated = () => {
-    writeStorage(PROGRESS_UPDATED_AT_STORAGE_KEY, new Date().toISOString())
+  const markUpdated = (updatedAt = new Date().toISOString()) => {
+    writeStorage(PROGRESS_UPDATED_AT_STORAGE_KEY, updatedAt)
   }
 
   const openDialog = (mode: 'export' | 'import') => {
@@ -200,7 +200,7 @@ export const setupProgressPanel = (
     if (!window.confirm(PROGRESS_UI_TEXT.importConfirm)) {
       return
     }
-    params.replaceProficiency(parsed)
+    params.replaceProficiency(mergeProficiency(params.getProficiency(), parsed))
     markUpdated()
     setStatus(dialogStatus, formatImportSucceeded(count))
   })
@@ -360,77 +360,87 @@ export const setupProgressPanel = (
     )
   })
 
-  const upload = async (silent: boolean) => {
-    if (!isSyncEnabled()) {
-      if (!silent) setStatus(syncStatus, SYNC_UI_TEXT.noEndpoint)
-      return
-    }
+  type SyncOptions = Parameters<typeof syncProgress>[1]
+  const runSync = async (options: SyncOptions): Promise<ProgressSyncResult> => {
     const code = getSyncCode()
-    if (!isValidSyncCode(code)) {
-      if (!silent) setStatus(syncStatus, SYNC_UI_TEXT.noCode)
-      return
+    const endpoint = getSyncEndpoint()
+    const isCurrent = () =>
+      getSyncCode() === code && getSyncEndpoint() === endpoint
+    const result = await syncProgress(
+      {
+        fetchRemote: () => fetchRemoteProgress(code),
+        pushRemote: (payload) => pushRemoteProgress(code, payload),
+        getLocal: params.getProficiency,
+        setLocal: (map) => {
+          params.replaceProficiency(map)
+          markUpdated()
+        },
+        isCurrent,
+        now: () => new Date().toISOString(),
+      },
+      options,
+    )
+    // 送っている間に初期化されたら、消したばかりの保存先に書き足さない。
+    if (result.status === 'done' && result.pushedAt && isCurrent()) {
+      markUpdated(result.pushedAt)
     }
-    if (!silent) setStatus(syncStatus, SYNC_UI_TEXT.uploading)
-    try {
-      const updatedAt = new Date().toISOString()
-      await pushRemoteProgress(code, {
-        updatedAt,
-        proficiency: params.getProficiency(),
-      })
-      writeStorage(PROGRESS_UPDATED_AT_STORAGE_KEY, updatedAt)
-      if (!silent) setStatus(syncStatus, SYNC_UI_TEXT.uploaded)
-    } catch {
-      if (!silent) setStatus(syncStatus, SYNC_UI_TEXT.failed)
-    }
+    return result
   }
 
-  const download = async (interactive: boolean) => {
+  // 同時に走らせると、互いの送信を知らないまま上書きし合うので、1つずつ行う。
+  let lastSync: Promise<unknown> = Promise.resolve()
+  const enqueueSync = (options: SyncOptions): Promise<ProgressSyncResult> => {
+    const next = lastSync.then(() => runSync(options))
+    lastSync = next.catch(() => {})
+    return next
+  }
+
+  const syncByButton = async (
+    push: boolean,
+    runningText: string,
+    describe: (remoteUpdatedAt: string | null) => string,
+  ) => {
     if (!isSyncEnabled()) {
-      if (interactive) setStatus(syncStatus, SYNC_UI_TEXT.noEndpoint)
+      setStatus(syncStatus, SYNC_UI_TEXT.noEndpoint)
       return
     }
-    const code = getSyncCode()
-    if (!isValidSyncCode(code)) {
-      if (interactive) setStatus(syncStatus, SYNC_UI_TEXT.noCode)
+    if (!isValidSyncCode(getSyncCode())) {
+      setStatus(syncStatus, SYNC_UI_TEXT.noCode)
       return
     }
-    if (interactive) setStatus(syncStatus, SYNC_UI_TEXT.downloading)
+    setStatus(syncStatus, runningText)
     try {
-      const payload = await fetchRemoteProgress(code)
-      if (!payload) {
-        if (interactive) setStatus(syncStatus, SYNC_UI_TEXT.downloadEmpty)
-        return
-      }
-      if (
-        !interactive &&
-        pickNewerSide(getUpdatedAt(), payload.updatedAt) === 'local'
-      ) {
-        return
-      }
-      if (!window.confirm(SYNC_UI_TEXT.downloadConfirm)) {
-        return
-      }
-      params.replaceProficiency(payload.proficiency)
-      writeStorage(PROGRESS_UPDATED_AT_STORAGE_KEY, payload.updatedAt)
-      if (interactive) {
-        setStatus(syncStatus, formatSyncDownloaded(payload.updatedAt))
-      }
+      const result = await enqueueSync({ push })
+      setStatus(
+        syncStatus,
+        result.status === 'done' ? describe(result.remoteUpdatedAt) : '',
+      )
     } catch {
-      if (interactive) setStatus(syncStatus, SYNC_UI_TEXT.failed)
+      setStatus(syncStatus, SYNC_UI_TEXT.failed)
     }
   }
 
   uploadButton?.addEventListener('click', () => {
-    void upload(false)
+    void syncByButton(true, SYNC_UI_TEXT.uploading, (remoteUpdatedAt) =>
+      remoteUpdatedAt ? SYNC_UI_TEXT.uploaded : SYNC_UI_TEXT.uploadedFirst,
+    )
   })
   downloadRemoteButton?.addEventListener('click', () => {
-    void download(true)
+    void syncByButton(false, SYNC_UI_TEXT.downloading, (remoteUpdatedAt) =>
+      remoteUpdatedAt
+        ? formatSyncDownloaded(remoteUpdatedAt)
+        : SYNC_UI_TEXT.downloadEmpty,
+    )
   })
 
   return {
-    pullOnStartup: () => download(false),
-    pushInBackground: () => {
-      void upload(true)
+    syncInBackground: (reason) => {
+      if (isSyncEnabled() && isValidSyncCode(getSyncCode())) {
+        enqueueSync({
+          push: true,
+          keepUpdatedAt: reason === 'startup',
+        }).catch(() => {})
+      }
     },
   }
 }

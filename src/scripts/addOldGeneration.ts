@@ -96,6 +96,11 @@ console.log(
   `系列: ${seriesKeys.map(formatAudioKey).join(', ')} (フォルダ=${folderId})`,
 )
 
+// 読めないときに途中で止まると、直して再実行したときに世代が二重に繰り上がる。
+// 書き換えを始める前に読み切っておく。
+const manifestRaw = await getObjectJson(AUDIO_MANIFEST_KEY)
+const labelsRaw = await getObjectJson(AUDIO_LABELS_KEY)
+
 // --- 既存世代を新しい方から順に g+1 へ繰り上げる(コピー→削除) ---
 for (const parts of [...seriesKeys].reverse()) {
   const fromKey = formatAudioKey(parts)
@@ -129,7 +134,6 @@ await uploadFileToR2(oldLocal, oldKey, 'audio/mpeg')
 console.log(`旧音源を追加: ${oldKey}`)
 
 // --- manifest: 系列の最新世代番号を +1 に更新(指紋は最新世代=現行音源のまま) ---
-const manifestRaw = await getObjectJson(AUDIO_MANIFEST_KEY)
 let manifest = normalizeAudioManifest(manifestRaw, new Date().toISOString())
 const record = manifest.clips[clipId]
 if (record) {
@@ -147,7 +151,6 @@ if (record) {
 }
 
 // --- meta/audio-labels.json: 旧世代のラベル・声優名と現行版ラベルを付ける ---
-const labelsRaw = await getObjectJson(AUDIO_LABELS_KEY)
 const labels: Record<string, unknown> =
   labelsRaw && typeof labelsRaw === 'object' && !Array.isArray(labelsRaw)
     ? { ...(labelsRaw as Record<string, unknown>) }

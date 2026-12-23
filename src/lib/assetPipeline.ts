@@ -263,7 +263,7 @@ async function fetchAudioFromWiki(
       return null
     }
     const oggPath = path.join(TMP_DIR, 'wiki-audio', `${parts.clipId}.ogg`)
-    await downloadBinary(oggUrl, oggPath)
+    await downloadBinary(oggUrl, oggPath, 'ogg')
     const localPath = path.join(PUBLIC_DIR, key)
     ensureDirectory(path.dirname(localPath))
     await convertOggToMp3(oggPath, localPath)
@@ -333,7 +333,7 @@ export async function buildAssets(): Promise<BuildAssetsResult> {
     const sourceUrl = resolveVoiceAssetUrl(audioClip)
     const localPath = path.join(PUBLIC_DIR, key)
     try {
-      const signature = await downloadBinary(sourceUrl, localPath)
+      const signature = await downloadBinary(sourceUrl, localPath, 'mp3')
       if (useR2) {
         await uploadFileToR2(localPath, key, 'audio/mpeg')
       }
@@ -424,7 +424,11 @@ export async function buildAssets(): Promise<BuildAssetsResult> {
     const key = formatImageKey(student.Id)
     const localPath = path.join(PUBLIC_DIR, key)
     try {
-      await downloadBinary(resolveStudentImageUrl(student.Id), localPath)
+      await downloadBinary(
+        resolveStudentImageUrl(student.Id),
+        localPath,
+        'webp',
+      )
       if (useR2) {
         await uploadFileToR2(localPath, key, 'image/webp')
       }
@@ -467,8 +471,12 @@ export async function buildAssets(): Promise<BuildAssetsResult> {
           console.error(
             `R2 からの取得に失敗: ${key}: ${(error as Error).message}`,
           )
-          if (key.startsWith('audio/')) {
+          // 画像も数える。数えないと、欠けたままのサイトが成功扱いで公開される。
+          const imageId = parseImageKey(key)
+          if (imageId === null) {
             failedAudio.push(key)
+          } else {
+            failedImages.push(imageId)
           }
         }
       })
