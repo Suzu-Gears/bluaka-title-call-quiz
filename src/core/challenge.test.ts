@@ -11,16 +11,18 @@ import {
   findChallengeCode,
   parseQuestion,
   type Challenge,
+  type ChallengeQuestion,
 } from './challenge'
 import { planChallenge } from './challengePlan'
 
 /** 5 人とも今の目録にいる。 */
 const V1_STUDENTS = [10005, 10010, 13004, 13008, 23005]
 
+/** 1 問も欠けずに開けた中身。 */
 const open = async (text: string): Promise<Challenge> => {
   const decoded = await decodeChallenge(findChallengeCode(text) ?? '')
-  if (typeof decoded === 'string') {
-    throw new Error(decoded)
+  if (typeof decoded === 'string' || decoded.unreadable !== 0) {
+    throw new Error(JSON.stringify(decoded))
   }
   return decoded.challenge
 }
@@ -81,6 +83,31 @@ describe('2.x で作った URL', () => {
       challenge,
     )
   })
+
+  it('v1 は 282 人全員を選んだものでも、全問開ける', async () => {
+    const ids = students.map(({ id }) => id)
+    const { q } = await open(pack({ v: 1, mode: 'name-input', ids }))
+    expect(q).toHaveLength(282)
+  })
+
+  it('一番大きく作っても開けて、値は URL にそのまま置ける字だけになる', async () => {
+    const o = [1, 2, 3, 4, 5, 6, 7].map((n) => 90000 + n)
+    const q: ChallengeQuestion[] = students
+      .slice(0, 100)
+      .map(({ id, clips }) => ({ t: 'c', a: id, o, clip: clips[0].ref }))
+    for (const end of ['a', 'aa', 'aaa']) {
+      const challenge = {
+        title: '題'.repeat(37) + end,
+        author: '作'.repeat(20),
+        desc: '説'.repeat(100),
+        q,
+      }
+      const code = await encodeChallenge(challenge)
+      expect(code).toMatch(/^1\.[\w-]+$/)
+      expect(await open(code)).toEqual(challenge)
+      expect(await open(pack({ v: 2, ...challenge }))).toEqual(challenge)
+    }
+  })
 })
 
 describe('貼り付けた文から拾う', () => {
@@ -112,18 +139,26 @@ describe('貼り付けた文から拾う', () => {
 describe('開けない理由', () => {
   const q = [{ t: 'i', a: 10005 }]
   it.each([
+    ['空', '', 'broken'],
     ['途中で切れた URL', '1.q1YqU7Iy1FEqySzJ', 'broken'],
     ['でたらめ', '1.!!!', 'broken'],
     ['JSON ではない', '0.aGVsbG8', 'broken'],
-    ['長すぎる', `0.${'A'.repeat(20_001)}`, 'broken'],
+    ['長すぎる', pack({ v: 2, q, more: 'x'.repeat(20_000) }), 'broken'],
+    ['問題の欄が無い', pack({ v: 2, title: 'x' }), 'broken'],
     ['問題が無い', pack({ v: 2, title: 'x', q: [] }), 'broken'],
     ['全部壊れた問題', pack({ v: 2, q: [{ t: 'z' }] }), 'broken'],
     ['版が無い', pack({ q }), 'broken'],
     ['新しい版', pack({ v: 3, q }), 'newer'],
-    ['新しい圧縮', '2.abcd', 'newer'],
   ])('%s', async (_, code, reason) => {
     expect(await decodeChallenge(code)).toBe(reason)
   })
+
+  it.each(['これ https://example.com/#c=2.ab-c_d 解いて', '2.ab-c_d'])(
+    '新しい圧縮の挑戦状も拾い、更新が要ると分かる: %s',
+    async (text) => {
+      expect(await decodeChallenge(findChallengeCode(text)!)).toBe('newer')
+    },
+  )
 
   it('壊れた問題だけを捨てて、数を知らせる', async () => {
     const code = pack({
@@ -155,9 +190,25 @@ describe('問題の検査', () => {
       { t: 'c', a: 1, o: [2], clip: '../x.g1' },
       { t: 'c', a: 1, o: [2] },
     ],
+    [
+      { t: 'c', a: 1, o: [2, 3, 4, 5, 6, 7, 8, 9], r: 1 },
+      { t: 'c', a: 1, o: [2, 3, 4, 5, 6, 7, 8] },
+    ],
     [{ t: 'c', a: 1, o: [1] }, null],
     [{ t: 'm', e: [1, 1] }, null],
+    [
+      { t: 'm', e: [1, 2] },
+      { t: 'm', e: [1, 2] },
+    ],
+    [
+      { t: 'm', e: [1, 2, 3, 4, 5, 6] },
+      { t: 'm', e: [1, 2, 3, 4, 5, 6] },
+    ],
     [{ t: 'm', e: [1, 2, 3, 4, 5, 6, 7] }, null],
+    [
+      { t: 'i', a: 1, clip: 'x_title.g1' },
+      { t: 'i', a: 1, clip: 'x_title.g1' },
+    ],
     [
       { t: 'i', a: 1, lu: 'x', more: 1 },
       { t: 'i', a: 1 },

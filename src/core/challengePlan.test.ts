@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { seeded, studentNamed, students } from '../../tests/fixtures'
 import type { Challenge, ChallengeQuestion } from './challenge'
 import { planChallenge } from './challengePlan'
+import type { Question } from './round'
 
 const plan = (challenge: Challenge, seed = 1) =>
   planChallenge(challenge, students, seeded(seed))
@@ -16,17 +17,25 @@ describe('今の目録で組む', () => {
   const aru = studentNamed('アル').id
   const hina = studentNamed('ヒナ').id
   const cherino = studentNamed('チェリノ').id
+  /** 形態が 2 つあり、10099 でも指せる。 */
+  const hoshino = studentNamed('ホシノ（臨戦）').id
+
+  const optionsOf = (question: Question) =>
+    question.kind === 'choice' ? question.options : []
 
   it('決まった誤答はそのまま、残りは無作為に、位置は毎回変わる', () => {
     const places = new Set<number>()
+    const seen = new Set<number>()
     for (let seed = 0; seed < 40; seed++) {
       const { question } = planOne({ t: 'c', a: aru, o: [hina], r: 2 }, seed)
-      const options = question.kind === 'choice' ? question.options : []
+      const options = optionsOf(question)
       expect(new Set(options).size).toBe(4)
       expect(options).toEqual(expect.arrayContaining([aru, hina]))
       places.add(options.indexOf(aru))
+      options.forEach((id) => seen.add(id))
     }
     expect(places.size).toBe(4)
+    expect(seen.size).toBeGreaterThan(40)
   })
 
   it('決まった音声だけが鳴る', () => {
@@ -42,18 +51,49 @@ describe('今の目録で組む', () => {
 
   it('いない誤答や無くなった音声は補い、数を知らせる', () => {
     const { question, replaced } = planOne({ t: 'c', a: aru, o: [hina, 1, 2] })
-    expect(question.kind === 'choice' && question.options).toHaveLength(4)
+    expect(optionsOf(question)).toHaveLength(4)
     expect(replaced).toBe(1)
-    expect(
-      planOne({ t: 'i', a: cherino, clip: 'gone.g1', lu: true }),
-    ).toMatchObject({ question: { hints: false }, replaced: 1 })
+    const lostClip = { a: cherino, clip: 'gone.g1' }
+    const voice = { clip: expect.stringMatching(/^cherino_title/) }
+    expect(planOne({ t: 'i', lu: true, ...lostClip })).toMatchObject({
+      question: { voice, hints: false },
+      replaced: 1,
+    })
+    expect(planOne({ t: 'c', o: [hina], ...lostClip })).toMatchObject({
+      question: { voice },
+      replaced: 1,
+    })
   })
 
-  it('形態の Id の誤答が正解と同じ生徒なら、別の生徒に替える', () => {
-    const hoshino = studentNamed('ホシノ（臨戦）').id
-    const { question } = planOne({ t: 'c', a: hoshino, o: [10099, hina] })
-    const options = question.kind === 'choice' ? question.options : []
-    expect(new Set(options).size).toBe(3)
+  it('同じ生徒は 2 度並ばず、音声の無い生徒は使わない', () => {
+    const mute = { ...studentNamed('ヒナ'), clips: [] }
+    const few = [studentNamed('アル'), studentNamed('チェリノ'), mute]
+    const q: ChallengeQuestion[] = [
+      { t: 'c', a: aru, o: [hina], r: 6 },
+      { t: 'i', a: hina },
+    ]
+    for (let seed = 0; seed < 10; seed++) {
+      const { questions, ...counts } = planChallenge(
+        { title: '', q },
+        few,
+        seeded(seed),
+      )
+      expect(questions.map((question) => optionsOf(question).sort())).toEqual([
+        [aru, cherino].sort(),
+      ])
+      expect(counts).toEqual({ missing: 1, replaced: 1 })
+    }
+  })
+
+  it('形態の Id が同じ生徒を指すなら、1 人だけにして別の生徒で補う', () => {
+    for (const { a, o } of [
+      { a: hoshino, o: [10099, hina] },
+      { a: aru, o: [hoshino, 10099] },
+    ]) {
+      const options = optionsOf(planOne({ t: 'c', a, o }).question)
+      expect(options).toHaveLength(3)
+      expect(new Set(options).size).toBe(3)
+    }
   })
 
   it('正解の生徒がいない問題は出さず、数を知らせる', () => {
@@ -62,11 +102,12 @@ describe('今の目録で組む', () => {
         title: '',
         q: [
           { t: 'i', a: 1 },
-          { t: 'm', e: [aru, 1] },
+          { t: 'm', e: [aru, hina, 1] },
+          { t: 'm', e: [aru, hoshino, 10099] },
           { t: 'i', a: aru },
         ],
       }),
-    ).toMatchObject({ questions: [{ kind: 'input' }], missing: 2 })
+    ).toMatchObject({ questions: [{ kind: 'input' }], missing: 3 })
   })
 
   it('組み合わせは、声と札が同じ顔ぶれで、並びが違う', () => {

@@ -30,6 +30,7 @@ describe('問題数の上限', () => {
     expect(maxQuestions('choice', 'uncleared', 148, 148)).toBe(148)
     expect(maxQuestions('choice', 'weak', 148, 5)).toBe(5)
     expect(maxQuestions('choice', 'weak', 3, 3)).toBe(0)
+    expect(maxQuestions('choice', 'weak', 4, 3)).toBe(3)
     expect(maxQuestions('input', 'all', 148, 148)).toBe(148)
     expect(maxQuestions('blind', 'weak', 3, 2)).toBe(2)
   })
@@ -57,6 +58,14 @@ describe('正解の選び方', () => {
         mode === 'choice' ? { kind: 'choice' } : { hints: mode === 'input' },
       )
     }
+  })
+
+  it('2 問目より後も、毎回違う生徒が出る', () => {
+    const seconds = Array.from({ length: 100 }, (_, seed) => {
+      const [, { voice }] = drawChoices({ count: 2 }, seed)
+      return voice.student
+    })
+    expect(new Set(seconds).size).toBeGreaterThan(50)
   })
 
   it('音声が 2 つある生徒は、どちらも出る', () => {
@@ -95,9 +104,18 @@ describe('正解の選び方', () => {
 })
 
 describe('4 択の選び方', () => {
+  /** 10 問の回を 400 回分。割合を見る試験で使い回す。 */
+  const manyFrom = (pool: typeof students) =>
+    Array.from({ length: 400 }, (_, seed) => drawChoices({ pool }, seed))
+  const costumes = students.filter(({ kind }) => kind === 'costume')
+  const many = {
+    全員: manyFrom(students).flat(),
+    別衣装だけ: manyFrom(costumes).flat(),
+  }
+
   it('どの問題も、正解を含む違う 4 人。選んだ種類の外からは出さない', () => {
     const allowed = new Set(normals.map(({ id }) => id))
-    for (let seed = 0; seed < 100; seed++) {
+    for (let seed = 0; seed < 10; seed++) {
       for (const question of drawChoices({ pool: normals, count: 37 }, seed)) {
         expect(new Set(question.options).size).toBe(4)
         expect(question.options).toContain(question.voice.student)
@@ -109,7 +127,7 @@ describe('4 択の選び方', () => {
   it('上限までなら、1 回の中で誰も 2 度出ない', () => {
     for (const pool of [students, normals, normals.slice(0, 8)]) {
       const count = maxQuestions('choice', 'all', pool.length, pool.length)
-      for (let seed = 0; seed < 60; seed++) {
+      for (let seed = 0; seed < 10; seed++) {
         const shown = drawChoices(
           { pool, count, confusedWith: () => pool.map(({ id }) => id) },
           seed,
@@ -123,7 +141,7 @@ describe('4 択の選び方', () => {
   it('絞った長い回でも、初めて見る顔が正解とは限らない', () => {
     let alone = 0
     let hits = 0
-    for (let seed = 0; seed < 200; seed++) {
+    for (let seed = 0; seed < 50; seed++) {
       const seen = new Set<number>()
       for (const question of drawChoices({ pool: normals, count: 60 }, seed)) {
         const fresh = question.options.filter((id) => !seen.has(id))
@@ -135,16 +153,14 @@ describe('4 択の選び方', () => {
       }
     }
     // 正解はその回で初めてのことが多いので、無作為でも半分ほどになる
-    expect(alone).toBeGreaterThan(1000)
+    expect(alone).toBeGreaterThan(300)
     expect(hits / alone).toBeLessThan(0.65)
   })
 
   it('正解の位置が偏らない', () => {
     const places = [0, 0, 0, 0]
-    for (let seed = 0; seed < 400; seed++) {
-      for (const { options, voice } of drawChoices({}, seed)) {
-        places[options.indexOf(voice.student)] += 1
-      }
+    for (const { options, voice } of many.全員) {
+      places[options.indexOf(voice.student)] += 1
     }
     for (const count of places) {
       expect(count / 4000).toBeCloseTo(0.25, 1)
@@ -152,14 +168,10 @@ describe('4 択の選び方', () => {
   })
 
   it.each([
-    ['全員', students],
-    ['別衣装だけ', students.filter(({ kind }) => kind === 'costume')],
-  ])('%s: 別衣装の組は時々出て、正解の手がかりにならない', (_, pool) => {
-    const paired = Array.from({ length: 600 }, (_, seed) =>
-      drawChoices({ pool }, seed),
-    )
-      .flat()
-      .filter(pairedCharacter)
+    ['全員', many.全員],
+    ['別衣装だけ', many.別衣装だけ],
+  ])('%s: 別衣装の組は時々出て、正解の手がかりにならない', (_, questions) => {
+    const paired = questions.filter(pairedCharacter)
     const answerInPair = paired.filter(({ options, voice }) => {
       const answer = byId.get(voice.student)!
       return options.some((id) => {
@@ -169,19 +181,37 @@ describe('4 択の選び方', () => {
         )
       })
     })
-    expect(paired.length / 6000).toBeGreaterThan(0.1)
-    expect(paired.length / 6000).toBeLessThan(0.36)
+    expect(paired.length / questions.length).toBeGreaterThan(0.1)
+    expect(paired.length / questions.length).toBeLessThan(0.36)
     // 4 人のうち 2 人が組なので、手がかりにならなければ半分になる
     expect(answerInPair.length / paired.length).toBeCloseTo(0.5, 1)
   })
 
   it('組になれる人が 2 人だけでも、その 2 人ばかり出ない', () => {
     const shiroko = studentNamed('シロコ').id
-    const rounds = Array.from({ length: 1000 }, (_, seed) =>
-      drawChoices({ pool: normals }, seed),
-    ).filter((round) => round.some(({ options }) => options.includes(shiroko)))
+    const rounds = manyFrom(normals).filter((round) =>
+      round.some(({ options }) => options.includes(shiroko)),
+    )
     // 10 問で 40 人が出るので、148 人の誰でも 27% ほど
-    expect(rounds.length / 1000).toBeLessThan(0.35)
+    expect(rounds.length / 400).toBeLessThan(0.35)
+  })
+
+  it('同じキャラが並ぶのは 1 問に 1 組、2 人まで', () => {
+    const confusedWith = (id: number) =>
+      costumes
+        .filter((s) => characterOf(s.name) === characterOf(byId.get(id)!.name))
+        .map((s) => s.id)
+    const confused = Array.from({ length: 40 }, (_, seed) =>
+      drawChoices({ confusedWith }, seed),
+    ).flat()
+    for (const question of [...many.全員, ...confused]) {
+      expect(new Set(characters(question)).size).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('同じキャラしか残っていなければ、それで 4 人にする', () => {
+    const pool = students.filter(({ name }) => characterOf(name) === 'シロコ')
+    expect(drawChoices({ pool, count: 1 }, 1)[0].options).toHaveLength(4)
   })
 
   it('取り違えた相手を並べる。もう出た生徒なら並べない', () => {

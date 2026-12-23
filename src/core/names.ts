@@ -11,10 +11,6 @@ const foldName = (value: string): string =>
     )
     .replace(/[^\p{L}\p{N}]/gu, '')
 
-/** ローマ字入力の途中の字（「あｋ」の「ｋ」）を除く。英字だけなら除かない。 */
-const dropUnfinishedRomaji = (folded: string): string =>
-  folded.replace(/([^a-z])[a-z]+$/, '$1')
-
 export interface NameIndex {
   /** 入力がどの生徒の名前か。読みや以前の名前でもよい。 */
   find: (input: string) => Student | undefined
@@ -40,7 +36,8 @@ export const indexNames = (students: readonly Student[]): NameIndex => {
   return {
     find: (input) => exact.get(foldName(input)),
     suggest: (input) => {
-      const query = dropUnfinishedRomaji(foldName(input))
+      // ローマ字入力の途中の字（「あｋ」の「ｋ」）は無視する
+      const query = foldName(input).replace(/[a-z]+$/, '')
       if (!query) {
         return []
       }

@@ -141,20 +141,13 @@ export const resumeRound = (
   if (round?.v !== 1) {
     return null
   }
-  const isPlayable = (question: Question): boolean => {
-    const shown =
-      question.kind === 'choice'
-        ? question.options
-        : question.kind === 'match'
-          ? question.cards
-          : []
-    return (
-      shown.every((id) => students.has(id)) &&
-      voicesOf(question).every(({ student, clip }) =>
-        students.get(student)?.clips.some(({ ref }) => ref === clip),
-      )
-    )
-  }
+  // 組み合わせの札は voices と同じ顔ぶれなので、別に見なくてよい
+  const isPlayable = (question: Question): boolean =>
+    voicesOf(question).every(({ student, clip }) =>
+      students.get(student)?.clips.some(({ ref }) => ref === clip),
+    ) &&
+    (question.kind !== 'choice' ||
+      question.options.every((id) => students.has(id)))
   const keep = round.questions.map(isPlayable)
   const questions = round.questions.filter((_, i) => keep[i])
   if (questions.length === 0) {

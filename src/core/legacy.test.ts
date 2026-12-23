@@ -161,13 +161,16 @@ it('書き出したファイルも、同じ列になる', () => {
 it('目録に無い名前を知らせ、回答の無い行と壊れた行は捨てる', () => {
   expect(
     read({
-      アル: { correct: 1, attempts: 2, streak: 1 },
+      アル: { correct: 3, attempts: 2, streak: 1 },
       ヒナ: { correct: 0, attempts: 0, streak: 0 },
       だれか: { correct: 1, attempts: 1, streak: 1 },
       壊れ: 'x',
       ノノミ: { correct: 'x', attempts: -3 },
     }),
-  ).toMatchObject({ sheet: { [aru.id]: {} }, unknownNames: ['だれか'] })
+  ).toMatchObject({
+    sheet: { [aru.id]: { correct: 3, wrong: 0 } },
+    unknownNames: ['だれか'],
+  })
   expect(Object.keys(sheetOf({}))).toEqual([])
   expect(read(null)).toBeNull()
   expect(read([])).toBeNull()
