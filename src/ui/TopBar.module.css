@@ -58,6 +58,5 @@
 
   .side b {
     font-size: var(--ba-fs-lg);
-    -webkit-text-stroke: 0.035em currentColor;
   }
 }

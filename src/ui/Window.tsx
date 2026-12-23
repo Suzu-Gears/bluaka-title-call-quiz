@@ -3,7 +3,6 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { cx } from './cx'
 import { IconButton } from './IconButton'
 import { CloseIcon } from './icons'
-import shared from './shared.module.css'
 import { useToastHost } from './Toast'
 import css from './Window.module.css'
 
@@ -74,12 +73,7 @@ export const Window = ({ open, title, onClose, children, actions }: Props) => {
     >
       <div className={css.window}>
         <div className={css.head}>
-          <h2
-            ref={titleRef}
-            id={titleId}
-            className={cx(css.title, shared.bold)}
-            tabIndex={-1}
-          >
+          <h2 ref={titleRef} id={titleId} className={css.title} tabIndex={-1}>
             {title}
           </h2>
           <div className={css.close}>
