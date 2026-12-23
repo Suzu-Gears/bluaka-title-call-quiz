@@ -44,7 +44,7 @@
     color: var(--ba-off-ink);
   }
 
-  /* 斜体の字は書体に無いので、ブラウザに傾けさせる(base.css では止めている) */
+  /* 斜体の字はフォントに無いので、ブラウザに傾けさせる(base.css では止めている) */
   .italic {
     font-style: italic;
     font-synthesis: style;

@@ -1,4 +1,4 @@
-# 作り直し版(src/ui)の書体を作る。
+# 作り直し版(src/ui)のフォントを作る。
 #
 # M PLUS Rounded 1c Medium を 2 種類に分ける。
 #   1. core   かな・英数・記号と、今のデータと UI で使う漢字。最初に読む。
@@ -7,7 +7,7 @@
 # M PLUS に無い漢字（「嶌」など）は、Kosugi Maru から同じ区切りで補う。
 #
 # 新しい生徒の名前や、利用者が打った字が core に無くても表示が欠けないので、
-# 書体を毎回のビルドで作り直す必要はない。core に入っていない字が増えたら、
+# フォントを毎回のビルドで作り直す必要はない。core に入っていない字が増えたら、
 # 読み込みを減らすために作り直してよい。
 #
 # 実行:
@@ -77,7 +77,7 @@ def unpacked(path: Path) -> bytes:
     """woff2 の展開は遅いので、1 回だけ済ませて使い回す。"""
     font = TTFont(str(path))
     font.flavor = None
-    # 字の上下の余白を 2 つの書体で揃える。違うと、混ざった行だけ高さが変わり、
+    # 字の上下の余白を 2 つのフォントで揃える。違うと、混ざった行だけ高さが変わり、
     # 字の背景に引く線の位置もずれる
     em = font['head'].unitsPerEm
     ascent, descent = round(em * 0.88), round(em * 0.12)
@@ -131,7 +131,7 @@ def font_face(family: str, url: str, codes: str) -> str:
 def write_blocks(
     pool: ProcessPoolExecutor, source: bytes, family: str, folder: str, codes: set[int]
 ) -> list[str]:
-    """512 字分ずつの書体を書き出し、広く取った範囲の @font-face を返す。"""
+    """512 字分ずつのフォントを書き出し、広く取った範囲の @font-face を返す。"""
     out = REST_DIR / folder
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob('*.woff2'):

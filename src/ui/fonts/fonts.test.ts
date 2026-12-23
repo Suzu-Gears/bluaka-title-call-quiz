@@ -32,14 +32,14 @@ const sourceText = (dir: string): string =>
     })
     .join('')
 
-describe('書体', () => {
-  it('最初に読む書体(core)が、一番後ろに書かれている', () => {
+describe('フォント', () => {
+  it('最初に読むフォント(core)が、一番後ろに書かれている', () => {
     expect(faces.length).toBeGreaterThan(1)
     expect(faces.at(-1)?.[1]).toBe('./mplus-rounded-core.woff2')
   })
 
   // 足りないときは tools/build-fonts.py を実行する
-  it('UI で使う漢字は、最初に読む書体に入っている', () => {
+  it('UI で使う漢字は、最初に読むフォントに入っている', () => {
     const missing = new Set(
       [...sourceText('src/ui'), ...sourceText('src/core')].filter(
         (char) => isKanji(char) && !inCore(char),
