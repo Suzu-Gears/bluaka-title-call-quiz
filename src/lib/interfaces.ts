@@ -1,21 +1,3 @@
-export type Students = Student[]
-
-export interface Student {
-  DefaultOrder: number
-  Id: number
-  Name: string
-  DevName: string
-  CharacterVoice: string
-  Costume?: string
-}
-
-/**
- * クリップの出所。
- * - schaledb: voice.json に掲載されている
- * - r2-only : voice.json には無いが R2 に存在する(SchaleDB の掲載漏れ・手動追加分)
- */
-export type TitleCallSource = 'schaledb' | 'r2-only'
-
 export interface TitleCallClip {
   /** 拡張子と世代を除いたクリップ名。例: 'ch0355_title' */
   clipId: string
@@ -25,12 +7,10 @@ export interface TitleCallClip {
   file: string
   /**
    * このクリップを「どの形態(メンバー)の声か」として表示するかの生徒 Id。
-   * 既定は R2 上のフォルダの Id。voice.json の帰属が実態と異なる場合
-   * (シュン（水着）の np0288 はシュエリン側)は audioClipOverrides で付け替える。
+   * 既定はフォルダの Id。実態と違うときは data/overrides.json の owner で直す。
    * カード一覧での所属カードと、答え合わせ・リザルトの画像がこの Id になる。
    */
   ownerId: number
-  source: TitleCallSource
   /** 任意の表示名。例: '旧声優版' */
   label?: string
   /**
@@ -39,10 +19,6 @@ export interface TitleCallClip {
    */
   voiceActor?: string
 }
-
-/** meta/audio-labels.json の値。文字列はラベルのみの省略記法。 */
-export type AudioClipMeta = { label?: string; voiceActor?: string }
-export type AudioClipMetaMap = Record<string, string | AudioClipMeta>
 
 /** 出題・カード表示の単位。表示名が同じ生徒レコードは 1 エントリに統合される。 */
 export interface QuizEntry {

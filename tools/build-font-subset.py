@@ -10,9 +10,10 @@
 # 表示できる文字の範囲は従来と変わらない。
 #
 # 実行方法 (データ更新などで文字集合が変わったら再実行してコミットする):
-#   npm run local-cache:fetch   # public/data/final.json を最新化
-#   pip install fonttools brotli
-#   python tools/build-font-subset.py
+#   npm run data:build          # public/data/final.json を最新化
+#   python3 -m venv tmp/venv
+#   tmp/venv/bin/pip install fonttools brotli
+#   tmp/venv/bin/python tools/build-font-subset.py
 #
 # 出力:
 #   public/fonts/kosugi-maru-core.woff2

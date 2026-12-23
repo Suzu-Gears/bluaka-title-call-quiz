@@ -1,9 +1,9 @@
+import { characterOf } from '@/core/studentName'
 import { formatClipRef, formatImageKey } from '@/lib/assetKeys'
 import { resolveAssetUrl } from '@/lib/assetPath'
 import { buildChallengePlans } from '@/lib/challengePlan'
 import { showCopyFeedback } from '@/lib/copyFeedback'
 import type { QuizEntry } from '@/lib/interfaces'
-import { stripCostume } from '@/lib/jsonUtils'
 import { normalizeQuizAnswer } from '@/lib/quizProgress'
 import {
   buildQuestionSheetText,
@@ -43,13 +43,6 @@ import type { ChallengeDefinition } from '@/quizShareUi'
  */
 
 const DRAFT_STORAGE_KEY = 'bluaka-title-call-quiz2.quiz-draft.v1'
-
-/**
- * 「同キャラの全フォーム」判定用のベース名。
- * 衣装の（…）に加え、「シロコ＊テラー」のような ＊ 区切りの別形態も同一視する。
- */
-const baseFormName = (name: string): string =>
-  stripCostume(name).split('＊')[0].trim()
 
 /** 編集中の問題。作成途中(正解未設定など)も表現できるよう null を許す。 */
 type EditorQuestion =
@@ -597,14 +590,14 @@ export const setupQuizEditor = (options: QuizEditorOptions): void => {
                   question.e
                     .map((id) => entryById.get(id))
                     .filter((entry): entry is QuizEntry => entry !== undefined)
-                    .map((entry) => baseFormName(entry.Name)),
+                    .map((entry) => characterOf(entry.Name)),
                 )
                 for (const entry of sortedEntries) {
                   if (question.e.length >= SHARED_QUIZ_MATCH_MAX_ENTRIES) {
                     break
                   }
                   if (
-                    baseNames.has(baseFormName(entry.Name)) &&
+                    baseNames.has(characterOf(entry.Name)) &&
                     !question.e.includes(entry.PrimaryId)
                   ) {
                     question.e.push(entry.PrimaryId)

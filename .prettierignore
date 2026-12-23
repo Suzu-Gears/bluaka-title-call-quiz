@@ -1,2 +1,3 @@
+data/students.json
 src/ui/fonts/fonts.css
-tests/fixtures/final.json
+tests/fixtures/catalog.json

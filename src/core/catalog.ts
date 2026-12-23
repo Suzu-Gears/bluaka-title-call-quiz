@@ -50,7 +50,7 @@ export interface Catalog {
   students: Student[]
 }
 
-/** 知らない形なら null。呼ぶ側は手元の控えを使い続ける。 */
+/** 知らない形なら null。呼ぶ側は手元のキャッシュを使い続ける。 */
 export const parseCatalog = (raw: unknown): Catalog | null => {
   const catalog = raw as Catalog | null
   return catalog?.schema === 1 &&
