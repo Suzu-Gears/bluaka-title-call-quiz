@@ -1,0 +1,114 @@
+import { useMemo, useState } from 'react'
+
+import { indexNames } from '@/core/names'
+import { studentImageUrl } from '@/platform/assets'
+import { playVoice } from '@/platform/voice'
+import { settingsStore } from '@/state/settings'
+import { useStore } from '@/store'
+import { Button } from '@/ui/Button'
+import { ChoiceCard } from '@/ui/ChoiceCard'
+import { NameField } from '@/ui/NameField'
+
+import { pickedOf, playStudent, type AnswerProps } from './ChoiceAnswer'
+import css from './NameAnswer.module.css'
+import { useRoll } from './roll'
+
+type Props = AnswerProps & {
+  /** 途中で候補を出すか */
+  hints: boolean
+}
+
+/** 名前を打って答える。いない名前は、数えずに打ち直してもらう。 */
+export const NameAnswer = ({
+  student: correct,
+  clip,
+  answer,
+  locked,
+  onReply,
+  hints,
+}: Props) => {
+  const { byId, names, voiced } = useRoll()
+  const { kinds } = useStore(settingsStore)
+  const [text, setText] = useState('')
+  const [error, setError] = useState<string>()
+  /** 候補は、出題する生徒だけから出す */
+  const listed = useMemo(
+    () => indexNames(voiced.filter(({ kind }) => kinds.includes(kind))),
+    [voiced, kinds],
+  )
+
+  if (answer) {
+    const picked = byId.get(pickedOf(answer) ?? 0)
+    return (
+      <div className={css.cards}>
+        <div className={css.card}>
+          <ChoiceCard
+            name={correct.name}
+            image={studentImageUrl(clip.image)}
+            state="correct"
+            onClick={() => void playVoice(clip.file)}
+          />
+        </div>
+        {picked && picked !== correct && (
+          <div className={css.card}>
+            <ChoiceCard
+              name={picked.name}
+              image={studentImageUrl(picked.id)}
+              state="wrong"
+              onClick={() => playStudent(picked)}
+            />
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const submit = () => {
+    if (text.trim() === '') {
+      setError('生徒の名前を入れてください')
+      return
+    }
+    // 判定は全員から探す。候補に無い生徒を答えても、いないとは言わない
+    const student = names.find(text)
+    if (!student) {
+      setError('その名前の生徒はいません')
+      return
+    }
+    onReply({ kind: 'pick', students: [student.id] })
+  }
+
+  return (
+    <div className={css.form}>
+      <NameField
+        label="生徒の名前"
+        hideLabel
+        placeholder="生徒の名前"
+        autoFocus
+        value={text}
+        onChange={(value) => {
+          setText(value)
+          setError(undefined)
+        }}
+        error={error}
+        disabled={locked}
+        onSubmit={submit}
+        candidates={
+          hints
+            ? listed.suggest(text).map(({ id, name }) => ({
+                id,
+                name,
+                image: studentImageUrl(id),
+              }))
+            : undefined
+        }
+        onSelect={({ name }) => {
+          setText(name)
+          setError(undefined)
+        }}
+      />
+      <Button variant="primary" size="sm" disabled={locked} onClick={submit}>
+        回答
+      </Button>
+    </div>
+  )
+}

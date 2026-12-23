@@ -1,0 +1,9 @@
+@layer screen {
+  .ticks {
+    padding-block: 8px;
+  }
+
+  .voice {
+    padding-bottom: 12px;
+  }
+}

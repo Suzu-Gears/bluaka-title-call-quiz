@@ -1,0 +1,40 @@
+@layer screen {
+  .settings {
+    display: grid;
+    gap: 24px;
+    padding-top: 16px;
+  }
+
+  .section {
+    display: grid;
+    gap: 10px;
+  }
+
+  .facts {
+    padding: 4px 14px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+    box-shadow: var(--ba-sh-bar);
+  }
+
+  .facts > :last-child {
+    border-bottom: 0;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .buttons > * {
+    flex: 1 1 0;
+    min-width: max-content;
+    max-width: 220px;
+  }
+
+  .note {
+    padding-inline: 4px;
+    color: var(--ba-ink);
+  }
+}

@@ -1,0 +1,8 @@
+@layer screen {
+  .notice {
+    padding: 10px 14px;
+    border-left: 4px solid var(--ba-ng);
+    background: var(--ba-win);
+    color: var(--ba-ink);
+  }
+}

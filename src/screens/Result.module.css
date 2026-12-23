@@ -1,0 +1,70 @@
+@layer screen {
+  .result {
+    display: grid;
+    gap: 14px;
+    padding-top: 16px;
+  }
+
+  .score {
+    margin-inline: calc(-1 * var(--ba-gutter));
+    padding: 12px 16px 14px;
+    border-block: 3px solid var(--ba-white);
+    background: var(--ba-cyan);
+    color: var(--ba-ink);
+    text-align: center;
+  }
+
+  .clear {
+    font-size: 26px;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    transform: skewX(var(--ba-skew));
+  }
+
+  .points {
+    font-size: var(--ba-fs-lg);
+    line-height: 1.1;
+  }
+
+  .points b {
+    font-size: 48px;
+  }
+
+  .rate {
+    margin-left: 14px;
+  }
+
+  .perfect {
+    display: grid;
+    gap: 4px;
+    justify-items: center;
+    justify-self: center;
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-md);
+  }
+
+  .stamp {
+    width: 148px;
+    height: auto;
+  }
+
+  .goals {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+    box-shadow: var(--ba-sh-bar);
+  }
+
+  .goals ul {
+    display: grid;
+    gap: 4px;
+    padding-inline: 4px;
+  }
+
+  .note {
+    color: var(--ba-ink);
+    text-align: center;
+  }
+}

@@ -1,0 +1,14 @@
+@layer screen {
+  /* 一覧は、ほかの画面より端に寄せて広く使う */
+  .roster {
+    margin-inline: -8px;
+    padding-top: 16px;
+  }
+
+  .player {
+    display: grid;
+    gap: 8px;
+    width: min(100%, 440px);
+    margin-inline: auto;
+  }
+}

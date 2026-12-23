@@ -1,0 +1,65 @@
+import '@/ui/styles.css'
+
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+
+import { appUpdater } from '@/lib/appUpdate'
+import { stopVoice, unlockOnFirstPress } from '@/platform/voice'
+import {
+  adoptWaiting,
+  openSavedCatalog,
+  refreshCatalog,
+  rollStore,
+} from '@/state/catalog'
+import { placeStore } from '@/state/nav'
+import { openRound } from '@/state/quiz'
+import { openRecords } from '@/state/records'
+
+import { App } from './App'
+
+/** 裏に回ってからこの時間（ms）が過ぎて戻ったら、新しい目録を探す。 */
+const RECHECK_AFTER = 60 * 60 * 1000
+
+const isInQuiz = () => placeStore.get().screen === 'quiz'
+
+unlockOnFirstPress()
+
+// 目録がそろったとき、入れ替わったときに、記録と途中の回を開き直す
+rollStore.subscribe(() => {
+  const roll = rollStore.get()
+  if (typeof roll !== 'string') {
+    openRecords(roll.names)
+    openRound()
+  }
+})
+
+placeStore.subscribe(() => {
+  if (!isInQuiz()) {
+    stopVoice()
+    adoptWaiting()
+  }
+})
+
+openSavedCatalog()
+void refreshCatalog(isInQuiz)
+
+let hiddenAt = Infinity
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    hiddenAt = Date.now()
+  } else if (Date.now() - hiddenAt > RECHECK_AFTER) {
+    void refreshCatalog(isInQuiz)
+  }
+})
+
+appUpdater.start()
+
+const root = document.getElementById('root')
+if (!root) {
+  throw new Error('#root がありません')
+}
+createRoot(root).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
