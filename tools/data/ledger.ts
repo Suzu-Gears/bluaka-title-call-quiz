@@ -33,7 +33,7 @@ export interface StudentRecord {
   forms?: StudentId[]
   collab?: true
   formerNames?: string[]
-  /** 目録に入れた日（日本時間）。最初の移行で入れた生徒には無い。3.0.0 の NEW の表示に使う予定。 */
+  /** 目録に入れた日（日本時間）。最初の移行で入れた生徒には無い。作り直した画面の NEW の表示に使う予定。 */
   since?: string
   /** 空なら音声待ち。 */
   clips: ClipRecord[]
