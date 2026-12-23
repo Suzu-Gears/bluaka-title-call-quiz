@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "data:build": "tsx tools/data/build.ts",
     "data:published": "tsx tools/data/published.ts",
+    "data:update": "tsx tools/ingest/index.ts",
     "r2:backup": "tsx tools/data/backup.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx ./src/lib/test.ts && vitest run"
