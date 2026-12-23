@@ -93,7 +93,7 @@ test.describe('Stepper', () => {
       max: group.getByRole('button', { name: 'MAX' }),
     }
   }
-  const read = async (value: Locator) => Number(await value.textContent())
+  const read = async (value: Locator) => Number(await value.inputValue())
 
   /** 本物の指と同じ順で pointer と click が起きるように、CDP で触る */
   const finger = async (page: Page, target: Locator) => {
@@ -147,13 +147,66 @@ test.describe('Stepper', () => {
     await expect(plus).toBeDisabled()
   })
 
+  test('数字を直接打てる。範囲の外は、打ち終えたときに直る', async ({
+    page,
+  }) => {
+    const { value } = stepper(page)
+    // 部品が親へ伝えた値
+    const told = page.getByText('いまの値').locator('output')
+    await value.click()
+    // 触ると全部選ばれるので、消さずに打ち替えられる
+    await page.keyboard.type('25')
+    await expect(value).toHaveValue('25')
+    await expect(told).toHaveText('25')
+    await page.keyboard.type('00')
+    await expect(value).toHaveValue('2500')
+    await expect(told).toHaveText('148')
+    await page.keyboard.press('Enter')
+    await expect(value).not.toBeFocused()
+    await expect(value).toHaveValue('148')
+    await value.fill('0')
+    await expect(told).toHaveText('1')
+    await value.blur()
+    await expect(value).toHaveValue('1')
+  })
+
+  test('空や数字でない字は、打ち終えると元の値に戻る', async ({ page }) => {
+    const { value, plus } = stepper(page)
+    await value.fill('30')
+    for (const text of ['', 'abc', '-5', '1.5']) {
+      await value.fill(text)
+      await expect(value).toHaveValue(text)
+      await expect(value).toHaveAttribute('aria-valuenow', '30')
+      await value.press('Escape')
+      await expect(value).toHaveValue('30')
+    }
+    // 打ちかけのまま + を押すと、最後に決まった値から動く
+    await value.fill('')
+    await plus.click()
+    await expect(value).toHaveValue('31')
+  })
+
+  test('全角の数字を、変換の途中でも受け取る', async ({ page }) => {
+    const { value } = stepper(page)
+    await value.focus()
+    const ime = await compose(page, '４２')
+    await expect(value).toHaveValue('４２')
+    await expect(value).toHaveAttribute('aria-valuenow', '42')
+    await ime.enter()
+    await expect(value).toBeFocused()
+    await ime.commit()
+    await expect(value).toHaveValue('４２')
+    await value.blur()
+    await expect(value).toHaveValue('42')
+  })
+
   test('短く触ると 1 だけ動く', async ({ page }) => {
     const { value, plus } = stepper(page)
     const touch = await finger(page, plus)
     await touch.down()
     await page.waitForTimeout(100)
     await touch.up()
-    await expect(value).toHaveText('2')
+    await expect(value).toHaveValue('2')
     await expectStopped(page, value)
   })
 
@@ -173,16 +226,16 @@ test.describe('Stepper', () => {
     await plus.hover()
     await page.mouse.down()
     await expect.poll(() => read(value)).toBeGreaterThan(2)
-    await value.evaluate((element) =>
+    await value.evaluate((element: HTMLInputElement) =>
       document.addEventListener(
         'pointerup',
-        () => (element.dataset.released = element.textContent!),
+        () => (element.dataset.released = element.value),
         true,
       ),
     )
     await page.mouse.up()
     await page.waitForTimeout(200)
-    expect(await value.textContent()).toBe(
+    expect(await value.inputValue()).toBe(
       await value.getAttribute('data-released'),
     )
   })
@@ -209,12 +262,12 @@ test.describe('Stepper', () => {
 
   test('長押しは端で止まる', async ({ page }) => {
     const { value, minus, max } = stepper(page, '問題数')
-    await expect(value).toHaveText('10')
+    await expect(value).toHaveValue('10')
     await minus.hover()
     await page.mouse.down()
-    await expect(value).toHaveText('1')
+    await expect(value).toHaveValue('1')
     await page.mouse.up()
-    await expect(value).toHaveText('1')
+    await expect(value).toHaveValue('1')
     await max.click()
     await expectStopped(page, value)
   })

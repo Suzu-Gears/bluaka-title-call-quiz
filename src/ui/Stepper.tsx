@@ -2,6 +2,8 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
+  type ChangeEvent,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
@@ -9,7 +11,6 @@ import {
 
 import { cx } from './cx'
 import { MinusIcon, PlusIcon } from './icons'
-import segment from './Segment.module.css'
 import shared from './shared.module.css'
 import css from './Stepper.module.css'
 
@@ -25,8 +26,11 @@ const HOLD_DELAY = 400
 const HOLD_INTERVAL = 80
 const PAGE_STEP = 10
 
-/** 数を増減する。− と ＋ は、押し続けると連続で動く。 */
+/** 数を入れる。− と ＋ は、押し続けると連続で動く。数字を直接打ってもよい。 */
 export const Stepper = ({ label, value, min, max, onChange }: Props) => {
+  /** 打っている途中の字。範囲の外や空でも、打ち終えるまではそのまま見せる */
+  const [draft, setDraft] = useState<string>()
+
   // 長押しの途中で描き直しても、いつも最新の値から動かす
   const latest = useRef({ value, min, max, onChange })
   useLayoutEffect(() => {
@@ -39,8 +43,8 @@ export const Stepper = ({ label, value, min, max, onChange }: Props) => {
   const stopHold = () => window.clearTimeout(timer.current)
   useEffect(() => stopHold, [])
 
-  /** 値が動いたら true。端にいて動かなければ false */
-  const moveTo = (target: number) => {
+  /** 範囲の中に収めて伝える。値が動いたら true、端にいて動かなければ false */
+  const change = (target: number) => {
     const { value, min, max, onChange } = latest.current
     const next = Math.min(max, Math.max(min, target))
     if (next === value) {
@@ -48,6 +52,11 @@ export const Stepper = ({ label, value, min, max, onChange }: Props) => {
     }
     onChange(next)
     return true
+  }
+
+  const moveTo = (target: number) => {
+    setDraft(undefined)
+    return change(target)
   }
 
   const moveBy = (step: number) => moveTo(latest.current.value + step)
@@ -88,7 +97,23 @@ export const Stepper = ({ label, value, min, max, onChange }: Props) => {
     }
   }
 
-  const handleKeyDown = (event: KeyboardEvent) => {
+  const handleInput = (event: ChangeEvent<HTMLInputElement>) => {
+    setDraft(event.target.value)
+    const typed = event.target.value.normalize('NFKC').trim()
+    if (/^\d+$/.test(typed)) {
+      change(Number(typed))
+    }
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // 日本語の変換中のキー。Safari の確定の Enter は keyCode だけで分かる
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+      return
+    }
+    if (event.key === 'Enter' || event.key === 'Escape') {
+      event.currentTarget.blur()
+      return
+    }
     const target = {
       ArrowUp: value + 1,
       ArrowDown: value - 1,
@@ -107,10 +132,10 @@ export const Stepper = ({ label, value, min, max, onChange }: Props) => {
   // disabled にすると、端に着いたときにフォーカスが外れる
   const atMin = value <= min
   const atMax = value >= max
-  const cell = cx(shared.slant, segment.cell)
+  const cell = cx(shared.slant, shared.press, css.cell)
 
   return (
-    <div role="group" aria-label={label} className={segment.group}>
+    <div role="group" aria-label={label} className={css.group}>
       <button
         type="button"
         aria-disabled={atMin}
@@ -123,36 +148,42 @@ export const Stepper = ({ label, value, min, max, onChange }: Props) => {
         type="button"
         aria-label="減らす"
         aria-disabled={atMin}
-        className={cell}
+        className={cx(cell, css.minus)}
         {...holdProps(-1)}
       >
-        <MinusIcon className={css.icon} />
+        <MinusIcon width="16" />
       </button>
-      <div
-        role="spinbutton"
-        tabIndex={0}
-        aria-label={label}
-        aria-valuenow={value}
-        aria-valuemin={min}
-        aria-valuemax={max}
-        className={cx(shared.slant, css.value)}
-        onKeyDown={handleKeyDown}
-      >
-        {value}
+      <div className={cx(shared.slant, css.value)}>
+        <input
+          role="spinbutton"
+          inputMode="numeric"
+          enterKeyHint="done"
+          autoComplete="off"
+          aria-label={label}
+          aria-valuenow={value}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          className={css.input}
+          value={draft ?? value}
+          onChange={handleInput}
+          onKeyDown={handleKeyDown}
+          onFocus={(event) => event.target.select()}
+          onBlur={() => setDraft(undefined)}
+        />
       </div>
       <button
         type="button"
         aria-label="増やす"
         aria-disabled={atMax}
-        className={cell}
+        className={cx(cell, css.plus)}
         {...holdProps(1)}
       >
-        <PlusIcon className={css.icon} />
+        <PlusIcon width="16" />
       </button>
       <button
         type="button"
         aria-disabled={atMax}
-        className={cell}
+        className={cx(cell, css.max)}
         onClick={() => moveTo(max)}
       >
         MAX

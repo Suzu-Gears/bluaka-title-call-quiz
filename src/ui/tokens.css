@@ -1,5 +1,5 @@
 /*
- * 見た目の値。ゲームの画面写真 14 枚を測って決めた。
+ * 見た目の値。ゲームの画面写真 15 枚を測って決めた。
  * 写真(幅 2000px)から幅 375px への換算は、枠と操作の部品が 0.5 倍、4択の
  * カードが 0.7 倍、一覧のカードが 0.37 倍、生徒選択が 0.65 倍。
  * 押せる部品は 44px 以上、字は 14px 以上にする。
@@ -47,9 +47,21 @@
     --ba-info: #0077b8;
     --ba-done: #707070;
     --ba-dot: #fb4415;
-    --ba-star: #fae433;
+    --ba-star-light: #fffbe0;
+    --ba-star: #fff07a;
+    --ba-star-deep: #fbdc2c;
     --ba-star-line: #766148;
     --ba-star-off: #cacdcc;
+    --ba-star-off-line: #c0c3c1;
+
+    /* 数の入力 */
+    --ba-num-btn: #f4f5f6;
+    --ba-num-ink: #496f8f;
+    --ba-num-minus: #fe6f00;
+    --ba-num-plus: #3dcfff;
+    --ba-num-face: #4e5b6e;
+    --ba-num-off: #cdcecf;
+    --ba-num-off-ink: #828282;
 
     /* 面 */
     --ba-white: #fff;
