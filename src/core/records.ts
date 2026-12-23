@@ -169,6 +169,9 @@ const sheetSince = (sheet: Sheet, base: Sheet): Sheet =>
  *
  * 送れたのに返事が届かなかっただけのときに使うと、二重に数える。送る前の列も
  * 控えておき、同期先の列がそれとも sent とも違うときだけ使う。
+ *
+ * records と sent は 1 回の保存にまとめる。片方だけが巻き戻ると、増えた分が
+ * 分からなくなる。
  */
 export const moveUnsent = (
   records: Records,

@@ -85,7 +85,7 @@ const drawOptions = (
     pool.map((student) => [student, characterOf(student.name)]),
   )
   const isPair = (a: VoicedStudent, b: VoicedStudent) =>
-    a !== b && character.get(a) === character.get(b)
+    character.get(a) === character.get(b)
   const isRoomy = answers.length * OPTION_COUNT <= pool.length
   const used = new Set(answers)
 

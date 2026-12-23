@@ -52,16 +52,28 @@ it('以前の名前でも答えられる。ほかの生徒の今の名前が優�
 })
 
 it('候補は、名前の頭が合うものを先に、五十音順で出す', () => {
-  expect(namesOf(names.suggest('しろ')).slice(0, 4)).toEqual([
-    'シロコ',
-    'シロコ（ライディング）',
-    'シロコ（水着）',
-    'シロコ＊テラー',
+  expect(namesOf(names.suggest('な'))).toEqual([
+    'ナギサ',
+    'ナギサ（水着）',
+    'ナグサ',
+    'ナグサ（水着）',
+    'ナツ',
+    'ナツ（バンド）',
+    'アスナ',
+    'アスナ（バニーガール）',
+  ])
+  // 漢字の名前は読みで比べる
+  expect(namesOf(names.suggest('みさ'))).toEqual([
+    '御坂美琴',
+    'ミサキ',
+    'ミサキ（水着）',
+    '食蜂操祈',
   ])
   expect(names.suggest('（')).toEqual([])
 })
 
 it('打ちかけのローマ字は無視する', () => {
   expect(names.suggest('しろｋ')).toEqual(names.suggest('しろ'))
+  expect(names.suggest('しろＫ')).toEqual(names.suggest('しろ'))
   expect(names.suggest('ｋ')).toEqual([])
 })

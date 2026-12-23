@@ -127,6 +127,13 @@ describe('答え合わせ', () => {
       iori.student,
     ])
   })
+
+  it('何度間違えた生徒も、「もう一度」では 1 回だけ', () => {
+    const skip: Reply = { kind: 'skip' }
+    expect(
+      missedStudents(play([input, match, input], [skip, skip, skip])),
+    ).toEqual([hina.student, aru.student, iori.student])
+  })
 })
 
 describe('つづきから', () => {
@@ -168,12 +175,12 @@ describe('つづきから', () => {
     },
   )
 
-  it('音声だけが無くなった問題も外す。何も残らなければ null', () => {
-    const lost: Question = {
-      ...choice,
-      voice: { ...aru, clip: 'old.g1' },
-    }
-    expect(resumeRound(play([lost], []), byId)).toBeNull()
-    expect(resumeRound(play([lost, input], []), byId)?.removed).toBe(1)
+  it('音声か選択肢が欠けた問題も外す。何も残らなければ null', () => {
+    const noClip: Question = { ...choice, voice: { ...aru, clip: 'old.g1' } }
+    const noOption: Question = { ...choice, options: [aru.student, 1] }
+    expect(resumeRound(play([noClip, noOption], []), byId)).toBeNull()
+    expect(
+      resumeRound(play([noClip, input, noOption], []), byId)?.removed,
+    ).toBe(2)
   })
 })

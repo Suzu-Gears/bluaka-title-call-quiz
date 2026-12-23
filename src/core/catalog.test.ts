@@ -20,6 +20,8 @@ it('五十音順は、漢字の名前を読みで並べ、同じキャラは実�
   expect(names.indexOf('アル（正月）')).toBeLessThan(
     names.indexOf('アル（ドレス）'),
   )
+  // 濁点は、付かない字と同じ所に並ぶ
+  expect(names.indexOf('ジュリ')).toBeLessThan(names.indexOf('シュン'))
 })
 
 it('形態の Id や以前の Id からも引ける', () => {
@@ -39,6 +41,7 @@ it('形態の Id や以前の Id からも引ける', () => {
 it('知らない形の目録は読まない', () => {
   expect(parseCatalog(catalog)).toBe(catalog)
   expect(parseCatalog({ ...catalog, schema: 2 })).toBeNull()
+  expect(parseCatalog({ schema: 1 })).toBeNull()
   expect(parseCatalog({ schema: 1, students: [] })).toBeNull()
   expect(parseCatalog(null)).toBeNull()
 })

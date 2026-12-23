@@ -28,10 +28,8 @@ const toLegacyCount = (value: unknown): number => {
 const toTally = (entry: Record<string, unknown>): Tally => {
   const correct = toLegacyCount(entry.correct)
   const wrong = Math.max(0, toLegacyCount(entry.attempts) - correct)
-  // 2.x の初めは streak が無かった。間違えていなければ正解数と同じ
-  const streak =
-    wrong === 0 ? correct : Math.min(toLegacyCount(entry.streak), correct)
-  const run = Math.min(streak, KEPT_ANSWERS)
+  // 2.x の初めは streak が無かった。無ければ 0 で、間違えた生徒は苦手になる
+  const run = Math.min(toLegacyCount(entry.streak), KEPT_ANSWERS)
   const since = wrong * (KEPT_ANSWERS + 1)
   return {
     correct,

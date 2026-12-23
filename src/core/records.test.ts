@@ -40,9 +40,9 @@ const anyAnswer = (random: Random): NewAnswer => {
   }
 }
 
-/** 全部の列の正解と不正解の数。 */
-const countOf = (records: Records): number =>
-  [...totalsOf(records).values()].reduce((n, t) => n + t.correct + t.wrong, 0)
+/** 生徒ごとの、正解・不正解・名前の入力での正解の数。 */
+const countsOf = (records: Records) =>
+  [...totalsOf(records)].map(([id, t]) => [id, t.correct, t.wrong, t.named])
 
 describe('答える', () => {
   it('続けて 2 回正解するまで苦手に残る', () => {
@@ -62,6 +62,7 @@ describe('答える', () => {
     expect(mastery([])).toBe('none')
     expect(mastery([{ ...wrong, named: true }])).toBe('none')
     expect(mastery([right])).toBe('cleared')
+    expect(mastery([right, { ...wrong, named: true }])).toBe('cleared')
     expect(mastery([right, { ...right, named: true }, wrong])).toBe('mastered')
   })
 
@@ -81,11 +82,13 @@ describe('答える', () => {
   })
 
   it('取り違えた相手は、どちらが正解でも分かる', () => {
-    const totals = totalsOf(play([wrong]))
+    const totals = totalsOf(play([wrong, wrong]))
     expect(confusedWith(totals, 1)).toEqual([2])
     expect(confusedWith(totals, 2)).toEqual([1])
     expect(confusedWith(totals, 3)).toEqual([])
-    expect(confusedWith(totalsOf(play([wrong, right, right])), 1)).toEqual([])
+    // 正解のときの picked は本人なので、取り違えには入れない
+    const hit = { ...right, picked: 1 }
+    expect(confusedWith(totalsOf(play([wrong, hit, hit])), 1)).toEqual([])
   })
 })
 
@@ -114,6 +117,12 @@ describe('合わせる', () => {
         mergeRecords(a, mergeRecords(b, c)),
       )
     }
+  })
+
+  it('同じ秒の正解と不正解は、不正解の方を新しいとみなす', () => {
+    const a = play([right, right], { now: NOW + 1 })
+    const b = play([wrong], { device: 'b', now: NOW + 1 })
+    expect(isWeak(totalsOf(mergeRecords(a, b)).get(1))).toBe(true)
   })
 
   it('「0 から始める」と、まだ知らない端末の古い記録は戻らない', () => {
@@ -185,17 +194,14 @@ describe('何台かで遊ぶ', () => {
         skew: intUpTo(random, 86_400) - 43_200,
       }))
       let server = emptyRecords()
-      let played = 0
+      let alone = emptyRecords()
       for (let step = 0; step < 60; step++) {
         const device = devices[intUpTo(random, 2)]
         if (random() < 0.6) {
-          played += 1
-          device.records = addAnswer(
-            device.records,
-            device.id,
-            anyAnswer(random),
-            NOW + step + device.skew,
-          )
+          const answer = anyAnswer(random)
+          const now = NOW + step + device.skew
+          device.records = addAnswer(device.records, device.id, answer, now)
+          alone = addAnswer(alone, 'x', answer, now)
           continue
         }
         const seen = server
@@ -207,32 +213,26 @@ describe('何台かで遊ぶ', () => {
       for (const device of devices) {
         server = mergeRecords(server, device.records)
       }
-      expect(countOf(server)).toBe(played)
+      expect(countsOf(server)).toEqual(countsOf(alone))
     }
   })
 
-  it('端末が複製されても、送受信が途切れても、数が合う', () => {
+  it('端末が複製されても、送受信が途切れても、1 台で遊んだのと同じ記録になる', () => {
     for (let seed = 0; seed < 300; seed++) {
       const random = seeded(seed)
       let server = emptyRecords()
       let devices: Device[] = [
         { id: 'a', records: emptyRecords(), sent: {}, sending: {} },
       ]
-      let played = 0
-      const answer = (device: Device) => {
-        played += 1
-        device.records = addAnswer(
-          device.records,
-          device.id,
-          anyAnswer(random),
-          NOW + played,
-        )
-      }
+      let alone = emptyRecords()
       for (let step = 0; step < 40; step++) {
         const device = devices[intUpTo(random, devices.length - 1)]
         const roll = random()
         if (roll < 0.6) {
-          answer(device)
+          const answer = anyAnswer(random)
+          const now = NOW + step
+          device.records = addAnswer(device.records, device.id, answer, now)
+          alone = addAnswer(alone, 'x', answer, now)
         } else if (roll < 0.9) {
           const lost = ([undefined, undefined, 'request', 'reply'] as const)[
             intUpTo(random, 3)
@@ -247,13 +247,26 @@ describe('何台かで遊ぶ', () => {
       devices.forEach((device, i) => {
         server = sync(server, device, `last${i}`)
       })
-      expect(countOf(server)).toBe(played)
+      expect(totalsOf(server)).toEqual(totalsOf(alone))
     }
+  })
+
+  it('送った後に増えた分だけを新しい列へ移し、ほかの列と項目は変えない', () => {
+    const legacy = play([right], { device: 'v1@a' })
+    const sent = {
+      ...play([right, { ...right, student: 3 }], { records: legacy }),
+      note: 1,
+    }
+    const played = play([wrong], { records: sent, now: NOW + 9 })
+    const moved = moveUnsent(played, 'a', 'b', sent.sheets.a)
+    expect(moved).toMatchObject(sent)
+    expect(moved.sheets.b).toMatchObject({ 1: { correct: 0, wrong: 1 } })
+    expect(Object.keys(moved.sheets.b)).toEqual(['1'])
   })
 })
 
 describe('読み込む', () => {
-  const records = play([right, wrong])
+  const records = play([right, wrong], { records: emptyRecords(3) })
 
   it('書いたものがそのまま読める', () => {
     expect(parseRecords(JSON.parse(JSON.stringify(records)))).toEqual(records)
@@ -266,7 +279,7 @@ describe('読み込む', () => {
     later.sheets.a[1].last[0].ms = 1200
     const read = parseRecords(later) as Records
     expect(read).toEqual(later)
-    expect(mergeRecords(emptyRecords(), read)).toMatchObject(later)
+    expect(mergeRecords(emptyRecords(3), read)).toMatchObject(later)
     const next = addAnswer(read, 'a', right, NOW + 9)
     expect(next).toMatchObject({ note: 1 })
     expect(next.sheets.a[1]).toMatchObject({ streak: 9 })
@@ -282,6 +295,7 @@ describe('読み込む', () => {
       }) as Records
     const [old, latest] = [withNote(1), withNote(5)]
     expect(mergeRecords(old, latest)).toEqual(latest)
+    expect(mergeRecords(latest, records)).toEqual(latest)
     expect(joinRecords(latest, old)).toEqual(latest)
   })
 
@@ -298,12 +312,13 @@ describe('読み込む', () => {
 
   it('壊れた所だけを捨てる', () => {
     const raw = JSON.parse(
-      `{"v":2,"epoch":-1,"sheets":{"__proto__":{"1":{"correct":1}},"x":3,
-        "a":{"abc":{},"1":{"correct":2,"wrong":"9","named":5,
-        "last":[{"at":3,"ok":true},{"at":"x","ok":true},{"at":9,"ok":false,"picked":-1}]}}}}`,
+      `{"v":2,"epoch":-1,"sheets":{"__proto__":{"1":{"correct":1}},"x":3,"y":null,
+        "a":{"abc":{},"2":null,"1":{"correct":2,"wrong":"9","named":5,
+        "last":[null,{"at":4},{"at":3,"ok":true},{"at":"x","ok":true},{"at":9,"ok":false,"picked":-1}]}}}}`,
     )
     const read = parseRecords(raw) as Records
     expect(read.epoch).toBe(0)
+    expect(Object.keys(read.sheets)).toEqual(['__proto__', 'a'])
     expect(Object.keys(read.sheets.a)).toEqual(['1'])
     expect(read.sheets.a[1]).toEqual({
       correct: 2,
