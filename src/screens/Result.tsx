@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+
+import { sample } from '@/core/random'
 import {
   missedStudents,
   percentOf,
@@ -20,10 +23,12 @@ import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
 import { GoalRow } from '@/ui/GoalRow'
+import { MissedList } from '@/ui/MissedList'
 import { ResultCard } from '@/ui/ResultCard'
 import { ResultGrid } from '@/ui/ResultGrid'
 import { SectionHead } from '@/ui/SectionHead'
 
+import { pickedOf } from './ChoiceAnswer'
 import { Page } from './Page'
 import { RecordNotice } from './RecordNotice'
 import css from './Result.module.css'
@@ -38,6 +43,13 @@ const openSetup = () => {
   }
 }
 
+const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className={css.panel}>
+    <SectionHead>{title}</SectionHead>
+    {children}
+  </section>
+)
+
 export const Result = ({ round }: { round: Round }) => {
   const { byId, voiced } = useRoll()
   const totals = useStore(totalsStore)
@@ -50,25 +62,50 @@ export const Result = ({ round }: { round: Round }) => {
   // 「まだ」や「苦手」の生徒が尽きたら、黙ってほかの出し方に変えずに選び直す
   const canRestart = planFor(voiced, totals, settings).count > 0
 
-  const cards = round.questions.flatMap((question, i) => {
-    const result = resultOf(question, round.replies[i])
+  const answered = round.questions.flatMap((question, key) => {
+    const reply = round.replies[key]
+    const result = resultOf(question, reply)
     if (question.kind === 'match' || result === 'silent') {
       return []
     }
     const student = byId.get(question.voice.student)
     const clip = student?.clips.find(({ ref }) => ref === question.voice.clip)
-    return student && clip
-      ? [
-          <ResultCard
-            key={i}
-            name={student.name}
-            image={studentImageUrl(clip.image)}
-            result={result}
-            onClick={() => void listen(clip.file)}
-          />,
-        ]
-      : []
+    const picked = byId.get(pickedOf(reply) ?? 0)
+    return student && clip ? { key, result, student, clip, picked } : []
   })
+  const wrong = answered.filter(({ result }) => result === 'wrong')
+  const right = answered.filter(({ result }) => result === 'correct')
+
+  const correctCard = ({ key, student, clip }: (typeof answered)[number]) => (
+    <ResultCard
+      key={key}
+      name={student.name}
+      image={studentImageUrl(clip.image)}
+      result="correct"
+      onClick={() => void listen(clip.file)}
+    />
+  )
+
+  const mineCard = ({ picked }: (typeof answered)[number]) => {
+    if (!picked) {
+      return <ResultCard name="スキップ" result="wrong" />
+    }
+    const { id, name, clips } = picked
+    const hear = () => {
+      const clip = sample(clips, Math.random)
+      if (clip) {
+        void listen(clip.file)
+      }
+    }
+    return (
+      <ResultCard
+        name={name}
+        image={studentImageUrl(id)}
+        result="wrong"
+        onClick={clips.length > 0 ? hear : undefined}
+      />
+    )
+  }
 
   return (
     <Page title="リザルト">
@@ -97,9 +134,8 @@ export const Result = ({ round }: { round: Round }) => {
             100点満点、花丸です！
           </button>
         )}
-        <section className={css.goals}>
-          <SectionHead>任務</SectionHead>
-          <ul>
+        <Panel title="任務">
+          <ul className={css.goals}>
             <GoalRow goal="最後まで回答する" done />
             <GoalRow
               goal="半分以上正解する"
@@ -107,13 +143,28 @@ export const Result = ({ round }: { round: Round }) => {
             />
             <GoalRow goal="全問正解する" done={perfect} />
           </ul>
-        </section>
+        </Panel>
         {silent > 0 && (
           <p className={css.note}>
             音声が鳴らなかった{silent}問は数えていません
           </p>
         )}
-        {cards.length > 0 && <ResultGrid>{cards}</ResultGrid>}
+        {wrong.length > 0 && (
+          <Panel title="間違えた問題">
+            <MissedList
+              items={wrong.map((answer) => ({
+                key: answer.key,
+                correct: correctCard(answer),
+                mine: mineCard(answer),
+              }))}
+            />
+          </Panel>
+        )}
+        {right.length > 0 && (
+          <Panel title="正解した問題">
+            <ResultGrid>{right.map(correctCard)}</ResultGrid>
+          </Panel>
+        )}
       </div>
       <ActionBar>
         {missed > 0 && (
