@@ -9,19 +9,18 @@ type Props = { failed: boolean }
 /** 生徒の目録がそろうまでの画面。2 回目からは控えがあるので出ない。 */
 export const Loading = ({ failed }: Props) => (
   <main className={css.main}>
-    <ProgressBar
-      label="読み込み中"
-      error={
-        failed ? 'データを読み込めません。通信を確かめてください' : undefined
-      }
-    />
-    {failed && (
-      <Button
-        variant="secondary"
-        onClick={() => void refreshCatalog(() => false)}
-      >
-        もう一度読み込む
-      </Button>
+    {failed ? (
+      <>
+        <p role="alert">データを読み込めません。通信を確かめてください</p>
+        <Button
+          variant="secondary"
+          onClick={() => void refreshCatalog(() => false)}
+        >
+          もう一度読み込む
+        </Button>
+      </>
+    ) : (
+      <ProgressBar label="読み込み中" />
     )}
   </main>
 )

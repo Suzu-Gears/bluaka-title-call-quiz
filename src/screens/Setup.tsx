@@ -1,6 +1,12 @@
 import { masteryOf } from '@/core/records'
 import { go } from '@/state/nav'
-import { planFor, startQuiz, type Plan } from '@/state/quiz'
+import {
+  isUnfinished,
+  planFor,
+  roundStore,
+  startQuiz,
+  type Plan,
+} from '@/state/quiz'
 import { totalsStore } from '@/state/records'
 import { changeSettings, settingsStore } from '@/state/settings'
 import { useStore } from '@/store'
@@ -14,6 +20,7 @@ import { ToggleGroup } from '@/ui/ToggleGroup'
 
 import { KIND_OPTIONS, MODE_NAMES } from './labels'
 import { Page } from './Page'
+import { ResumeButton } from './ResumeButton'
 import { useRoll } from './roll'
 import css from './Setup.module.css'
 
@@ -56,6 +63,7 @@ const problemOf = ({ mode, target, pool, targets }: Plan): string => {
 
 export const Setup = () => {
   const { voiced } = useRoll()
+  const round = useStore(roundStore)
   const totals = useStore(totalsStore)
   const settings = useStore(settingsStore)
   const { mode, target, kinds } = settings
@@ -116,6 +124,8 @@ export const Setup = () => {
         )}
       </div>
       <ActionBar>
+        {/* 出題中に戻ると、ここに出る。気付かずに始めると、途中の回が消える */}
+        {isUnfinished(round) && <ResumeButton variant="secondary" size="lg" />}
         <Button
           variant="primary"
           size="lg"

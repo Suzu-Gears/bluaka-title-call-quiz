@@ -5,6 +5,11 @@
     word-break: keep-all;
   }
 
+  /* 隣の名前とつながって見えないようにする余白。途中で折る名前には要らない */
+  .name:not(.wrap) {
+    padding-inline: var(--name-pad, 0);
+  }
+
   .part {
     display: inline-block;
     white-space: nowrap;
@@ -26,7 +31,7 @@
     white-space: normal;
   }
 
-  @container (max-width: 127px) {
+  @container (max-width: 109px) {
     .wrapNarrow {
       text-wrap: balance;
       word-break: break-all;

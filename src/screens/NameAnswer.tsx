@@ -1,21 +1,27 @@
 import { useMemo, useState } from 'react'
 
+import type { StudentKind } from '@/core/catalog'
 import { indexNames } from '@/core/names'
 import { studentImageUrl } from '@/platform/assets'
 import { playVoice } from '@/platform/voice'
-import { settingsStore } from '@/state/settings'
-import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
 import { ChoiceCard } from '@/ui/ChoiceCard'
 import { NameField } from '@/ui/NameField'
 
-import { pickedOf, playStudent, type AnswerProps } from './ChoiceAnswer'
+import {
+  correctStateOf,
+  pickedOf,
+  playStudent,
+  type AnswerProps,
+} from './ChoiceAnswer'
 import css from './NameAnswer.module.css'
 import { useRoll } from './roll'
 
 type Props = AnswerProps & {
   /** 途中で候補を出すか */
   hints: boolean
+  /** この回に出る生徒の種類。候補を、この中から出す。無ければ全員 */
+  kinds?: readonly StudentKind[]
 }
 
 /** 名前を打って答える。いない名前は、数えずに打ち直してもらう。 */
@@ -26,14 +32,14 @@ export const NameAnswer = ({
   locked,
   onReply,
   hints,
+  kinds,
 }: Props) => {
   const { byId, names, voiced } = useRoll()
-  const { kinds } = useStore(settingsStore)
   const [text, setText] = useState('')
   const [error, setError] = useState<string>()
-  /** 候補は、出題する生徒だけから出す */
   const listed = useMemo(
-    () => indexNames(voiced.filter(({ kind }) => kinds.includes(kind))),
+    () =>
+      indexNames(voiced.filter(({ kind }) => !kinds || kinds.includes(kind))),
     [voiced, kinds],
   )
 
@@ -45,7 +51,7 @@ export const NameAnswer = ({
           <ChoiceCard
             name={correct.name}
             image={studentImageUrl(clip.image)}
-            state="correct"
+            state={correctStateOf(answer)}
             onClick={() => void playVoice(clip.file)}
           />
         </div>

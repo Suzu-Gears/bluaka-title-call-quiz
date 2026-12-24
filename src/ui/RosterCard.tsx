@@ -8,8 +8,8 @@ import { StudentName } from './StudentName'
 type Props = {
   name: string
   image: string
-  /** 声を再生中 */
-  playing?: boolean
+  /** 下の欄で声を聴いている生徒 */
+  current?: boolean
   onClick: () => void
 }
 
@@ -17,13 +17,13 @@ type Props = {
 export const RosterCard = ({
   name,
   image,
-  playing = false,
+  current = false,
   onClick,
 }: Props) => (
   <button
     type="button"
-    className={cx(shared.press, cards.captioned, playing && css.playing)}
-    aria-current={playing || undefined}
+    className={cx(shared.press, cards.captioned, current && css.current)}
+    aria-current={current || undefined}
     onClick={onClick}
   >
     <span className={css.photo}>

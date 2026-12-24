@@ -15,7 +15,8 @@
     --frame: var(--ba-yellow-frame);
   }
 
-  .correct {
+  .correct,
+  .revealed {
     --frame: var(--ba-ok);
     --frame-glow: 0 0 5px var(--ba-ok-glow);
   }
@@ -26,6 +27,7 @@
 
   .selected::after,
   .correct::after,
+  .revealed::after,
   .wrong::after {
     content: '';
     position: absolute;

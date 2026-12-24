@@ -42,6 +42,13 @@
     transform: scale(0.95);
   }
 
+  /* 難易度の字。斜体はフォントに無いので、ブラウザに傾けさせる
+     (base.css では止めている) */
+  .italic {
+    font-style: italic;
+    font-synthesis: style;
+  }
+
   .srOnly {
     position: absolute;
     width: 1px;

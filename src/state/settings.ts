@@ -34,7 +34,7 @@ const DEFAULTS: Settings = {
   target: 'all',
   kinds: ['normal'],
   count: 10,
-  order: 'debut',
+  order: 'newest',
   listedKinds: [...KINDS],
   slantedCards: false,
 }
@@ -90,9 +90,9 @@ const fromOld = (raw: unknown): Record<string, unknown> => {
       order:
         list.sortMode === 'name-order'
           ? 'name'
-          : list.sortDirection === 'desc'
-            ? 'newest'
-            : 'debut',
+          : list.sortDirection === 'asc'
+            ? 'debut'
+            : 'newest',
       listedKinds: kindsOf({
         normal: list.showNormal,
         costume: list.showCostume,

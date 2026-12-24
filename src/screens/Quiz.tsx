@@ -3,14 +3,7 @@ import { useEffect } from 'react'
 import { phaseOf, resultOf, type Reply, type Round } from '@/core/round'
 import { playVoice, stopVoice, voiceStore } from '@/platform/voice'
 import { replace } from '@/state/nav'
-import {
-  next,
-  passSilent,
-  replayVoice,
-  reply,
-  roundStore,
-  voiceFileOf,
-} from '@/state/quiz'
+import { next, passSilent, reply, roundStore } from '@/state/quiz'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
@@ -22,10 +15,12 @@ import { NameAnswer } from './NameAnswer'
 import { Page } from './Page'
 import css from './Quiz.module.css'
 import { Result } from './Result'
-import { creditOf, useRoll } from './roll'
+import { creditOf, speakerOf, useRoll } from './roll'
+import { useHeadingFocus } from './useHeadingFocus'
 
 export const Quiz = () => {
   const round = useStore(roundStore)
+  useHeadingFocus(round?.at)
   useEffect(() => {
     // 回が無いのに開いた。ブラウザの「進む」や、別のタブで消したときなど
     if (!round) {
@@ -53,7 +48,7 @@ const ticksOf = ({ questions, replies, at }: Round): TickState[] =>
 
 const Question = ({ round }: { round: Round }) => {
   const { questions, replies, at } = round
-  const { byId } = useRoll()
+  const roll = useRoll()
   const voice = useStore(voiceStore)
   const question = questions[at]
   // 組み合わせの問題は、挑戦状の画面と一緒に作る
@@ -62,27 +57,32 @@ const Question = ({ round }: { round: Round }) => {
   }
 
   const answer: Reply | undefined = replies[at]
-  const file = voiceFileOf(question)
-  const student = byId.get(question.voice.student)
+  const student = roll.byId.get(question.voice.student)
   const clip = student?.clips.find(({ ref }) => ref === question.voice.clip)
   if (!student || !clip) {
     return null
   }
 
-  const failed = !answer && voice.file === file && voice.status === 'failed'
-  const message = answer
-    ? `${resultOf(question, answer) === 'correct' ? '正解！' : '不正解…'} ${creditOf(student, clip)}`
-    : failed
-      ? '音声を再生できません'
-      : 'このタイトルコールは誰？'
+  // 読み直している間も、聴けるまでは答えさせない
+  const unheard = !answer && voice.unheard
+  /** 答え合わせの後に、聴き比べている別の声。 */
+  const other =
+    answer && voice.file && voice.file !== clip.file
+      ? speakerOf(roll, voice.file)
+      : undefined
+  const message = other
+    ? `${other.student.name} ${creditOf(other.student, other.clip)}`
+    : answer
+      ? `${resultOf(question, answer) === 'correct' ? '正解！' : '不正解…'} ${creditOf(student, clip)}`
+      : unheard
+        ? '音声を再生できません'
+        : 'このタイトルコールは誰？'
 
   const toggle = () => {
     if (voice.status === 'playing') {
       stopVoice()
-    } else if (answer && voice.file) {
-      void playVoice(voice.file)
     } else {
-      replayVoice()
+      void playVoice(voice.file ?? clip.file)
     }
   }
 
@@ -90,7 +90,7 @@ const Question = ({ round }: { round: Round }) => {
     student,
     clip,
     answer,
-    locked: failed,
+    locked: unheard,
     onReply: reply,
   }
   return (
@@ -107,7 +107,7 @@ const Question = ({ round }: { round: Round }) => {
       </div>
       <div className={css.voice}>
         <VoicePlayer
-          status={answer || voice.file === file ? voice.status : 'idle'}
+          status={voice.status}
           // 形が答えの手がかりになるので、答えるまで見せない
           levels={answer && voice.levels}
           progress={voice.progress}
@@ -120,10 +120,15 @@ const Question = ({ round }: { round: Round }) => {
       {question.kind === 'choice' ? (
         <ChoiceAnswer key={at} {...answerProps} options={question.options} />
       ) : (
-        <NameAnswer key={at} {...answerProps} hints={question.hints} />
+        <NameAnswer
+          key={at}
+          {...answerProps}
+          hints={question.hints}
+          kinds={'kinds' in round.source ? round.source.kinds : undefined}
+        />
       )}
       <ActionBar>
-        <Button variant="secondary" onClick={replayVoice}>
+        <Button variant="secondary" onClick={() => void playVoice(clip.file)}>
           もう一度聴く
         </Button>
         {answer ? (
@@ -137,7 +142,7 @@ const Question = ({ round }: { round: Round }) => {
           >
             {at + 1 < questions.length ? '次の問題へ' : '結果を見る'}
           </Button>
-        ) : failed ? (
+        ) : unheard ? (
           <Button variant="plain" size="md" onClick={passSilent}>
             数えずに次へ
           </Button>

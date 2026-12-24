@@ -1,6 +1,9 @@
 @layer screen {
+  /* 目盛りでも棒でも同じ高さにする。カードの大きさの計算に入っている */
   .ticks {
-    padding-block: 8px;
+    display: grid;
+    align-items: center;
+    height: 26px;
   }
 
   .voice {

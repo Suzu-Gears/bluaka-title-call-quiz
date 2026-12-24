@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test'
 
 import {
+  answerOf,
   choices,
   countAnswers,
   message,
   openApp,
   press,
   readSaved,
+  settle,
   start,
   warning,
 } from './app'
@@ -67,14 +69,85 @@ test('2.x の記録と設定を引き継ぐ。開き直しても増えない', a
   expect(old).toContain('アル')
 })
 
-test('生徒名簿: 探して、聴いて、初代と現行を聴き比べる', async ({ page }) => {
+test('旧版で同期やファイルの読み込みをした記録は、混ざった記録として引き継ぐ', async ({
+  page,
+}) => {
+  await openApp(page, {
+    saved: {
+      [`${OLD}proficiency.v1`]: { アル: { correct: 1, attempts: 1 } },
+      [`${OLD}proficiencyUpdatedAt.v1`]: '2026-12-01T00:00:00.000Z',
+    },
+  })
+  const { records } = await readSaved(page, 'records')
+  expect(Object.keys(records.sheets)).toEqual(['v1'])
+})
+
+test('新しい版の記録があるときは、答えても表示の数が変わらない', async ({
+  page,
+}) => {
+  await openApp(page, {
+    settings: { count: 1 },
+    saved: {
+      [`${OLD}proficiency.v1`]: { アル: { correct: 1, attempts: 1 } },
+      'bluaka-title-call-quiz/records': {
+        device: 'a',
+        records: { v: 3, epoch: 0, sheets: {} },
+      },
+    },
+  })
+  const progress = page.getByRole('progressbar', { name: '正解した生徒' })
+  await expect(progress).toHaveAttribute('aria-valuenow', '1')
+  await start(page)
+  await press(page, 'スキップ')
+  await press(page, '戻る')
+  await press(page, '戻る')
+  await expect(progress).toHaveAttribute('aria-valuenow', '1')
+})
+
+test('生徒名簿: 今の声優の声から聴かせ、初代と聴き比べられる', async ({
+  page,
+}) => {
   await openApp(page)
   await press(page, /生徒名簿/)
   await page.getByRole('textbox').fill('ちぇりの')
   await press(page, 'チェリノ')
-  await expect(message(page)).toHaveText('チェリノ CV.丹下桜')
-  await page.getByRole('radio', { name: '現行' }).click()
   await expect(message(page)).toHaveText('チェリノ CV.矢野妃菜喜')
+  await page.getByRole('radio', { name: '初代' }).click()
+  await expect(message(page)).toHaveText('チェリノ CV.丹下桜')
+})
+
+test('生徒名簿: 形態が2つある生徒は、絵ごとに声を聴ける', async ({ page }) => {
+  await openApp(page)
+  await press(page, /生徒名簿/)
+  await page.getByRole('textbox').fill('シュン（水着）')
+  const cards = page.getByRole('button').filter({ hasText: 'シュン（水着）' })
+  await expect(cards).toHaveCount(2)
+  const files: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/audio/')) files.push(request.url())
+  })
+  await cards.nth(0).click()
+  await expect.poll(() => files.length).toBe(1)
+  await cards.nth(1).click()
+  await expect.poll(() => files.length).toBe(2)
+  expect(files[0]).toContain('/10143/')
+  expect(files[1]).toContain('/10144/')
+})
+
+test('生徒名簿: 成績と、取り違えた生徒を見せる', async ({ page }) => {
+  await openApp(page, { settings: { count: 1 } })
+  await start(page)
+  const name = await answerOf(page)
+  const wrong = choices(page).filter({ hasNotText: name }).first()
+  const picked = (await wrong.textContent())!
+  await wrong.click()
+  await press(page, '戻る')
+  await press(page, '戻る')
+  await press(page, /生徒名簿/)
+  await page.getByRole('textbox').fill(name)
+  await page.getByRole('button', { name, exact: true }).click()
+  await expect(page.getByText('正解 0・不正解 1 / 苦手')).toBeVisible()
+  await expect(page.getByText(`取り違えた生徒: ${picked}`)).toBeVisible()
 })
 
 test('設定: 初期化すると、記録も旧版の記録も消える', async ({ page }) => {
@@ -124,26 +197,25 @@ test.describe('画面の収まり', () => {
     [375, 667, 20, 0],
     [375, 629, 0, 0],
   ]) {
-    for (const slantedCards of [false, true]) {
-      test(`4択は縦のスクロール無しで入る ${width}×${height} ${slantedCards ? '平行四辺形' : '今の形'}`, async ({
+    for (const [slantedCards, count] of [
+      [false, 10],
+      [true, 10],
+      [false, 30],
+      [true, 30],
+    ] as const) {
+      test(`4択は縦のスクロール無しで入る ${width}×${height} ${slantedCards ? '平行四辺形' : '今の形'} ${count}問`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height })
-        await openApp(page, { settings: { count: 1, slantedCards } })
+        await openApp(page, { settings: { count, slantedCards } })
         await page.addStyleTag({
           content: `:root { --sat: ${sat}px !important; --sab: ${sab}px !important }`,
         })
         await start(page)
         const overflow = () =>
-          page.evaluate(() => {
-            const bar = document.documentElement.style.getPropertyValue(
-              '--action-bar-height',
-            )
-            const cards = document
-              .querySelector('[role="group"]')!
-              .getBoundingClientRect()
-            return cards.bottom - (innerHeight - parseFloat(bar))
-          })
+          page.evaluate(
+            () => document.documentElement.scrollHeight - innerHeight,
+          )
         await expect.poll(overflow).toBeLessThanOrEqual(0)
         await choices(page).first().click()
         await expect.poll(overflow).toBeLessThanOrEqual(0)
@@ -173,7 +245,7 @@ test.describe('画面の収まり', () => {
     await start(page)
     await check('出題')
     await press(page, 'スキップ')
-    await page.waitForTimeout(360)
+    await settle(page)
     await press(page, '結果を見る')
     await check('結果')
   })

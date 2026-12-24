@@ -27,7 +27,9 @@ export const TopBar = ({ title, onBack, children }: Props) => (
         <BackIcon />
       </button>
     )}
-    <h1 className={css.title}>{title}</h1>
+    <h1 tabIndex={-1} className={css.title}>
+      {title}
+    </h1>
     {children && <div className={css.side}>{children}</div>}
   </header>
 )

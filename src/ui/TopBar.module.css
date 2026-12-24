@@ -39,6 +39,8 @@
     font-size: var(--ba-fs-lg);
     text-overflow: ellipsis;
     white-space: nowrap;
+    /* 画面が替わったときに受けるだけで、操作はできない */
+    outline: none;
   }
 
   /* 戻るボタンが無いときは、下の中身と左の端をそろえる */

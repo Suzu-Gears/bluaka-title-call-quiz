@@ -16,6 +16,7 @@
   .logo {
     flex: 0 1 300px;
     min-width: 0;
+    outline: none;
   }
 
   .logo svg {

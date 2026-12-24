@@ -18,6 +18,7 @@
   }
 
   .caption {
+    --name-pad: 4px;
     margin-top: 6px;
     color: var(--ba-ink);
     line-height: 17px;

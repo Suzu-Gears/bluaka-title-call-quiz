@@ -1,15 +1,17 @@
 import { formatVersionLabel } from 'pwa-app-update'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { masteryOf } from '@/core/records'
+import { percentOf } from '@/core/round'
 import { appUpdater } from '@/lib/appUpdate'
-import {
-  downloadAllAssets,
-  fetchCacheManifest,
-  formatBytes,
-  readLocalCacheStatus,
-} from '@/lib/assetCache'
+import { formatBytes } from '@/lib/assetCache'
 import { clearStorage } from '@/platform/storage'
+import {
+  downloadStore,
+  openDownloads,
+  startDownload,
+  stopDownload,
+} from '@/state/downloads'
 import { totalsStore } from '@/state/records'
 import { changeSettings, settingsStore } from '@/state/settings'
 import { useStore } from '@/store'
@@ -67,6 +69,7 @@ const Records = () => {
     tallies.filter((tally) => test(masteryOf(tally))).length
   const correct = tallies.reduce((sum, tally) => sum + (tally?.correct ?? 0), 0)
   const wrong = tallies.reduce((sum, tally) => sum + (tally?.wrong ?? 0), 0)
+  const total = correct + wrong
   return (
     <section className={css.section}>
       <SectionHead>記録</SectionHead>
@@ -79,17 +82,10 @@ const Records = () => {
           label="名前の入力で正解した生徒"
           value={`${count((m) => m === 'mastered')} / ${voiced.length}人`}
         />
-        <FactRow
-          label="答えた数"
-          value={`${(correct + wrong).toLocaleString()}問`}
-        />
+        <FactRow label="答えた数" value={`${total.toLocaleString()}問`} />
         <FactRow
           label="正答率"
-          value={
-            correct + wrong > 0
-              ? `${Math.round((correct / (correct + wrong)) * 100)}%`
-              : '—'
-          }
+          value={total > 0 ? `${percentOf({ correct, total })}%` : '—'}
         />
       </dl>
     </section>
@@ -161,71 +157,9 @@ const Version = () => {
   )
 }
 
-interface Download {
-  /** 端末にある量と全部の量（バイト）。分からなければ null。 */
-  size: { saved: number; total: number } | null
-  running: boolean
-  note: string
-}
-
 const Downloads = () => {
-  const [{ size, running, note }, setState] = useState<Download>({
-    size: null,
-    running: false,
-    note: '',
-  })
-  const patch = (next: Partial<Download>) =>
-    setState((state) => ({ ...state, ...next }))
-  const abort = useRef<AbortController>()
-
-  const measure = async () => {
-    const manifest = await fetchCacheManifest()
-    if (!manifest) {
-      patch({ note: '保存の状況が分かりません。通信を確かめてください' })
-      return null
-    }
-    const { cachedBytes } = await readLocalCacheStatus(manifest)
-    patch({ size: { saved: cachedBytes, total: manifest.totalSize } })
-    return manifest
-  }
-
-  useEffect(() => {
-    void measure()
-    return () => abort.current?.abort()
-  }, [])
-
-  const download = async () => {
-    patch({ running: true, note: '' })
-    abort.current = new AbortController()
-    try {
-      const manifest = await measure()
-      if (!manifest) {
-        return
-      }
-      const { aborted, failedCount } = await downloadAllAssets(
-        manifest,
-        ({ doneBytes, totalBytes }) =>
-          patch({
-            size: {
-              saved: manifest.totalSize - totalBytes + doneBytes,
-              total: manifest.totalSize,
-            },
-          }),
-        abort.current.signal,
-      )
-      patch({
-        note: aborted
-          ? '途中で止めました。次は続きから保存します'
-          : failedCount > 0
-            ? `${failedCount}件を保存できませんでした。もう一度お試しください`
-            : '全部保存しました',
-      })
-      void measure()
-    } finally {
-      patch({ running: false })
-    }
-  }
-
+  const { size, running, note } = useStore(downloadStore)
+  useEffect(openDownloads, [])
   return (
     <section className={css.section}>
       <SectionHead>音声と画像の保存</SectionHead>
@@ -234,14 +168,16 @@ const Downloads = () => {
         value={size?.saved ?? 0}
         max={size?.total ?? 1}
       />
-      <p className={css.note}>
-        {size
-          ? `${formatBytes(size.saved)} / ${formatBytes(size.total)}。Wi-Fiでの保存をおすすめします。`
-          : '確かめています'}
-      </p>
+      {(size || !note) && (
+        <p className={css.note}>
+          {size
+            ? `${formatBytes(size.saved)} / ${formatBytes(size.total)}。Wi-Fiでの保存をおすすめします。`
+            : '確かめています'}
+        </p>
+      )}
       <div className={css.buttons}>
         {running ? (
-          <Button variant="plain" onClick={() => abort.current?.abort()}>
+          <Button variant="plain" onClick={stopDownload}>
             止める
           </Button>
         ) : (
@@ -249,7 +185,7 @@ const Downloads = () => {
             variant="secondary"
             size="sm"
             disabled={size !== null && size.saved >= size.total}
-            onClick={() => void download()}
+            onClick={() => void startDownload()}
           >
             全部保存する
           </Button>

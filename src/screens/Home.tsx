@@ -1,6 +1,6 @@
 import { masteryOf } from '@/core/records'
 import { go } from '@/state/nav'
-import { isUnfinished, resumeQuiz, roundStore } from '@/state/quiz'
+import { isUnfinished, removedStore, roundStore } from '@/state/quiz'
 import { totalsStore } from '@/state/records'
 import { settingsStore } from '@/state/settings'
 import { useStore } from '@/store'
@@ -8,16 +8,19 @@ import { Button } from '@/ui/Button'
 import { ListRow } from '@/ui/ListRow'
 import { Logo } from '@/ui/Logo'
 import { ProgressBar } from '@/ui/ProgressBar'
+import shared from '@/ui/shared.module.css'
 
 import css from './Home.module.css'
 import { MODE_NAMES } from './labels'
 import { RecordNotice } from './RecordNotice'
+import { ResumeButton } from './ResumeButton'
 import { useRoll } from './roll'
 import { SettingsButton } from './SettingsButton'
 
 export const Home = () => {
   const { voiced } = useRoll()
   const round = useStore(roundStore)
+  const removed = useStore(removedStore)
   const totals = useStore(totalsStore)
   const { mode } = useStore(settingsStore)
   const cleared = voiced.filter(
@@ -27,7 +30,7 @@ export const Home = () => {
   return (
     <>
       <header className={css.head}>
-        <h1 className={css.logo}>
+        <h1 tabIndex={-1} className={css.logo}>
           <Logo />
         </h1>
         <SettingsButton />
@@ -35,7 +38,11 @@ export const Home = () => {
       <main className={css.main}>
         <section className={css.hero}>
           <div className={css.lead}>
-            <p>{unfinished ? '途中のクイズがあります' : MODE_NAMES[mode]}</p>
+            {unfinished ? (
+              <p>途中のクイズがあります</p>
+            ) : (
+              <p className={shared.italic}>{MODE_NAMES[mode]}</p>
+            )}
             <h2 className={css.title}>
               {unfinished ? (
                 <>
@@ -53,15 +60,7 @@ export const Home = () => {
               )}
             </h2>
             {unfinished ? (
-              <Button
-                variant="primary"
-                onClick={() => {
-                  go('quiz')
-                  resumeQuiz()
-                }}
-              >
-                つづける
-              </Button>
+              <ResumeButton variant="primary" />
             ) : (
               <Button variant="primary" onClick={() => go('setup')}>
                 クイズ開始
@@ -74,6 +73,9 @@ export const Home = () => {
           </div>
         </section>
         <RecordNotice />
+        {unfinished && removed > 0 && (
+          <p>今のデータに無い生徒の{removed}問は、途中のクイズから外しました</p>
+        )}
         <ProgressBar
           label="正解した生徒"
           value={cleared.length}

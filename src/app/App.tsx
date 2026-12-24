@@ -4,6 +4,7 @@ import { Quiz } from '@/screens/Quiz'
 import { Settings } from '@/screens/Settings'
 import { Setup } from '@/screens/Setup'
 import { Students } from '@/screens/Students'
+import { useHeadingFocus } from '@/screens/useHeadingFocus'
 import { rollStore } from '@/state/catalog'
 import { placeStore, type Screen } from '@/state/nav'
 import { useStore } from '@/store'
@@ -22,6 +23,7 @@ export const App = () => {
   const { screen } = useStore(placeStore)
   const roll = useStore(rollStore)
   const Current = SCREENS[screen]
+  useHeadingFocus(screen)
   return (
     <ToastProvider>
       <Background />
