@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 
 import css from './NameField.module.css'
-import { StudentImage } from './StudentImage'
+import { SlantedImage } from './SlantedImage'
+import { StudentName } from './StudentName'
 import { TextField, type TextFieldProps } from './TextField'
 
 type Candidate = { id: number; name: string; image: string }
@@ -126,14 +127,18 @@ export const NameField = ({
               ref={index === active ? activeRef : undefined}
               id={optionId(candidate.id)}
               role="option"
+              // 名前は分けて組むので、そのままだと括弧の前に空きが入って読まれる
+              aria-label={candidate.name}
               aria-selected={index === active}
               className={css.option}
               onClick={() => select(candidate)}
             >
               <span className={css.image}>
-                <StudentImage src={candidate.image} />
+                <SlantedImage src={candidate.image} />
               </span>
-              {candidate.name}
+              <span className={css.name}>
+                <StudentName name={candidate.name} fit={8} fitNarrow={5} />
+              </span>
             </li>
           ))}
         </ul>

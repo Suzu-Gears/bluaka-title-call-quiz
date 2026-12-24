@@ -3,7 +3,7 @@ import css from './ChoiceCard.module.css'
 import { cx } from './cx'
 import { JudgeMark, type Judgement } from './JudgeMark'
 import shared from './shared.module.css'
-import { StudentImage } from './StudentImage'
+import { SlantedImage } from './SlantedImage'
 import { StudentName } from './StudentName'
 
 /** revealed は、答えずに飛ばしたときの正解。当たったように見えないよう○を付けない */
@@ -23,7 +23,7 @@ type Props = {
   onClick: () => void
 }
 
-/** 4択の 1 枚。ChoiceGrid の中に置く。 */
+/** 4択の 1 枚。ゲームの編成の一覧と同じ組み立て。ChoiceGrid の中に置く。 */
 export const ChoiceCard = ({
   name,
   image,
@@ -45,7 +45,7 @@ export const ChoiceCard = ({
       aria-disabled={disabled || undefined}
       onClick={disabled ? undefined : onClick}
     >
-      <StudentImage src={image} eager />
+      <SlantedImage src={image} eager />
       <span className={css.label}>
         <span className={cx(shared.slant, cards.tag, css.tag)}>
           <StudentName name={name} fit={7} fitNarrow={6} />

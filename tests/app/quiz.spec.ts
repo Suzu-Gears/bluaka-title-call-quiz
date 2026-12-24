@@ -119,20 +119,16 @@ test('飛ばした問題の正解には、○を付けない', async ({ page }) 
   ).toHaveCount(0)
 })
 
-for (const slantedCards of [false, true]) {
-  test(`飛ばした問題でも、正解のカードは読み上げで分かる ${slantedCards ? '平行四辺形' : '今の形'}`, async ({
-    page,
-  }) => {
-    await openApp(page, { settings: { count: 1, slantedCards } })
-    await start(page)
-    const name = await answerOf(page)
-    await press(page, 'スキップ')
-    await expect(choices(page).getByText('正解')).toHaveCount(1)
-    await expect(
-      choices(page).filter({ hasText: name }).getByText('正解'),
-    ).toHaveCount(1)
-  })
-}
+test('飛ばした問題でも、正解のカードは読み上げで分かる', async ({ page }) => {
+  await openApp(page, { settings: { count: 1 } })
+  await start(page)
+  const name = await answerOf(page)
+  await press(page, 'スキップ')
+  await expect(choices(page).getByText('正解')).toHaveCount(1)
+  await expect(
+    choices(page).filter({ hasText: name }).getByText('正解'),
+  ).toHaveCount(1)
+})
 
 test('Enter を押し続けても、答え合わせを飛ばさない', async ({ page }) => {
   await openApp(page, { settings: { mode: 'input', count: 2 } })
@@ -334,6 +330,46 @@ test.describe('名前入力', () => {
     await expect(page.getByRole('combobox')).toBeFocused()
     await expect(page.getByRole('combobox')).toHaveValue('')
   })
+
+  for (const [width, most] of [
+    [375, 1],
+    [360, 2],
+    [320, 2],
+    [300, 2],
+  ]) {
+    test(`長い衣装名の候補も、写真の横に ${most} 行までで収まる(幅 ${width}px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 812 })
+      await openApp(page, {
+        settings: { mode: 'input', kinds: ['normal', 'costume'] },
+      })
+      await start(page)
+      await page.getByRole('combobox').fill('バニーガール')
+      const options = page.getByRole('option')
+      await expect(options.first()).toBeVisible()
+      const rows = await options.evaluateAll((rows) =>
+        rows.map((row) => {
+          const name = document.createRange()
+          name.selectNodeContents(row.lastChild!)
+          const tops = [...name.getClientRects()].map(({ top }) => top)
+          const box = row.getBoundingClientRect()
+          const photo = row.firstElementChild!.getBoundingClientRect()
+          return {
+            height: box.height,
+            lines: new Set(tops.map((top) => Math.round(top))).size,
+            photoFits: photo.top > box.top && photo.bottom < box.bottom,
+            nameFits: row.scrollWidth <= row.clientWidth,
+          }
+        }),
+      )
+      expect(rows.length).toBeGreaterThan(3)
+      for (const { lines, ...row } of rows) {
+        expect(row).toEqual({ height: 48, photoFits: true, nameFits: true })
+        expect(lines).toBeLessThanOrEqual(most)
+      }
+    })
+  }
 
   test('結果に、打った名前の生徒を並べる', async ({ page }) => {
     await openApp(page, { settings: { mode: 'input', count: 1 } })
