@@ -36,7 +36,7 @@
     flex: 1;
   }
 
-  /* Window の代わり。窓が中の plain に渡す値も同じにする */
+  /* Window の代わり。ウィンドウが中の plain に渡す値も同じにする */
   .window {
     --plain-face: var(--ba-white);
     --plain-ink: var(--ba-teal);

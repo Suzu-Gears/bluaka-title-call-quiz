@@ -1,5 +1,5 @@
 @layer ui {
-  /* 絵の色はふつう青。窓の × のように変える所では --icon-ink を渡す */
+  /* 絵の色はふつう青。ウィンドウの × のように変える所では --icon-ink を渡す */
   .button {
     display: grid;
     flex: none;

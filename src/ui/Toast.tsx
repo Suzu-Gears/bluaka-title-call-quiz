@@ -40,8 +40,8 @@ const HostsContext = createContext<Dispatch<SetStateAction<HTMLElement[]>>>(
 export const useToast = () => useContext(ShowContext)
 
 /**
- * 窓が開いている間、知らせを窓の要素の中へ出す。
- * 外に置いたままだと窓の後ろに隠れ、読み上げも操作もできない。
+ * ウィンドウが開いている間、知らせをウィンドウの要素の中へ出す。
+ * 外に置いたままだとウィンドウの後ろに隠れ、読み上げも操作もできない。
  */
 export const useToastHost = (
   ref: RefObject<HTMLElement | null>,
@@ -81,7 +81,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
       <HostsContext.Provider value={setHosts}>
         {children}
         {/* 読み上げは先に置いてある要素の変化を拾うので、使わない場所にも
-            空で置いておく。中身は、いちばん手前の窓にだけ出す */}
+            空で置いておく。中身は、いちばん手前のウィンドウにだけ出す */}
         {places.map((place, index) => {
           const shown = index === places.length - 1 && toast
           return createPortal(

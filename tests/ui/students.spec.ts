@@ -40,7 +40,7 @@ const measureNames = (page: Page, partName: string, most = 2) =>
       const right = Math.max(...lines.map((line) => line.right))
       spans.push({ left, right })
       const over = Math.max(box.left - left, right - box.right)
-      // 札は斜めなので、1 行の名前は箱いっぱいだと辺に触れる
+      // 札は斜めなので、1 行の名前は要素の幅いっぱいだと辺に触れる
       const limit = rows === 1 && place.matches('[class*=_tag_]') ? -0.5 : 0.6
       return rows > most || over > limit
         ? [`${place.textContent} ${rows}行 ${over.toFixed(1)}px`]

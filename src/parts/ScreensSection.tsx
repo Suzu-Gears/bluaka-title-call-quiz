@@ -44,7 +44,7 @@ const VIEWS = {
   roster: '生徒名簿',
   pick: '生徒選択',
   setup: '準備',
-  window: '窓',
+  window: 'ウィンドウ',
   result: 'リザルト',
 } as const
 
