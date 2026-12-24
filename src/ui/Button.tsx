@@ -18,11 +18,19 @@ type Props = ButtonAttributes & {
 export const Button = ({
   variant,
   size = variant === 'plain' ? 'sm' : 'md',
+  onKeyDown,
   ...rest
 }: Props) => (
   <button
     type="button"
     {...rest}
+    onKeyDown={(event) => {
+      // 押し続けた Enter で、次に出たボタンまで押さない
+      if (event.key === 'Enter' && event.repeat) {
+        event.preventDefault()
+      }
+      onKeyDown?.(event)
+    }}
     className={cx(
       shared.slant,
       shared.press,

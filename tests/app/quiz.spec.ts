@@ -117,6 +117,35 @@ test('飛ばした問題の正解には、○を付けない', async ({ page }) 
   ).toHaveCount(0)
 })
 
+for (const slantedCards of [false, true]) {
+  test(`飛ばした問題でも、正解のカードは読み上げで分かる ${slantedCards ? '平行四辺形' : '今の形'}`, async ({
+    page,
+  }) => {
+    await openApp(page, { settings: { count: 1, slantedCards } })
+    await start(page)
+    const name = await answerOf(page)
+    await press(page, 'スキップ')
+    await expect(choices(page).getByText('正解')).toHaveCount(1)
+    await expect(
+      choices(page).filter({ hasText: name }).getByText('正解'),
+    ).toHaveCount(1)
+  })
+}
+
+test('Enter を押し続けても、答え合わせを飛ばさない', async ({ page }) => {
+  await openApp(page, { settings: { mode: 'input', count: 2 } })
+  await start(page)
+  await page.getByRole('combobox').fill(await answerOf(page))
+  await page.keyboard.down('Enter')
+  await settle(page)
+  // 押したままの 2 回目からは、連打として届く
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(message(page)).toContainText('正解！')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('banner')).toContainText('2 / 2')
+})
+
 test('聴き比べている間は、その生徒の名前と声優を出す', async ({ page }) => {
   await openApp(page, { settings: { count: 1 } })
   await start(page)
@@ -433,5 +462,92 @@ test.describe('声が鳴らないとき', () => {
     await expect(
       page.getByRole('alert').getByText('音声を再生できません'),
     ).toBeVisible()
+  })
+
+  test('設定を開いて戻っても、鳴らなかった問題には答えさせない', async ({
+    page,
+  }) => {
+    await openApp(page, { settings: { count: 1 } })
+    await breakVoices(page)
+    await start(page)
+    await expect(message(page)).toHaveText('音声を再生できません')
+    await press(page, '設定')
+    await press(page, '戻る')
+    await expect(message(page)).toHaveText('音声を再生できません')
+    await expect(choices(page).first()).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'スキップ' })).toHaveCount(0)
+  })
+
+  test('一度聴けた問題は、聴き直せなくても答えられる', async ({ page }) => {
+    await openApp(page, { settings: { count: 1 } })
+    await start(page)
+    await expect(
+      page.getByRole('button', { name: '再生', exact: true }),
+    ).toBeVisible()
+    await page.evaluate(() => {
+      HTMLMediaElement.prototype.play = () => Promise.reject(new Error())
+    })
+    await press(page, 'もう一度聴く')
+    await expect(
+      page.getByRole('alert').getByText('音声を再生できません'),
+    ).toBeVisible()
+    await expect(message(page)).toHaveText('このタイトルコールは誰？')
+    await hit(page)
+    await expect(message(page)).toContainText('正解！')
+  })
+
+  test('数えずに進んだら、フォーカスは見出しに移る', async ({ page }) => {
+    await openApp(page, { settings: { count: 3 } })
+    const repair = await breakVoices(page)
+    await start(page)
+    const pass = page.getByRole('button', { name: '数えずに次へ' })
+    await pass.focus()
+    repair()
+    await pass.press('Enter')
+    await expect(page.getByRole('banner')).toContainText('2 / 3')
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+    await settle(page)
+    await page.keyboard.press('Enter')
+    expect(await countAnswers(page)).toBe(0)
+  })
+
+  test('前に鳴らせなかった声でも、次の問題では初めから試す', async ({
+    page,
+  }) => {
+    await openApp(page, { settings: { count: 1 } })
+    await start(page)
+    const name = await answerOf(page)
+    await press(page, 'スキップ')
+    const repair = await breakVoices(page)
+    await page.reload()
+    await goNext(page, '結果を見る')
+    await press(page, `不正解 ${name}`)
+    await expect(
+      page.getByRole('alert').getByText('音声を再生できません'),
+    ).toBeVisible()
+    repair()
+    await press(page, '1人を復習')
+    await expect(message(page)).toHaveText('このタイトルコールは誰？', {
+      timeout: 200,
+    })
+  })
+
+  test('聴き比べと、はなまるが鳴らないときも知らせる', async ({ page }) => {
+    await openApp(page, { settings: { count: 1 } })
+    await start(page)
+    await hit(page)
+    await settle(page)
+    await breakVoices(page)
+    await page.route('**/kokona-hanamaru.mp3', (route) => route.abort())
+    const alert = page.getByRole('alert').getByText('音声を再生できません')
+    await choices(page)
+      .filter({ hasNotText: await answerOf(page) })
+      .first()
+      .click()
+    await expect(alert).toBeVisible()
+    await expect(alert).toBeHidden({ timeout: 10000 })
+    await goNext(page, '結果を見る')
+    await press(page, /100点満点/)
+    await expect(alert).toBeVisible()
   })
 })

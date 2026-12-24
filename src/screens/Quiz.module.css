@@ -4,6 +4,8 @@
     display: grid;
     align-items: center;
     height: 26px;
+    /* 上の帯からはみ出す戻るボタンに、人数の字が触れないようにする */
+    padding-top: 6px;
   }
 
   .voice {

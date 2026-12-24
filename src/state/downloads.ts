@@ -6,6 +6,8 @@ import {
 
 import { createStore } from '@/store'
 
+const UNKNOWN = '保存の状況が分かりません。通信を確かめてください'
+
 /**
  * 音声と画像を全部保存して、通信なしで遊べるようにする。
  * 時間が掛かるので、設定の画面を離れても続ける。
@@ -33,17 +35,29 @@ let abort: AbortController | undefined
 const measure = async () => {
   const manifest = await fetchCacheManifest()
   if (!manifest) {
-    patch({ note: '保存の状況が分かりません。通信を確かめてください' })
+    patch({ note: UNKNOWN })
     return null
   }
   const { cachedBytes } = await readLocalCacheStatus(manifest)
-  patch({ size: { saved: cachedBytes, total: manifest.totalSize } })
+  const { note } = downloadStore.get()
+  patch({
+    size: { saved: cachedBytes, total: manifest.totalSize },
+    note: note === UNKNOWN ? '' : note,
+  })
   return manifest
 }
 
 /** 設定を開いたときに呼ぶ。保存の途中なら、進み具合がもう出ている。 */
 export const openDownloads = (): void => {
   if (!downloadStore.get().running) {
+    void measure()
+  }
+}
+
+/** 保存したものを消した後に呼ぶ。 */
+export const recheckDownloads = (): void => {
+  if (!downloadStore.get().running) {
+    patch({ note: '' })
     void measure()
   }
 }
