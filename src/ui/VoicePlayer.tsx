@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 
 import { PlayButton, type PlayStatus } from './PlayButton'
+import { textLength } from './textLength'
 import css from './VoicePlayer.module.css'
 import { Waveform } from './Waveform'
 
@@ -17,13 +18,6 @@ type Props = {
   children: string
   onClick: () => void
 }
-
-/** 全角を 1、半角を 0.55 と数えた長さ。短い文では字を大きくしない */
-const lengthOf = (text: string): number =>
-  Math.max(
-    12,
-    [...text].reduce((sum, char) => sum + (char <= '\u00ff' ? 0.55 : 1), 0),
-  )
 
 /** 声を聴く板。ゲームのモモコールを横に並べた形。 */
 export const VoicePlayer = ({
@@ -43,7 +37,12 @@ export const VoicePlayer = ({
       <p
         role="status"
         className={css.message}
-        style={{ '--length': lengthOf(children) } as CSSProperties}
+        // 12 字より短い文では、字を大きくしない
+        style={
+          {
+            '--length': Math.max(12, textLength(children)),
+          } as CSSProperties
+        }
       >
         {children}
       </p>

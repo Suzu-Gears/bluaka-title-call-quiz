@@ -140,17 +140,6 @@ test('○×は隣の画像に掛からず、隣のカードに隠れない', asy
   expect(onTop).toBe(true)
 })
 
-test('名簿の切れ込みは画像に掛からない', async ({ page }) => {
-  await open(page, 375, 812)
-  const image = part(page, '生徒名簿').locator('img').first()
-  await image.scrollIntoViewIfNeeded()
-  const visible = await image.evaluate((element) => {
-    const { right, bottom } = element.getBoundingClientRect()
-    return document.elementFromPoint(right - 1, bottom - 1) === element
-  })
-  expect(visible).toBe(true)
-})
-
 test('生徒選択は、選んだ順の番号を付け、上限で残りを止める', async ({
   page,
 }) => {

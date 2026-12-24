@@ -10,6 +10,7 @@
   /* 右下の切れ込みは余白の 2 倍まで。それより大きいと画像に掛かる */
   .paper {
     --image-r: 2px;
+    position: relative;
     display: block;
     padding: 4px;
     border-radius: 5px;
@@ -21,6 +22,29 @@
       calc(100% - 8px) 100%,
       0 100%
     );
+  }
+
+  /* ゲームのレベルの帯と同じく、絵の下の 18.7% に重ねる */
+  .cv {
+    position: absolute;
+    inset: auto 4px 4px;
+    container-type: size;
+    display: grid;
+    place-items: center;
+    height: calc((100% - 8px) * 0.187);
+    border-radius: 0 0 2px 2px;
+    background: var(--ba-photo-band);
+    color: var(--ba-on-dark);
+    white-space: nowrap;
+  }
+
+  /* 「CV.」は 1.6 字分。長い名前は、1 行に入るまで字を小さくする */
+  .cv > span {
+    font-size: min(
+      var(--ba-fs-body),
+      calc((100cqi - 4px) / (var(--length) + 1.6))
+    );
+    line-height: 1;
   }
 
   .caption {
