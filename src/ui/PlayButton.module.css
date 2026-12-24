@@ -9,8 +9,8 @@
     border-radius: 50%;
     background: var(--ba-cyan);
     box-shadow:
-      var(--ba-sh-btn),
-      0 0 0 3px var(--ba-white);
+      0 0 0 3px var(--ba-white),
+      0 0 0 4px rgba(45, 69, 98, 0.2);
     color: var(--ba-ink);
   }
 

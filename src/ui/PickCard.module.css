@@ -1,7 +1,6 @@
 @layer ui {
   .card {
     --board-r: var(--ba-r-lg);
-    --board-shadow: 0 3px 0 var(--ba-card-edge);
     --image-r: var(--ba-r-tag);
     padding: 4px 4px 7px;
   }
