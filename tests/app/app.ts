@@ -119,6 +119,10 @@ export const answerOf = async (page: Page): Promise<string> => {
   return catalog.students.find(({ id }) => id === student)!.name
 }
 
+/** ○×の付いたカードの読み上げ。長い名前は折る所で分かれ、間に空白が入る。 */
+export const judged = (mark: '正解' | '不正解', name: string) =>
+  new RegExp(`^${mark} ${[...name].join('\\s*')}$`)
+
 /** 次の問題や結果へ進む。 */
 export const goNext = async (page: Page, name = '次の問題へ') => {
   await settle(page)

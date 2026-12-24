@@ -26,7 +26,7 @@
   }
 
   .wrap .part {
-    display: inline;
+    display: var(--name-part, inline);
     margin-inline: 0;
     white-space: normal;
   }
