@@ -67,6 +67,8 @@ for (const [width, height] of [
         bad: [],
       })
     }
+    // 間違えた問題は、1 人につき正解と自分の答えの 2 枚。最後は飛ばした問題
+    expect((await measureNames(page, '間違えた問題')).bad).toEqual([])
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - innerWidth,
     )
@@ -180,8 +182,10 @@ test('列の数', async ({ page }) => {
   expect(await columns('生徒名簿')).toBe(3)
   expect(await columns('生徒選択')).toBe(3)
   expect(await columns('結果')).toBe(4)
+  expect(await columns('間違えた問題')).toBe(4)
   await open(page, 320, 568)
   expect(await columns('生徒名簿')).toBe(3)
+  expect(await columns('間違えた問題')).toBe(2)
 })
 
 test('200% に拡大しても、4択と名簿が切れない', async ({ page }) => {

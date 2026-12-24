@@ -6,8 +6,7 @@
     grid-template-columns: repeat(auto-fill, minmax(74.5px, 1fr));
     gap: 12px 8px;
     align-items: start;
-    padding: 10px;
-    border-radius: var(--ba-r-md);
-    background: var(--ba-page);
+    /* 角に載る○×の分 */
+    padding-top: 6px;
   }
 }

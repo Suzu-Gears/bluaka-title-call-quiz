@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import {
   answerOf,
   breakVoices,
+  catalog,
   choices,
   countAnswers,
   goNext,
@@ -190,6 +191,56 @@ test('満点なら、ココナのはなまるが出る', async ({ page }) => {
   await goNext(page, '結果を見る')
   await expect(page.getByText('100点満点、花丸です！')).toBeVisible()
   await expect(page.getByRole('button', { name: /人を復習/ })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    '任務',
+    '正解した問題',
+  ])
+})
+
+test('間違えた問題は、正解と自分の答えを並べて、聴き比べられる', async ({
+  page,
+}) => {
+  await openApp(page, { settings: { count: 3 } })
+  await start(page)
+
+  // 1 問目は間違え、2 問目は飛ばし、3 問目は正解する
+  const missed = await answerOf(page)
+  await choices(page).filter({ hasNotText: missed }).first().click()
+  const { replies } = await readSaved(page, 'round')
+  const picked = catalog.students.find(
+    ({ id }) => id === replies[0].students[0],
+  )!
+  await goNext(page)
+  const passed = await answerOf(page)
+  await press(page, 'スキップ')
+  await goNext(page)
+  const right = await answerOf(page)
+  await hit(page)
+  await goNext(page, '結果を見る')
+
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    '任務',
+    '間違えた問題',
+    '正解した問題',
+  ])
+  const pairs = page.getByRole('listitem').filter({ hasText: '自分の答え' })
+  await expect(pairs).toHaveCount(2)
+  const cards = (index: number) => pairs.nth(index).getByRole('button')
+  await expect(cards(0).first()).toHaveAccessibleName(`正解 ${missed}`)
+  await expect(cards(0).last()).toHaveAccessibleName(`不正解 ${picked.name}`)
+  const asked = page.waitForRequest((request) =>
+    picked.clips.some(({ file }) => request.url().endsWith(file)),
+  )
+  await page.reload()
+  await cards(0).last().click()
+  await asked
+  // 飛ばした問題は、自分の答えのカードを押せない
+  await expect(cards(1)).toHaveCount(1)
+  await expect(cards(1)).toHaveAccessibleName(`正解 ${passed}`)
+  await expect(pairs.last()).toContainText('スキップ')
+  await expect(
+    page.getByRole('button', { name: `正解 ${right}`, exact: true }),
+  ).toBeVisible()
 })
 
 test('間違えた生徒だけで、もう一度始められる', async ({ page }) => {
@@ -260,6 +311,22 @@ test.describe('名前入力', () => {
     await expect(page.getByRole('banner')).toContainText('2 / 2')
     await expect(page.getByRole('combobox')).toBeFocused()
     await expect(page.getByRole('combobox')).toHaveValue('')
+  })
+
+  test('結果に、打った名前の生徒を並べる', async ({ page }) => {
+    await openApp(page, { settings: { mode: 'input', count: 1 } })
+    await start(page)
+    const typed = (await answerOf(page)) === 'アル' ? 'ヒナ' : 'アル'
+    await page.getByRole('combobox').fill(typed)
+    await press(page, '回答')
+    await goNext(page, '結果を見る')
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+      '任務',
+      '間違えた問題',
+    ])
+    await expect(
+      page.getByRole('button', { name: `不正解 ${typed}`, exact: true }),
+    ).toBeVisible()
   })
 
   test('Lunatic は候補を出さない', async ({ page }) => {
@@ -458,7 +525,7 @@ test.describe('声が鳴らないとき', () => {
     await page.route('**/audio/**', (route) => route.abort())
     await page.reload()
     await goNext(page, '結果を見る')
-    await press(page, `不正解 ${name}`)
+    await press(page, `正解 ${name}`)
     await expect(
       page.getByRole('alert').getByText('音声を再生できません'),
     ).toBeVisible()
@@ -521,7 +588,7 @@ test.describe('声が鳴らないとき', () => {
     const repair = await breakVoices(page)
     await page.reload()
     await goNext(page, '結果を見る')
-    await press(page, `不正解 ${name}`)
+    await press(page, `正解 ${name}`)
     await expect(
       page.getByRole('alert').getByText('音声を再生できません'),
     ).toBeVisible()

@@ -1,0 +1,30 @@
+@layer ui {
+  .list {
+    display: grid;
+    /* 157px は、「（バニーガール）」が 2 行に収まる幅。幅 375px で 2 組、
+       それより狭いと 1 組ずつになる */
+    grid-template-columns: repeat(auto-fill, minmax(157px, 1fr));
+    gap: 8px;
+  }
+
+  .pair {
+    --result-name-pad: 2px;
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 88px));
+    gap: 6px;
+    justify-content: center;
+    /* 右は、角に載る○×の分だけ広く空ける */
+    padding: 6px 10px 8px 6px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-seg-off);
+  }
+
+  .label {
+    margin: 0 -4px 9px;
+    color: var(--ba-ink);
+    letter-spacing: -0.02em;
+    text-align: center;
+    white-space: nowrap;
+  }
+}

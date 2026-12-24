@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { ChoiceCard, type ChoiceState } from '@/ui/ChoiceCard'
 import { ChoiceGrid } from '@/ui/ChoiceGrid'
 import { JudgeMark } from '@/ui/JudgeMark'
+import { MissedList } from '@/ui/MissedList'
 import { PickCard } from '@/ui/PickCard'
 import { PickTray } from '@/ui/PickTray'
 import { ResultCard } from '@/ui/ResultCard'
@@ -34,7 +35,6 @@ const NAMES = [
   'サクラコ（アイドル）',
   'イオリ',
 ]
-const WRONG_NAMES = ['ヒナ（ドレス）', 'ハナコ（水着）', 'アル']
 const PICK_LIMIT = 4
 
 const noop = () => {}
@@ -134,16 +134,44 @@ const ResultDemo = ({ students }: Students) => (
         key={id}
         name={name}
         image={image}
-        result={WRONG_NAMES.includes(name) ? 'wrong' : 'correct'}
+        result="correct"
         onClick={noop}
       />
     ))}
   </ResultGrid>
 )
 
+/** 並べた生徒の 1 人ずつを、隣の生徒と間違えたことにする。最後は飛ばした問題。 */
+const MissedDemo = ({ students }: Students) => (
+  <MissedList
+    items={students.map(({ id, name, image }, index) => {
+      const picked = students.at(index + 1)
+      return {
+        key: id,
+        correct: (
+          <ResultCard
+            name={name}
+            image={image}
+            result="correct"
+            onClick={noop}
+          />
+        ),
+        mine: (
+          <ResultCard
+            name={picked?.name ?? 'スキップ'}
+            image={picked?.image}
+            result="wrong"
+            onClick={picked && noop}
+          />
+        ),
+      }
+    })}
+  />
+)
+
 const STATES: ChoiceState[] = ['idle', 'selected', 'correct', 'wrong', 'dimmed']
 
-/** `&all` を付けると、名簿・生徒選択・結果・4択に全員を並べる。 */
+/** `&all` を付けると、名簿・生徒選択・結果・間違えた問題・4択に全員を並べる。 */
 const StudentsSection = () => {
   const everyone = useSampleStudents()
   const all = new URLSearchParams(location.search).has('all')
@@ -183,6 +211,9 @@ const StudentsSection = () => {
       </Part>
       <Part title="結果">
         <ResultDemo students={students} />
+      </Part>
+      <Part title="間違えた問題">
+        <MissedDemo students={students} />
       </Part>
     </main>
   )

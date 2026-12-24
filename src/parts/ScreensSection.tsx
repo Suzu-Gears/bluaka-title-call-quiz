@@ -12,6 +12,7 @@ import { IconButton } from '@/ui/IconButton'
 import { GearIcon } from '@/ui/icons'
 import type { Judgement } from '@/ui/JudgeMark'
 import { ListRow } from '@/ui/ListRow'
+import { MissedList } from '@/ui/MissedList'
 import { PickCard } from '@/ui/PickCard'
 import { PickTray } from '@/ui/PickTray'
 import type { PlayStatus } from '@/ui/PlayButton'
@@ -340,35 +341,43 @@ const Setup = ({ openWindow = false }: { openWindow?: boolean }) => {
   )
 }
 
-const RESULTS: readonly Judgement[] = [
-  'correct',
-  'wrong',
-  'wrong',
-  'correct',
-  'correct',
-  'correct',
-  'correct',
-  'wrong',
-  'correct',
-  'correct',
-]
-
-const Result = ({ students }: { students: SampleStudent[] }) => (
-  <Page title="リザルト">
-    <main className={css.result}>
-      <ResultGrid>
-        {pickByName(students, STUDENTS).map((student, index) => (
-          <ResultCard
-            key={student.id}
-            {...student}
-            result={RESULTS[index]}
-            onClick={noop}
-          />
-        ))}
-      </ResultGrid>
-    </main>
-  </Page>
-)
+const Result = ({ students }: { students: SampleStudent[] }) => {
+  const [first, second, ...rest] = pickByName(students, STUDENTS)
+  const card = (student: SampleStudent | undefined, result: Judgement) =>
+    student && (
+      <ResultCard
+        key={student.id}
+        {...student}
+        result={result}
+        onClick={noop}
+      />
+    )
+  return (
+    <Page title="リザルト">
+      <main className={css.result}>
+        <SectionHead>間違えた問題</SectionHead>
+        <MissedList
+          items={[
+            {
+              key: 0,
+              correct: card(first, 'correct'),
+              mine: card(second, 'wrong'),
+            },
+            {
+              key: 1,
+              correct: card(second, 'correct'),
+              mine: <ResultCard name="スキップ" result="wrong" />,
+            },
+          ]}
+        />
+        <SectionHead>正解した問題</SectionHead>
+        <ResultGrid>
+          {rest.map((student) => card(student, 'correct'))}
+        </ResultGrid>
+      </main>
+    </Page>
+  )
+}
 
 /** 部品を組み合わせた画面の例。`?s=screens&v=answer` のように 1 つずつ出す。 */
 const ScreensSection = () => {

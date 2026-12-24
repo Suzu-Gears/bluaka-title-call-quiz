@@ -48,19 +48,19 @@
     height: auto;
   }
 
-  .goals {
+  .panel {
     display: grid;
     gap: 8px;
-    padding: 10px 12px 12px;
+    padding: 10px 10px 12px;
     border-radius: var(--ba-r-md);
     background: var(--ba-win);
     box-shadow: var(--ba-sh-bar);
   }
 
-  .goals ul {
+  .goals {
     display: grid;
     gap: 4px;
-    padding-inline: 4px;
+    padding-inline: 6px;
   }
 
   .note {

@@ -10,6 +10,17 @@
     padding: 5px;
   }
 
+  /* 生徒の絵と同じ大きさにそろえる */
+  .blank {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 200 / 226;
+    border-radius: var(--image-r);
+    background: var(--ba-tray);
+    color: var(--ba-text-sub);
+    font-size: 28px;
+  }
+
   .mark {
     position: absolute;
     top: -8px;
@@ -18,7 +29,7 @@
   }
 
   .caption {
-    --name-pad: 4px;
+    --name-pad: var(--result-name-pad, 4px);
     margin-top: 6px;
     color: var(--ba-ink);
     line-height: 17px;
