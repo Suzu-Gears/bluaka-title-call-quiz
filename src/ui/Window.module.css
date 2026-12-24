@@ -50,7 +50,7 @@
     overflow: hidden;
     border-radius: var(--ba-r-lg);
     background: var(--ba-win);
-    box-shadow: var(--ba-sh-win);
+    box-shadow: var(--ba-sh-float);
     transition: transform var(--ba-t-win);
   }
 

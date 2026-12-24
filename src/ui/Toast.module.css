@@ -23,7 +23,7 @@
     padding-inline: 16px;
     border-radius: var(--ba-r-md);
     background: var(--ba-navy-deep);
-    box-shadow: var(--ba-sh-btn);
+    box-shadow: var(--ba-sh-float);
     color: var(--ba-on-dark);
     line-height: 22px;
     pointer-events: auto;

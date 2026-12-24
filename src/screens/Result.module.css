@@ -40,7 +40,7 @@
     padding: 10px 10px 12px;
     border-radius: var(--ba-r-md);
     background: var(--ba-win);
-    box-shadow: var(--ba-sh-bar);
+    box-shadow: var(--ba-sh-rim);
   }
 
   .mission {

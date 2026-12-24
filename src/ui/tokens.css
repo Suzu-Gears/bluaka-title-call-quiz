@@ -72,7 +72,6 @@
     --ba-bar: #f9fbfa;
     --ba-win: #f7f7f5;
     --ba-page: #f3fcfd;
-    --ba-row: #f1f3f4;
     --ba-tray: #d8dadc;
     --ba-btn-white: #f3f3f3;
     --ba-seg-off: #e8f3f6;
@@ -82,14 +81,11 @@
     --ba-list-frame: #6ea3be;
     --ba-veil: rgba(0, 0, 0, 0.54);
 
-    /* 線と、ぼけない縁 */
+    /* 線 */
     --ba-line: #d4d4d5;
     --ba-line-strong: #808b94;
     --ba-list-line: #58758d;
     --ba-page-line: #b2c0c0;
-    --ba-edge: #1b242d;
-    --ba-card-edge: #686a70;
-    --ba-row-edge: #46575f;
 
     /* 角丸 */
     --ba-r-sm: 3px;
@@ -98,15 +94,15 @@
     --ba-r-lg: 10px;
     --ba-r-card: 11px;
 
-    /* 影 */
+    /* 影。下へずらすのは、平行四辺形と、画面の端まで続く帯だけ。角丸の長方形と
+       円は、四辺とも同じに見せる。1 つの辺だけに影や線を付けない */
     --ba-sh-btn: 0 2px 3px rgba(0, 0, 0, 0.28);
     --ba-sh-white: 0 3px 2px rgba(0, 0, 0, 0.16);
     --ba-sh-bar: 0 1.5px 1.5px rgba(4, 42, 70, 0.32);
     --ba-sh-foot: 0 -1px 2px rgba(4, 42, 70, 0.3);
-    --ba-sh-win: 0 2px 0 var(--ba-edge), 0 6px 3px -1px rgba(0, 0, 0, 0.48);
-    --ba-sh-card: 0 3px 0 var(--ba-card-edge), 0 0 0 1px rgba(0, 0, 0, 0.08);
-    --ba-sh-row: inset 0 0 0 1px #fff, 0 3px 0 var(--ba-row-edge);
-    --ba-sh-mark: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --ba-sh-rim: 0 0 0 1px rgba(45, 69, 98, 0.2);
+    --ba-sh-float: 0 0 10px rgba(0, 0, 0, 0.35);
+    --ba-sh-mark: 0 0 3px rgba(0, 0, 0, 0.35);
 
     /* 大きさ */
     --ba-h-bar: 48px;

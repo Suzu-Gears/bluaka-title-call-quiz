@@ -10,7 +10,7 @@
     padding: 14px;
     border-radius: var(--ba-r-md);
     background: var(--ba-win);
-    box-shadow: var(--ba-sh-bar);
+    box-shadow: var(--ba-sh-rim);
   }
 
   .cards {

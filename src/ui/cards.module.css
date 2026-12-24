@@ -1,13 +1,13 @@
 /* 生徒カードどうしで使い回す形。部品側(layer ui)の指定が必ず勝つ */
 @layer shared {
-  /* 白い台紙。--board-r と --board-shadow を渡す */
+  /* 白い台紙。--board-r を渡す */
   .board {
     position: relative;
     display: block;
     width: 100%;
     border-radius: var(--board-r);
     background: var(--ba-white);
-    box-shadow: var(--board-shadow);
+    box-shadow: var(--ba-sh-rim);
   }
 
   /* 台紙の縁に重ねる枠。生徒選択の「選んだ」も正解と同じ黄緑を使う */

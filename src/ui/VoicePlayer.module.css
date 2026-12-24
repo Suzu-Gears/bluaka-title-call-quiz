@@ -9,7 +9,7 @@
     padding: 8px 14px 6px;
     border-radius: var(--ba-r-md);
     background: var(--ba-win);
-    box-shadow: var(--ba-sh-bar);
+    box-shadow: var(--ba-sh-rim);
   }
 
   .side {

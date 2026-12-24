@@ -7,8 +7,8 @@
     min-height: 72px;
     padding: 10px 12px 10px 16px;
     border-radius: var(--ba-r-md);
-    background: var(--ba-row);
-    box-shadow: var(--ba-sh-row);
+    background: var(--ba-win);
+    box-shadow: var(--ba-sh-rim);
     color: var(--ba-ink);
     text-align: left;
     text-decoration: none;

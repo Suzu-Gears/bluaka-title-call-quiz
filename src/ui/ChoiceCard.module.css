@@ -1,7 +1,6 @@
 @layer ui {
   .card {
     --board-r: var(--ba-r-card);
-    --board-shadow: var(--ba-sh-card);
     padding: 9px 9px 10px;
   }
 

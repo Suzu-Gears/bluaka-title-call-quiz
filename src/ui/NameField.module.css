@@ -13,7 +13,7 @@
     overscroll-behavior: contain;
     border-radius: var(--ba-r-md);
     background: var(--ba-white);
-    box-shadow: var(--ba-sh-btn);
+    box-shadow: var(--ba-sh-float);
   }
 
   .option {
