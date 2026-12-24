@@ -11,7 +11,7 @@ export interface Media {
   /** 置いてある音声と画像。ファイル名 → 中身の MD5。 */
   list(): Promise<Map<string, string>>
   get(file: string): Promise<Uint8Array>
-  /** 既にあれば例外。 */
+  /** 既にあるものは変えない。別の中身があれば例外。 */
   put(file: string, bytes: Uint8Array): Promise<void>
 }
 
@@ -58,7 +58,15 @@ export const bucketMedia = (bucket: Bucket): Media => ({
   async put(file, bytes) {
     assertMediaFile(file)
     const type = file.endsWith('.webp') ? 'image/webp' : 'audio/mpeg'
-    await bucket.put(file, bytes, type)
+    try {
+      await bucket.put(file, bytes, type)
+    } catch (error) {
+      // 重なって動いたビルドが先に置いたか、置けたのに返事だけが届かなかったなら、同じ中身がある
+      const stored = await bucket.get(file).catch(() => null)
+      if (!stored || md5(stored) !== md5(bytes)) {
+        throw error
+      }
+    }
   },
 })
 
