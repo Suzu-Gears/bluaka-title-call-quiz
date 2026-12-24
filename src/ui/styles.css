@@ -2,5 +2,6 @@
 @layer reset, tokens, base, shared, ui, screen;
 
 @import './fonts/fonts.css';
+@import './fonts/latin.css';
 @import './tokens.css';
 @import './base.css';
