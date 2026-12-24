@@ -20,16 +20,11 @@ export interface VoiceState {
   /** 声のある範囲のうち、どこまで鳴ったか（0〜1）。 */
   progress: number
   levels?: readonly number[]
-  /** 鳴らせなくて、まだ一度も聴けていない。読み直している間も続く。 */
-  unheard: boolean
+  /** このファイルを一度でも聴けたか。鳴らしてみるまでは undefined。 */
+  heard?: boolean
 }
 
-const NOTHING: VoiceState = {
-  file: null,
-  status: 'idle',
-  progress: 0,
-  unheard: false,
-}
+const NOTHING: VoiceState = { file: null, status: 'idle', progress: 0 }
 
 const LOAD_TIMEOUT = 8000
 /** 通話中の iPhone などでは、play() がいつまでも返事をしないことがある。 */
@@ -125,7 +120,7 @@ const follow = ({ wave }: Voice, mine: number) => {
       return
     }
     if (audio.error) {
-      update({ status: 'failed', progress: 0, unheard: true })
+      update({ status: 'failed', progress: 0 })
       return
     }
     if (audio.paused || audio.ended) {
@@ -158,15 +153,15 @@ export const playVoice = async (file: string, delay = 0): Promise<void> => {
   const isLatest = () => mine === turn
   audio.pause()
   const last = voiceStore.get()
-  const { levels, unheard } = last.file === file ? last : NOTHING
-  voiceStore.set({ file, status: 'playing', progress: 0, levels, unheard })
+  const { levels, heard } = last.file === file ? last : NOTHING
+  voiceStore.set({ file, status: 'playing', progress: 0, levels, heard })
   const slow = setTimeout(
     () => isLatest() && update({ status: 'loading' }),
     Math.max(delay, LOADING_DELAY),
   )
   try {
     const [voice] = await Promise.all([
-      load(file, unheard).finally(() => clearTimeout(slow)),
+      load(file, heard === false).finally(() => clearTimeout(slow)),
       wait(delay),
     ])
     if (!isLatest()) {
@@ -175,7 +170,7 @@ export const playVoice = async (file: string, delay = 0): Promise<void> => {
     audio.src = voice.url
     await startAudio()
     if (isLatest()) {
-      update({ status: 'playing', levels: voice.wave?.levels, unheard: false })
+      update({ status: 'playing', levels: voice.wave?.levels, heard: true })
       follow(voice, mine)
     }
   } catch (error) {
@@ -190,7 +185,7 @@ export const playVoice = async (file: string, delay = 0): Promise<void> => {
     // 後から急に鳴り出したり、壊れた中身を使い回したりしないようにする
     audio.pause()
     voices.delete(file)
-    update({ status: 'failed', progress: 0, unheard: true })
+    update({ status: 'failed', progress: 0, heard: heard ?? false })
   }
 }
 

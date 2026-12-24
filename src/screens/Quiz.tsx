@@ -17,6 +17,7 @@ import css from './Quiz.module.css'
 import { Result } from './Result'
 import { creditOf, speakerOf, useRoll } from './roll'
 import { useHeadingFocus } from './useHeadingFocus'
+import { useListen } from './useListen'
 
 export const Quiz = () => {
   const round = useStore(roundStore)
@@ -50,6 +51,7 @@ const Question = ({ round }: { round: Round }) => {
   const { questions, replies, at } = round
   const roll = useRoll()
   const voice = useStore(voiceStore)
+  const listen = useListen()
   const question = questions[at]
   // 組み合わせの問題は、挑戦状の画面と一緒に作る
   if (question.kind === 'match') {
@@ -63,8 +65,8 @@ const Question = ({ round }: { round: Round }) => {
     return null
   }
 
-  // 読み直している間も、聴けるまでは答えさせない
-  const unheard = !answer && voice.unheard
+  // 一度も聴けていない。読み直している間も、聴けるまでは答えさせない
+  const unheard = !answer && voice.heard === false
   /** 答え合わせの後に、聴き比べている別の声。 */
   const other =
     answer && voice.file && voice.file !== clip.file
@@ -78,11 +80,13 @@ const Question = ({ round }: { round: Round }) => {
         ? '音声を再生できません'
         : 'このタイトルコールは誰？'
 
+  /** 一度も聴けていないうちは、鳴らないことを板の文で伝えるので、知らせは出さない。 */
+  const play = answer || voice.heard ? listen : playVoice
   const toggle = () => {
     if (voice.status === 'playing') {
       stopVoice()
     } else {
-      void playVoice(voice.file ?? clip.file)
+      void play(voice.file ?? clip.file)
     }
   }
 
@@ -128,7 +132,7 @@ const Question = ({ round }: { round: Round }) => {
         />
       )}
       <ActionBar>
-        <Button variant="secondary" onClick={() => void playVoice(clip.file)}>
+        <Button variant="secondary" onClick={() => void play(clip.file)}>
           もう一度聴く
         </Button>
         {answer ? (
@@ -143,11 +147,18 @@ const Question = ({ round }: { round: Round }) => {
             {at + 1 < questions.length ? '次の問題へ' : '結果を見る'}
           </Button>
         ) : unheard ? (
-          <Button variant="plain" size="md" onClick={passSilent}>
+          <Button
+            // 次の問題では作り直す。使い回すと、フォーカスが「スキップ」に残る
+            key={at}
+            variant="plain"
+            size="md"
+            onClick={passSilent}
+          >
             数えずに次へ
           </Button>
         ) : (
           <Button
+            key={at}
             variant="plain"
             size="md"
             onClick={() => reply({ kind: 'skip' })}

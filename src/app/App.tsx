@@ -23,7 +23,7 @@ export const App = () => {
   const { screen } = useStore(placeStore)
   const roll = useStore(rollStore)
   const Current = SCREENS[screen]
-  useHeadingFocus(screen)
+  useHeadingFocus(typeof roll === 'string' ? roll : screen)
   return (
     <ToastProvider>
       <Background />

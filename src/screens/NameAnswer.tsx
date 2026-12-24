@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react'
 import type { StudentKind } from '@/core/catalog'
 import { indexNames } from '@/core/names'
 import { studentImageUrl } from '@/platform/assets'
-import { playVoice } from '@/platform/voice'
 import { Button } from '@/ui/Button'
 import { ChoiceCard } from '@/ui/ChoiceCard'
 import { NameField } from '@/ui/NameField'
@@ -11,7 +10,7 @@ import { NameField } from '@/ui/NameField'
 import {
   correctStateOf,
   pickedOf,
-  playStudent,
+  useCompare,
   type AnswerProps,
 } from './ChoiceAnswer'
 import css from './NameAnswer.module.css'
@@ -35,6 +34,7 @@ export const NameAnswer = ({
   kinds,
 }: Props) => {
   const { byId, names, voiced } = useRoll()
+  const compare = useCompare(correct, clip)
   const [text, setText] = useState('')
   const [error, setError] = useState<string>()
   const listed = useMemo(
@@ -52,7 +52,7 @@ export const NameAnswer = ({
             name={correct.name}
             image={studentImageUrl(clip.image)}
             state={correctStateOf(answer)}
-            onClick={() => void playVoice(clip.file)}
+            onClick={() => compare(correct)}
           />
         </div>
         {picked && picked !== correct && (
@@ -61,7 +61,7 @@ export const NameAnswer = ({
               name={picked.name}
               image={studentImageUrl(picked.id)}
               state="wrong"
-              onClick={() => playStudent(picked)}
+              onClick={() => compare(picked)}
             />
           </div>
         )}

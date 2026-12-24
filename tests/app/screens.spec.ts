@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import {
   answerOf,
+  catalog,
   choices,
   countAnswers,
   message,
@@ -148,6 +149,110 @@ test('生徒名簿: 成績と、取り違えた生徒を見せる', async ({ pag
   await page.getByRole('button', { name, exact: true }).click()
   await expect(page.getByText('正解 0・不正解 1 / 苦手')).toBeVisible()
   await expect(page.getByText(`取り違えた生徒: ${picked}`)).toBeVisible()
+})
+
+test('目録を読み直せたら、フォーカスが見出しに移る', async ({ page }) => {
+  let broken = true
+  await openApp(page)
+  await page.route('**/data/catalog.json', (route) =>
+    broken ? route.abort() : route.fallback(),
+  )
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  const retry = page.getByRole('button', { name: 'もう一度読み込む' })
+  await retry.focus()
+  broken = false
+  await retry.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+})
+
+test.describe('音声と画像の保存', () => {
+  test.beforeEach(({ page }) =>
+    // ホーム画面から開いたときだけ出る
+    page.addInitScript(() =>
+      Object.defineProperty(navigator, 'standalone', { value: true }),
+    ),
+  )
+  // 開発サーバーには一覧が無いので、ここで用意する
+  const LIST = {
+    files: ['a', 'b'].map((name) => ({
+      path: `images/${name}.webp`,
+      size: 1024 * 1024,
+    })),
+  }
+
+  test('状況が分かったら、分からなかったという文を消す', async ({ page }) => {
+    await openApp(page)
+    let online = false
+    await page.route('**/cache-manifest.json*', (route) =>
+      online ? route.fulfill({ json: LIST }) : route.abort(),
+    )
+    await press(page, '設定')
+    const unknown = page.getByText('保存の状況が分かりません')
+    await expect(unknown).toBeVisible()
+    online = true
+    await press(page, '戻る')
+    await press(page, '設定')
+    await expect(page.getByText('0 B / 2.0 MB')).toBeVisible()
+    await expect(unknown).toHaveCount(0)
+  })
+
+  test('キャッシュを消したら、量を調べ直す', async ({ page }) => {
+    await openApp(page)
+    await page.route('**/cache-manifest.json*', (route) =>
+      route.fulfill({ json: LIST }),
+    )
+    await page.route(/images\/[ab]\.webp/, (route) =>
+      route.fulfill({ body: 'x', contentType: 'image/webp' }),
+    )
+    await press(page, '設定')
+    await press(page, '全部保存する')
+    await expect(page.getByText('全部保存しました')).toBeVisible()
+    await expect(page.getByText('2.0 MB / 2.0 MB')).toBeVisible()
+    await press(page, 'キャッシュを消す')
+    await expect(page.getByText('0 B / 2.0 MB')).toBeVisible()
+    await expect(page.getByText('全部保存しました')).toHaveCount(0)
+    await expect(
+      page.getByRole('button', { name: '全部保存する' }),
+    ).toBeEnabled()
+  })
+})
+
+test('生徒名簿: 取り違えた生徒の名前が長くても、下の欄が画面に収まる', async ({
+  page,
+}) => {
+  const [student, ...mixed] = catalog.students
+    .filter(({ clips }) => clips.length > 0)
+    .sort((a, b) => b.name.length - a.name.length)
+  const last = mixed
+    .slice(0, 2)
+    .map(({ id }, i) => ({ at: 2 - i, ok: false, picked: id }))
+  await openApp(page, {
+    saved: {
+      'bluaka-title-call-quiz/records': {
+        device: 'a',
+        records: {
+          v: 2,
+          epoch: 0,
+          sheets: {
+            a: { [student.id]: { correct: 0, wrong: 2, named: 0, last } },
+          },
+        },
+      },
+    },
+  })
+  await press(page, /生徒名簿/)
+  await page.getByRole('textbox').fill(student.name)
+  await page.getByRole('button').filter({ hasText: student.name }).click()
+  const mixedUp = page.getByText('取り違えた生徒: ')
+  for (const width of [320, 375, 1280]) {
+    await page.setViewportSize({ width, height: 700 })
+    for (const part of [mixedUp, message(page)]) {
+      const { x, width: wide } = (await part.boundingBox())!
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(x + wide).toBeLessThanOrEqual(width)
+    }
+  }
 })
 
 test('設定: 初期化すると、記録も旧版の記録も消える', async ({ page }) => {

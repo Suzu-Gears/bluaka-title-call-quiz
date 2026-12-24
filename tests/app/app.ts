@@ -6,7 +6,7 @@ import type { Catalog } from '../../src/core/catalog'
 import type { Settings } from '../../src/state/settings'
 
 // Playwright は、JSON の import に型の指定(with)を求める
-const catalog = JSON.parse(
+export const catalog = JSON.parse(
   readFileSync('tests/fixtures/catalog.json', 'utf8'),
 ) as Catalog
 

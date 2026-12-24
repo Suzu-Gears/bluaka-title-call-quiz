@@ -37,7 +37,7 @@ export const roundStore = createStore<Round | null>(null)
 const VOICE_DELAY = 500
 /** 二度押しの 2 回目とみなす時間（ms）。声が鳴るより前に終わらせる。 */
 const DOUBLE_PRESS = 350
-const PERFECT_VOICE = 'kokona-hanamaru.mp3'
+export const PERFECT_VOICE = 'kokona-hanamaru.mp3'
 /** 1 問目を避ける生徒の数。続けて遊んでも、同じ声から始まらない。 */
 const KEPT_FIRSTS = 5
 
@@ -85,6 +85,8 @@ const voiceFileOf = (question: Question): string | undefined => {
 
 /** 今の問題の声を鳴らし、次の 2 問を先に読む。 */
 const present = ({ questions, at }: Round) => {
+  // 同じ声を前に鳴らせなくても、この問題では初めから試す
+  resetVoice()
   const file = voiceFileOf(questions[at])
   if (!file) {
     return
@@ -215,8 +217,6 @@ export const isPerfect = (round: Round): boolean => {
   const { correct, total } = scoreOf(round)
   return total > 0 && correct === total
 }
-
-export const playPerfectVoice = (): void => void playVoice(PERFECT_VOICE)
 
 /* ---- 始める ---- */
 

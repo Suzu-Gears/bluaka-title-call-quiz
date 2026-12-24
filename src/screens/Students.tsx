@@ -180,7 +180,15 @@ const Achievement = ({ student: { id } }: { student: Student }) => {
           .join(' / ')}
       </p>
       {mixed.length > 0 && (
-        <p>取り違えた生徒: {mixed.map(({ name }) => name).join('、')}</p>
+        <p>
+          取り違えた生徒:{' '}
+          {mixed.map(({ id, name }, i) => (
+            <span key={id} className={css.mixed}>
+              {name}
+              {i + 1 < mixed.length && '、'}
+            </span>
+          ))}
+        </p>
       )}
     </div>
   )

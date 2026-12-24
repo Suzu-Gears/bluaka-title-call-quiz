@@ -51,6 +51,7 @@ export const ChoiceCard = ({
           <StudentName name={name} fit={7} fitNarrow={6} />
         </span>
       </span>
+      {state === 'revealed' && <span className={shared.srOnly}>正解</span>}
       {(state === 'correct' || state === 'wrong') && (
         <span className={css.mark}>
           <JudgeMark result={state} />

@@ -4,7 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { appUpdater } from '@/lib/appUpdate'
-import { resetVoice, unlockOnFirstPress } from '@/platform/voice'
+import { resetVoice, stopVoice, unlockOnFirstPress } from '@/platform/voice'
 import {
   adoptWaiting,
   openSavedCatalog,
@@ -34,10 +34,16 @@ rollStore.subscribe(() => {
 })
 
 placeStore.subscribe(() => {
-  if (!isInQuiz()) {
-    resetVoice()
-    adoptWaiting()
+  if (isInQuiz()) {
+    return
   }
+  if (placeStore.get().screen === 'settings') {
+    // クイズに戻ることがある。声が鳴らなかったことを、覚えておく
+    stopVoice()
+  } else {
+    resetVoice()
+  }
+  adoptWaiting()
 })
 
 openSavedCatalog()

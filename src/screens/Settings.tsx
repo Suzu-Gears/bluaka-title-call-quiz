@@ -9,6 +9,7 @@ import { clearStorage } from '@/platform/storage'
 import {
   downloadStore,
   openDownloads,
+  recheckDownloads,
   startDownload,
   stopDownload,
 } from '@/state/downloads'
@@ -208,6 +209,7 @@ const Repair = () => {
   const clearCaches = async () => {
     setBusy(true)
     await appUpdater.clearCaches()
+    recheckDownloads()
     setBusy(false)
     showToast('キャッシュを消しました')
   }

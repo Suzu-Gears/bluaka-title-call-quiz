@@ -2,7 +2,6 @@ import type { Clip, Student, StudentId } from '@/core/catalog'
 import { sample } from '@/core/random'
 import type { Reply } from '@/core/round'
 import { studentImageUrl } from '@/platform/assets'
-import { playVoice } from '@/platform/voice'
 import { isJustMoved } from '@/state/quiz'
 import { settingsStore } from '@/state/settings'
 import { useStore } from '@/store'
@@ -11,6 +10,7 @@ import { ChoiceCardSlanted } from '@/ui/ChoiceCardSlanted'
 import { ChoiceGrid } from '@/ui/ChoiceGrid'
 
 import { useRoll } from './roll'
+import { useListen } from './useListen'
 
 export interface AnswerProps {
   /** 正解の生徒と、その声。 */
@@ -23,11 +23,15 @@ export interface AnswerProps {
   onReply: (reply: Reply) => void
 }
 
-/** 答え合わせの後に押すと、その生徒の声を聴ける。 */
-export const playStudent = (student: Student): void => {
-  const clip = sample(student.clips, Math.random)
-  if (clip) {
-    void playVoice(clip.file)
+/** 答え合わせの後に、カードを押すと聴ける声。正解の生徒は、問題の声。 */
+export const useCompare = (correct: Student, clip: Clip) => {
+  const listen = useListen()
+  return (student: Student): void => {
+    const heard =
+      student.id === correct.id ? clip : sample(student.clips, Math.random)
+    if (heard) {
+      void listen(heard.file)
+    }
   }
 }
 
@@ -51,6 +55,7 @@ export const ChoiceAnswer = ({
 }: Props) => {
   const { byId } = useRoll()
   const { slantedCards } = useStore(settingsStore)
+  const compare = useCompare(correct, clip)
   const Card = slantedCards ? ChoiceCardSlanted : ChoiceCard
 
   const stateOf = (id: StudentId): ChoiceState => {
@@ -68,11 +73,7 @@ export const ChoiceAnswer = ({
     if (!answer) {
       onReply({ kind: 'pick', students: [student.id] })
     } else if (!isJustMoved()) {
-      if (student.id === correct.id) {
-        void playVoice(clip.file)
-      } else {
-        playStudent(student)
-      }
+      compare(student)
     }
   }
 
