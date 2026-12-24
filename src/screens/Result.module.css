@@ -34,20 +34,6 @@
     margin-left: 14px;
   }
 
-  .perfect {
-    display: grid;
-    gap: 4px;
-    justify-items: center;
-    justify-self: center;
-    color: var(--ba-ink);
-    font-size: var(--ba-fs-md);
-  }
-
-  .stamp {
-    width: 148px;
-    height: auto;
-  }
-
   .panel {
     display: grid;
     gap: 8px;
@@ -57,10 +43,68 @@
     box-shadow: var(--ba-sh-bar);
   }
 
+  .mission {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
   .goals {
     display: grid;
     gap: 4px;
     padding-inline: 6px;
+  }
+
+  /* 印は赤いインクだけの絵なので、白い板の上に押す */
+  .perfect {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+    width: 108px;
+    margin-inline: auto 6px;
+    color: var(--ba-ink);
+    line-height: 1.2;
+    text-align: center;
+    /* 「100点満点、」の後だけで折り返す */
+    word-break: keep-all;
+  }
+
+  .stamp {
+    width: 96px;
+    height: 96px;
+    transform: rotate(-10deg);
+  }
+
+  /* 0.5 秒は、声が鳴り始めるまでの間（state/quiz.ts の VOICE_DELAY）と同じ */
+  .fresh .stamp {
+    animation: press 260ms cubic-bezier(0.3, 0.7, 0.3, 1) 500ms both;
+  }
+
+  .fresh span {
+    animation: appear 200ms linear 620ms both;
+  }
+
+  @keyframes press {
+    from {
+      opacity: 0;
+      transform: rotate(-10deg) scale(1.9);
+    }
+
+    55% {
+      opacity: 1;
+      transform: rotate(-10deg) scale(0.93);
+    }
+
+    75% {
+      transform: rotate(-10deg) scale(1.03);
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
   }
 
   .note {

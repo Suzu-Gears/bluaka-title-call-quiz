@@ -10,14 +10,15 @@ const open = async (page: Page, width: number, height: number, query = '') => {
   await page.evaluate(() => document.fonts.ready)
 }
 
-/** 名前が 3 行以上になるか、置き場所(札か、台紙の下)からはみ出すものを集める */
-const measureNames = (page: Page, partName: string) =>
-  part(page, partName).evaluate((section) => {
+/** 名前が most 行を超えるか、置き場所(札か、台紙の下)からはみ出すものを集める */
+const measureNames = (page: Page, partName: string, most = 2) =>
+  part(page, partName).evaluate((section, most) => {
     const places = [
       ...section.querySelectorAll(
         'button :is([class*=_tag_], [class*=_caption_])',
       ),
     ]
+    const spans: { left: number; right: number }[] = []
     const bad = places.flatMap((place) => {
       const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT)
       const lines: { left: number; right: number; top: number }[] = []
@@ -35,24 +36,25 @@ const measureNames = (page: Page, partName: string) =>
       }
       const box = place.getBoundingClientRect()
       const rows = new Set(lines.map(({ top }) => Math.round(top))).size
-      const over = Math.max(
-        box.left - Math.min(...lines.map(({ left }) => left)),
-        Math.max(...lines.map(({ right }) => right)) - box.right,
-      )
+      const left = Math.min(...lines.map((line) => line.left))
+      const right = Math.max(...lines.map((line) => line.right))
+      spans.push({ left, right })
+      const over = Math.max(box.left - left, right - box.right)
       // 札は斜めなので、1 行の名前は箱いっぱいだと辺に触れる
       const limit = rows === 1 && place.matches('[class*=_tag_]') ? -0.5 : 0.6
-      return rows > 2 || over > limit
+      return rows > most || over > limit
         ? [`${place.textContent} ${rows}行 ${over.toFixed(1)}px`]
         : []
     })
-    return { count: places.length, bad }
-  })
+    return { count: places.length, bad, spans }
+  }, most)
 
 for (const [width, height] of [
   [320, 568],
   [320, 900],
   [360, 800],
   [375, 812],
+  [393, 852],
   [402, 874],
   [430, 932],
 ]) {
@@ -62,13 +64,11 @@ for (const [width, height] of [
       await page.request.get('/data/final.json')
     ).json()
     for (const name of ['4択の状態', '生徒名簿', '生徒選択', '結果']) {
-      expect(await measureNames(page, name), name).toEqual({
+      expect(await measureNames(page, name), name).toMatchObject({
         count: entries.length,
         bad: [],
       })
     }
-    // 間違えた問題は、1 人につき正解と自分の答えの 2 枚。最後は飛ばした問題
-    expect((await measureNames(page, '間違えた問題')).bad).toEqual([])
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - innerWidth,
     )
@@ -168,6 +168,32 @@ test('生徒選択は、選んだ順の番号を付け、上限で残りを止�
   await expect(card('イオリ')).toHaveAccessibleName('イオリ 3番目')
   await expect(card('ハナコ')).toBeEnabled()
 })
+
+for (const width of [320, 375, 393, 402, 430]) {
+  test(`間違えた問題は、並んだ 2 人の名前がつながらない ${width}`, async ({
+    page,
+  }) => {
+    await open(page, width, 812, '&all')
+    const missed = part(page, '間違えた問題')
+    // 結果の画面では、画面と板の余白の分だけ、部品一覧より狭い
+    await missed
+      .getByRole('list')
+      .evaluate((list) => (list.style.width = `${innerWidth - 52}px`))
+    // 長い衣装名は、名前の後と衣装名の途中の 2 か所で折る
+    const { bad, spans } = await measureNames(page, '間違えた問題', 3)
+    expect(bad).toEqual([])
+    const gaps = spans.flatMap(({ left }, index) =>
+      index % 2 === 1 ? [left - spans[index - 1].right] : [],
+    )
+    expect(Math.min(...gaps)).toBeGreaterThan(2)
+
+    // ○は、隣の自分の答えに掛からない
+    const pair = missed.getByRole('listitem').first()
+    const mark = (await pair.locator('[class*=_mark_]').first().boundingBox())!
+    const mine = (await pair.locator('[class*=_board_]').last().boundingBox())!
+    expect(mark.x + mark.width).toBeLessThan(mine.x)
+  })
+}
 
 test('列の数', async ({ page }) => {
   const columns = (name: string) =>

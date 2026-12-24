@@ -8,6 +8,7 @@ import {
   countAnswers,
   goNext,
   hit,
+  judged,
   message,
   openApp,
   press,
@@ -189,12 +190,24 @@ test('満点なら、ココナのはなまるが出る', async ({ page }) => {
   await start(page)
   await hit(page)
   await goNext(page, '結果を見る')
-  await expect(page.getByText('100点満点、花丸です！')).toBeVisible()
+  const stamp = page.getByRole('button', { name: /100点満点、花丸です！/ })
+  await expect(stamp).toBeVisible()
+  await expect(stamp).toHaveClass(/fresh/)
   await expect(page.getByRole('button', { name: /人を復習/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     '任務',
     '正解した問題',
   ])
+
+  // 設定から戻ったときや、開き直したときは、声が鳴らないので動きも繰り返さない
+  await press(page, '設定')
+  await expect(stamp).toHaveCount(0)
+  await page.goBack()
+  await expect(stamp).toBeVisible()
+  await expect(stamp).not.toHaveClass(/fresh/)
+  await page.reload()
+  await expect(stamp).toBeVisible()
+  await expect(stamp).not.toHaveClass(/fresh/)
 })
 
 test('間違えた問題は、正解と自分の答えを並べて、聴き比べられる', async ({
@@ -226,8 +239,10 @@ test('間違えた問題は、正解と自分の答えを並べて、聴き比�
   const pairs = page.getByRole('listitem').filter({ hasText: '自分の答え' })
   await expect(pairs).toHaveCount(2)
   const cards = (index: number) => pairs.nth(index).getByRole('button')
-  await expect(cards(0).first()).toHaveAccessibleName(`正解 ${missed}`)
-  await expect(cards(0).last()).toHaveAccessibleName(`不正解 ${picked.name}`)
+  await expect(cards(0).first()).toHaveAccessibleName(judged('正解', missed))
+  await expect(cards(0).last()).toHaveAccessibleName(
+    judged('不正解', picked.name),
+  )
   const asked = page.waitForRequest((request) =>
     picked.clips.some(({ file }) => request.url().endsWith(file)),
   )
@@ -236,11 +251,18 @@ test('間違えた問題は、正解と自分の答えを並べて、聴き比�
   await asked
   // 飛ばした問題は、自分の答えのカードを押せない
   await expect(cards(1)).toHaveCount(1)
-  await expect(cards(1)).toHaveAccessibleName(`正解 ${passed}`)
+  await expect(cards(1)).toHaveAccessibleName(judged('正解', passed))
   await expect(pairs.last()).toContainText('スキップ')
   await expect(
-    page.getByRole('button', { name: `正解 ${right}`, exact: true }),
+    page.getByRole('button', { name: judged('正解', right) }),
   ).toBeVisible()
+
+  // 文字を 200% にしたときの幅でも、横にはみ出さない
+  await page.setViewportSize({ width: 188, height: 406 })
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - innerWidth,
+  )
+  expect(overflow).toBe(0)
 })
 
 test('間違えた生徒だけで、もう一度始められる', async ({ page }) => {
@@ -325,7 +347,7 @@ test.describe('名前入力', () => {
       '間違えた問題',
     ])
     await expect(
-      page.getByRole('button', { name: `不正解 ${typed}`, exact: true }),
+      page.getByRole('button', { name: judged('不正解', typed) }),
     ).toBeVisible()
   })
 
@@ -451,6 +473,7 @@ test.describe('声が鳴らないとき', () => {
     await expect(
       page.getByText('音声が鳴らなかった1問は数えていません'),
     ).toBeVisible()
+    await expect(page.getByText('間違えた問題')).toHaveCount(0)
     expect(await countAnswers(page)).toBe(1)
   })
 
@@ -525,7 +548,7 @@ test.describe('声が鳴らないとき', () => {
     await page.route('**/audio/**', (route) => route.abort())
     await page.reload()
     await goNext(page, '結果を見る')
-    await press(page, `正解 ${name}`)
+    await press(page, judged('正解', name))
     await expect(
       page.getByRole('alert').getByText('音声を再生できません'),
     ).toBeVisible()
@@ -588,7 +611,7 @@ test.describe('声が鳴らないとき', () => {
     const repair = await breakVoices(page)
     await page.reload()
     await goNext(page, '結果を見る')
-    await press(page, `正解 ${name}`)
+    await press(page, judged('正解', name))
     await expect(
       page.getByRole('alert').getByText('音声を再生できません'),
     ).toBeVisible()

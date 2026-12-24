@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { sample } from '@/core/random'
 import {
@@ -8,7 +8,8 @@ import {
   scoreOf,
   type Round,
 } from '@/core/round'
-import { assetUrl, studentImageUrl } from '@/platform/assets'
+import { studentImageUrl } from '@/platform/assets'
+import { voiceStore } from '@/platform/voice'
 import { back, placeStore, replace } from '@/state/nav'
 import {
   isPerfect,
@@ -22,6 +23,7 @@ import { settingsStore } from '@/state/settings'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
+import { cx } from '@/ui/cx'
 import { GoalRow } from '@/ui/GoalRow'
 import { MissedList } from '@/ui/MissedList'
 import { ResultCard } from '@/ui/ResultCard'
@@ -30,6 +32,7 @@ import { SectionHead } from '@/ui/SectionHead'
 
 import { pickedOf } from './ChoiceAnswer'
 import { Page } from './Page'
+import stampUrl from './perfect-stamp.webp'
 import { RecordNotice } from './RecordNotice'
 import css from './Result.module.css'
 import { useRoll } from './roll'
@@ -49,6 +52,28 @@ const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
     {children}
   </section>
 )
+
+/** 満点のはなまる。全問を終えた直後だけ、ココナの声に合わせて押す。 */
+const PerfectStamp = ({ onClick }: { onClick: () => void }) => {
+  const [fresh] = useState(() => {
+    const { file, status } = voiceStore.get()
+    return file === PERFECT_VOICE && status === 'playing'
+  })
+  return (
+    <button
+      type="button"
+      className={cx(css.perfect, fresh && css.fresh)}
+      onClick={onClick}
+    >
+      <img
+        src={stampUrl}
+        alt="ココナのはなまるスタンプ"
+        className={css.stamp}
+      />
+      <span>100点満点、花丸です！</span>
+    </button>
+  )
+}
 
 export const Result = ({ round }: { round: Round }) => {
   const { byId, voiced } = useRoll()
@@ -120,29 +145,20 @@ export const Result = ({ round }: { round: Round }) => {
           </p>
         </div>
         <RecordNotice />
-        {perfect && (
-          <button
-            type="button"
-            className={css.perfect}
-            onClick={() => void listen(PERFECT_VOICE)}
-          >
-            <img
-              src={assetUrl('kokona-stamp.png')}
-              alt="ココナのはなまるスタンプ"
-              className={css.stamp}
-            />
-            100点満点、花丸です！
-          </button>
-        )}
         <Panel title="任務">
-          <ul className={css.goals}>
-            <GoalRow goal="最後まで回答する" done />
-            <GoalRow
-              goal="半分以上正解する"
-              done={total > 0 && correct * 2 >= total}
-            />
-            <GoalRow goal="全問正解する" done={perfect} />
-          </ul>
+          <div className={css.mission}>
+            <ul className={css.goals}>
+              <GoalRow goal="最後まで回答する" done />
+              <GoalRow
+                goal="半分以上正解する"
+                done={total > 0 && correct * 2 >= total}
+              />
+              <GoalRow goal="全問正解する" done={perfect} />
+            </ul>
+            {perfect && (
+              <PerfectStamp onClick={() => void listen(PERFECT_VOICE)} />
+            )}
+          </div>
         </Panel>
         {silent > 0 && (
           <p className={css.note}>
