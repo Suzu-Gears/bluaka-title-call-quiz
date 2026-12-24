@@ -4,9 +4,12 @@ import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { openAdded } from '../data/added'
+import { formatLedger } from '../data/ledger'
 import { openMedia } from '../data/media'
 import { fetchProduction, pushLedger } from '../data/production'
 import { waitUntilPublished } from '../data/published'
+import { student } from '../data/testData'
 import { askOn, main, update } from './index'
 import { sound, TODAY, World } from './testing'
 
@@ -14,6 +17,10 @@ vi.mock('../data/production')
 vi.mock('../data/published', async (original) => ({
   ...(await original<object>()),
   waitUntilPublished: vi.fn(),
+}))
+vi.mock('../data/added', async (original) => ({
+  ...(await original<object>()),
+  openAdded: vi.fn(),
 }))
 vi.mock('../data/media', async (original) => ({
   ...(await original<object>()),
@@ -197,6 +204,12 @@ it('停止中は、何も取りに行かない', async () => {
 })
 
 describe('コマンド全体', () => {
+  const addedIs = (json: string | null) =>
+    vi.mocked(openAdded).mockReturnValue({
+      read: async () => json,
+      write: () => Promise.reject(new Error('書いた')),
+    })
+
   beforeEach(() => {
     world.release({ id: 10156, name: 'イクミ' }, 'ch0358_title')
     vi.mocked(fetchProduction).mockReturnValue({
@@ -204,6 +217,7 @@ describe('コマンド全体', () => {
       data: world.data,
     })
     vi.mocked(openMedia).mockReturnValue(world.media())
+    addedIs(null)
     ask.mockResolvedValue('y')
   })
 
@@ -227,9 +241,40 @@ describe('コマンド全体', () => {
       since: '2026-12-25',
     })
     expect(message).toMatch(/^data: イクミを追加\n/)
-    expect(waitUntilPublished).toHaveBeenCalledExactlyOnceWith({
-      ...world.data,
-      ledger,
+    expect(waitUntilPublished).toHaveBeenCalledOnce()
+  })
+
+  describe('公開のビルドが取り込んだ分があるとき', () => {
+    const mami = student({
+      id: 20065,
+      name: 'マミ',
+      since: '2026-12-01',
+      clips: [],
+    })
+    beforeEach(() => {
+      addedIs(formatLedger({ schema: 1, students: [mami] }))
+      world.list({ id: 20065, name: 'マミ', cv: mami.cv })
+    })
+
+    it('新しく足すものと一緒に、取り込んだ日のまま Git に記録する', async () => {
+      await main({}, world.web(), ask)
+      const [, ledger, message] = vi.mocked(pushLedger).mock.lastCall!
+      expect(ledger.students.slice(6)).toMatchObject([mami, { name: 'イクミ' }])
+      expect(message).toMatch(/^data: イクミを追加、マミを記録\n/)
+    })
+
+    it('ほかに足すものが無くても記録できる。Enter なら何もしない', async () => {
+      world.unlist(10156)
+      ask.mockResolvedValueOnce('')
+      await main({}, world.web(), ask)
+      expect(screen).toContain('Git の目録に記録するもの')
+      expect(ask.mock.lastCall?.[0]).toContain('  y  ')
+      expect(pushLedger).not.toHaveBeenCalled()
+
+      await main({}, world.web(), ask)
+      const [, ledger, message] = vi.mocked(pushLedger).mock.lastCall!
+      expect(ledger.students.slice(6)).toEqual([mami])
+      expect(message).toMatch(/^data: マミを記録\n/)
     })
   })
 

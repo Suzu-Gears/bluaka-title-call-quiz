@@ -127,7 +127,12 @@ describe('R2', () => {
       'if-none-match': '*',
       'content-type': 'audio/mpeg',
     })
-    await expect(media.put(VOICE, bytes)).rejects.toThrow()
+    await expect(media.put(VOICE, Buffer.from('別の音声'))).rejects.toThrow()
+  })
+
+  it('同じ中身が先に置いてあれば、置けたことにする', async () => {
+    await media.put(VOICE, bytes)
+    expect(puts).toHaveLength(1)
   })
 })
 
