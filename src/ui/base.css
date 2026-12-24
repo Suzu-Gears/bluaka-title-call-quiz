@@ -64,7 +64,7 @@
     background: #dfe5ed;
     color: var(--ba-text);
     font-family:
-      'M PLUS Rounded 1c', 'Kosugi Maru', 'Hiragino Maru Gothic ProN',
+      latin, 'M PLUS Rounded 1c', 'Kosugi Maru', 'Hiragino Maru Gothic ProN',
       sans-serif;
     font-size: var(--ba-fs-body);
     font-synthesis: none;
