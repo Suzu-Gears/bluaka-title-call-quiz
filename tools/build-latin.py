@@ -35,6 +35,7 @@ UPM = 2048
 BOLD = 10.5  # 線の両側を太らせる量。縦の線が STEM と同じ太さになる
 ROUND = (48, 41)  # 角の丸み。つなぎ目が切れない範囲で大きい方から選ぶ。線の太さの半分に近いほど端が半円になる
 ROUND_DIGIT = 39  # 数字の丸み。3 や 5 の細いつなぎ目に段ができない大きさ
+SMOOTH = 28  # つなぎ目の段をならす大きさ。大きすぎると、a や e の端の丸みまで埋まる
 STEM = 107  # 直線の大文字を組む線の太さ。ゲームの数字の線と同じ
 WIDTH = 0.93  # 幅
 DIGIT = 510  # 数字の字送り
@@ -74,7 +75,9 @@ def rounded(shape, erode):
             # 部分がつながるか、開いた丸が閉じる切れ端だけを戻す
             if then[0] < now[0] or (then[0] == now[0] and now[1] < then[1] <= want[1]):
                 result = joined
-    return result
+    # 戻した切れ端との境目に残る段を、元の形からはみ出さない範囲で埋める
+    filled = result.buffer(SMOOTH, quad_segs=24).buffer(-SMOOTH, quad_segs=24)
+    return filled.intersection(shape).union(result)
 
 
 def soften(shape, most, least):
