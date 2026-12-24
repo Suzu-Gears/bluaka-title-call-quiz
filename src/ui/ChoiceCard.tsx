@@ -6,18 +6,31 @@ import shared from './shared.module.css'
 import { StudentImage } from './StudentImage'
 import { StudentName } from './StudentName'
 
-export type ChoiceState = 'idle' | 'selected' | Judgement | 'dimmed'
+/** revealed は、答えずに飛ばしたときの正解。当たったように見えないよう○を付けない */
+export type ChoiceState =
+  | 'idle'
+  | 'selected'
+  | Judgement
+  | 'revealed'
+  | 'dimmed'
 
 type Props = {
   name: string
   image: string
   state: ChoiceState
+  disabled?: boolean
   /** 答え合わせのあとも呼ぶ。声の聴き比べに使う */
   onClick: () => void
 }
 
 /** 4択の 1 枚。ChoiceGrid の中に置く。 */
-export const ChoiceCard = ({ name, image, state, onClick }: Props) => {
+export const ChoiceCard = ({
+  name,
+  image,
+  state,
+  disabled = false,
+  onClick,
+}: Props) => {
   const choosing = state === 'idle' || state === 'selected'
   return (
     <button
@@ -29,7 +42,8 @@ export const ChoiceCard = ({ name, image, state, onClick }: Props) => {
         state !== 'idle' && cards[state],
       )}
       aria-pressed={choosing ? state === 'selected' : undefined}
-      onClick={onClick}
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
     >
       <StudentImage src={image} eager />
       <span className={css.label}>

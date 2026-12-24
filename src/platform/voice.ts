@@ -20,9 +20,20 @@ export interface VoiceState {
   /** 声のある範囲のうち、どこまで鳴ったか（0〜1）。 */
   progress: number
   levels?: readonly number[]
+  /** 鳴らせなくて、まだ一度も聴けていない。読み直している間も続く。 */
+  unheard: boolean
+}
+
+const NOTHING: VoiceState = {
+  file: null,
+  status: 'idle',
+  progress: 0,
+  unheard: false,
 }
 
 const LOAD_TIMEOUT = 8000
+/** 通話中の iPhone などでは、play() がいつまでも返事をしないことがある。 */
+const START_TIMEOUT = 3000
 /** これより早く読めたときは、読み込み中の印を出さない。ちらつくだけなので。 */
 const LOADING_DELAY = 300
 /** 読んだ声を持っておく数。4 択の 1 問と、先読みの 2 問が入る。 */
@@ -36,11 +47,7 @@ interface Voice {
   wave?: Wave
 }
 
-export const voiceStore = createStore<VoiceState>({
-  file: null,
-  status: 'idle',
-  progress: 0,
-})
+export const voiceStore = createStore<VoiceState>(NOTHING)
 
 const update = (patch: Partial<VoiceState>) =>
   voiceStore.set({ ...voiceStore.get(), ...patch })
@@ -67,12 +74,15 @@ const waveIn = async (bytes: ArrayBuffer): Promise<Wave | undefined> => {
   }
 }
 
-const fetchVoice = async (file: string): Promise<Voice> => {
+const fetchVoice = async (file: string, afresh: boolean): Promise<Voice> => {
   const response = await fetch(assetUrl(file), {
+    cache: afresh ? 'reload' : 'default',
     signal: AbortSignal.timeout(LOAD_TIMEOUT),
   })
-  if (!response.ok) {
-    throw new Error(`${file}: ${response.status}`)
+  // 置き場所に無いファイルには、200 でトップページが返ることがある
+  const type = response.headers.get('content-type')
+  if (!response.ok || type?.includes('text/html')) {
+    throw new Error(`${file}: ${response.status} ${type}`)
   }
   const bytes = await response.arrayBuffer()
   const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }))
@@ -80,8 +90,9 @@ const fetchVoice = async (file: string): Promise<Voice> => {
   return { url, wave: await waveIn(bytes) }
 }
 
-const load = (file: string): Promise<Voice> => {
-  const voice = voices.get(file) ?? fetchVoice(file)
+/** afresh なら、ブラウザのキャッシュも使わずに取り直す。 */
+const load = (file: string, afresh = false): Promise<Voice> => {
+  const voice = voices.get(file) ?? fetchVoice(file, afresh)
   // 入れ直して、使った順に並べる
   voices.delete(file)
   voices.set(file, voice)
@@ -114,7 +125,7 @@ const follow = ({ wave }: Voice, mine: number) => {
       return
     }
     if (audio.error) {
-      update({ status: 'failed', progress: 0 })
+      update({ status: 'failed', progress: 0, unheard: true })
       return
     }
     if (audio.paused || audio.ended) {
@@ -133,34 +144,38 @@ const follow = ({ wave }: Voice, mine: number) => {
   step()
 }
 
+const startAudio = () =>
+  Promise.race([
+    audio.play(),
+    wait(START_TIMEOUT).then(() => {
+      throw new Error('鳴り始めない')
+    }),
+  ])
+
 /** 頭から鳴らす。delay は鳴らすまでの間（ms）。その間に読んでおく。 */
 export const playVoice = async (file: string, delay = 0): Promise<void> => {
   const mine = ++turn
   const isLatest = () => mine === turn
   audio.pause()
-  const { file: previous, levels } = voiceStore.get()
-  voiceStore.set({
-    file,
-    status: 'playing',
-    progress: 0,
-    levels: previous === file ? levels : undefined,
-  })
+  const last = voiceStore.get()
+  const { levels, unheard } = last.file === file ? last : NOTHING
+  voiceStore.set({ file, status: 'playing', progress: 0, levels, unheard })
   const slow = setTimeout(
     () => isLatest() && update({ status: 'loading' }),
     Math.max(delay, LOADING_DELAY),
   )
   try {
     const [voice] = await Promise.all([
-      load(file).finally(() => clearTimeout(slow)),
+      load(file, unheard).finally(() => clearTimeout(slow)),
       wait(delay),
     ])
     if (!isLatest()) {
       return
     }
     audio.src = voice.url
-    await audio.play()
+    await startAudio()
     if (isLatest()) {
-      update({ status: 'playing', levels: voice.wave?.levels })
+      update({ status: 'playing', levels: voice.wave?.levels, unheard: false })
       follow(voice, mine)
     }
   } catch (error) {
@@ -168,9 +183,14 @@ export const playVoice = async (file: string, delay = 0): Promise<void> => {
       return
     }
     // 開き直した直後など、まだ押されていない画面では鳴らせない。押せば鳴る
-    const isBlocked =
-      error instanceof DOMException && error.name === 'NotAllowedError'
-    update({ status: isBlocked ? 'idle' : 'failed', progress: 0 })
+    if (error instanceof DOMException && error.name === 'NotAllowedError') {
+      update({ status: 'idle', progress: 0 })
+      return
+    }
+    // 後から急に鳴り出したり、壊れた中身を使い回したりしないようにする
+    audio.pause()
+    voices.delete(file)
+    update({ status: 'failed', progress: 0, unheard: true })
   }
 }
 
@@ -180,6 +200,12 @@ export const stopVoice = (): void => {
   if (voiceStore.get().status !== 'idle') {
     update({ status: 'idle', progress: 0 })
   }
+}
+
+/** 止めて、何を聴いていたかも忘れる。問題や画面が替わるときに使う。 */
+export const resetVoice = (): void => {
+  stopVoice()
+  voiceStore.set(NOTHING)
 }
 
 /** 起動時に 1 回呼ぶ。最初に押されたときに、後から鳴らせるようにする。 */

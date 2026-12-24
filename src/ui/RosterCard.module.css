@@ -29,7 +29,7 @@
     line-height: 18px;
   }
 
-  .playing {
+  .current {
     --paper: var(--ba-cyan);
     --caption-ink: var(--ba-ink);
   }

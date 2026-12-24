@@ -45,7 +45,7 @@ export const totalsStore = createStore<Totals>(
  */
 export const recordProblemStore = createStore<'newer' | 'unsaved' | null>(null)
 
-/** 読めなければ新しく作る。 */
+/** 読めなければ新しく作る。新しい版の記録があれば、その知らせも出す。 */
 const read = (): Saved => {
   const raw = readSaved('records')
   const records = isObject(raw) ? parseRecords(raw.records) : 'broken'
@@ -73,6 +73,9 @@ export const recordAnswers = (answers: readonly NewAnswer[]): void => {
     return
   }
   const saved = read()
+  if (recordProblemStore.get() === 'newer') {
+    return
+  }
   const now = Date.now() / 1000
   write({
     ...saved,
@@ -92,12 +95,12 @@ const adoptLegacy = (saved: Saved, names: NameIndex): Saved => {
   if (!legacy || Object.keys(legacy.sheet).length === 0) {
     return saved
   }
-  // 同期していた記録は、ほかの端末の分と混ざっている
+  // 同期やファイルの読み込みをした記録は、ほかの端末の分と混ざっている
+  const isMixed =
+    readOldText('syncCode.v1') || readOldText('proficiencyUpdatedAt.v1')
   const legacySheet =
     saved.legacySheet ??
-    (readOldText('syncCode.v1')
-      ? LEGACY_SHEET_ID
-      : legacySheetIdOf(saved.device))
+    (isMixed ? LEGACY_SHEET_ID : legacySheetIdOf(saved.device))
   const old: Records = {
     ...emptyRecords(),
     sheets: { [legacySheet]: legacy.sheet },
@@ -109,9 +112,14 @@ const adoptLegacy = (saved: Saved, names: NameIndex): Saved => {
   }
 }
 
-/** 起動時に、目録がそろってから 1 回呼ぶ。 */
+/** 目録がそろったときと、入れ替わったときに呼ぶ。 */
 export const openRecords = (names: NameIndex): void => {
   write(adoptLegacy(read(), names))
 }
 
-onSavedElsewhere('records', () => totalsStore.set(totalsOf(read().records)))
+onSavedElsewhere('records', () => {
+  const { records } = read()
+  if (recordProblemStore.get() !== 'newer') {
+    totalsStore.set(totalsOf(records))
+  }
+})

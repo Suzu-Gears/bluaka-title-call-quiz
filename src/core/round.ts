@@ -1,4 +1,4 @@
-import type { Student, StudentId } from './catalog'
+import type { Student, StudentId, StudentKind } from './catalog'
 import type { NewAnswer } from './records'
 
 /**
@@ -35,8 +35,9 @@ export type Reply =
 export type Target = 'all' | 'uncleared' | 'weak'
 
 export type Source =
-  | { kind: 'normal'; target: Target }
-  | { kind: 'retry' }
+  /** kinds は出題した生徒の種類。名前の候補を、この中から出す。 */
+  | { kind: 'normal'; target: Target; kinds: StudentKind[] }
+  | { kind: 'retry'; kinds: StudentKind[] }
   | { kind: 'challenge'; code: string }
 
 export interface Round {
@@ -118,6 +119,10 @@ export const scoreOf = ({ questions, replies }: Round): Score => {
   }
 }
 
+/** 正答率（%）。1 問でも間違えていたら 100 にしない。 */
+export const percentOf = ({ correct, total }: Score): number =>
+  Math.floor((correct * 100) / total)
+
 /** 間違えた生徒。「間違えた生徒だけもう一度」に使う。 */
 export const missedStudents = ({ questions, replies }: Round): StudentId[] => [
   ...new Set(
@@ -138,7 +143,12 @@ export const resumeRound = (
   students: ReadonlyMap<StudentId, Student>,
 ): { round: Round; removed: number } | null => {
   const round = saved as Round | null
-  if (round?.v !== 1) {
+  if (
+    round?.v !== 1 ||
+    !Array.isArray(round.questions) ||
+    !Array.isArray(round.replies) ||
+    !(round.at <= round.replies.length)
+  ) {
     return null
   }
   // 組み合わせの札は voices と同じ顔ぶれなので、別に見なくてよい

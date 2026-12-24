@@ -20,7 +20,6 @@
     line-height: 17px;
   }
 
-  /* StudentName の fitNarrow と同じ境目 */
   @container (max-width: 127px) {
     .tag {
       margin-inline: 1px;

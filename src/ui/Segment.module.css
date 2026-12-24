@@ -44,12 +44,6 @@
     color: var(--ba-off-ink);
   }
 
-  /* 斜体の字はフォントに無いので、ブラウザに傾けさせる(base.css では止めている) */
-  .italic {
-    font-style: italic;
-    font-synthesis: style;
-  }
-
   /* 続いた形なので、押しても縮めない */
   .cell:active:not([aria-disabled='true'])::before {
     filter: brightness(0.94);

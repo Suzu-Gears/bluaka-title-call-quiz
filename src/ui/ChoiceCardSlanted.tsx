@@ -15,6 +15,7 @@ export const ChoiceCardSlanted: typeof ChoiceCard = ({
   name,
   image,
   state,
+  disabled = false,
   onClick,
 }) => (
   <button
@@ -25,7 +26,8 @@ export const ChoiceCardSlanted: typeof ChoiceCard = ({
       css.card,
       state !== 'idle' && cards[state],
     )}
-    onClick={onClick}
+    aria-disabled={disabled || undefined}
+    onClick={disabled ? undefined : onClick}
   >
     <span className={css.photo}>
       <span className={css.pane}>

@@ -11,7 +11,12 @@ const PREFIX = 'bluaka-title-call-quiz/'
 const OLD_PREFIX = 'bluaka-title-call-quiz2.'
 
 type Key = 'records' | 'settings' | 'round' | 'firsts' | 'catalog'
-type OldKey = 'proficiency.v1' | 'ui-settings.v1' | 'syncCode.v1'
+type OldKey =
+  | 'proficiency.v1'
+  /** 同期やファイルの読み込みで、記録を合わせた日時。 */
+  | 'proficiencyUpdatedAt.v1'
+  | 'syncCode.v1'
+  | 'ui-settings.v1'
 
 const unsaved = new Map<string, string>()
 

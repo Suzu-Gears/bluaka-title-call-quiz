@@ -77,15 +77,19 @@ export const refreshCatalog = async (isBusy: () => boolean): Promise<void> => {
     return
   }
   waiting = catalog
-  if (!isBusy()) {
+  if (typeof rollStore.get() === 'string' || !isBusy()) {
     adoptWaiting()
   }
 }
 
 /** 手元の控えがあれば、通信を待たずに使い始める。 */
 export const openSavedCatalog = (): void => {
-  const saved = parseCatalog(readSaved('catalog'))
-  if (saved) {
-    adopt(saved)
+  try {
+    const saved = parseCatalog(readSaved('catalog'))
+    if (saved) {
+      adopt(saved)
+    }
+  } catch {
+    // 中身が壊れた控えは使わず、通信の結果を待つ
   }
 }

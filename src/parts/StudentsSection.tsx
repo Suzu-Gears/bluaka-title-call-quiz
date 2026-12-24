@@ -92,7 +92,7 @@ const RosterDemo = ({ students }: Students) => {
           key={id}
           name={name}
           image={image}
-          playing={id === playing}
+          current={id === playing}
           onClick={() => setPlaying(id === playing ? undefined : id)}
         />
       ))}

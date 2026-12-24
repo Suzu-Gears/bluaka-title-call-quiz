@@ -3,7 +3,7 @@ import { sample } from '@/core/random'
 import type { Reply } from '@/core/round'
 import { studentImageUrl } from '@/platform/assets'
 import { playVoice } from '@/platform/voice'
-import { isJustAnswered } from '@/state/quiz'
+import { isJustMoved } from '@/state/quiz'
 import { settingsStore } from '@/state/settings'
 import { useStore } from '@/store'
 import { ChoiceCard, type ChoiceState } from '@/ui/ChoiceCard'
@@ -34,6 +34,10 @@ export const playStudent = (student: Student): void => {
 export const pickedOf = (answer?: Reply): StudentId | null | undefined =>
   answer?.kind === 'pick' ? answer.students[0] : undefined
 
+/** 正解のカードの見せ方。飛ばした問題では、当てたときと見分けられるようにする。 */
+export const correctStateOf = (answer: Reply): ChoiceState =>
+  answer.kind === 'skip' ? 'revealed' : 'correct'
+
 type Props = AnswerProps & { options: readonly StudentId[] }
 
 /** 4択。押したらすぐに答え合わせをし、同じ場所で聴き比べられるようにする。 */
@@ -54,7 +58,7 @@ export const ChoiceAnswer = ({
       return locked ? 'dimmed' : 'idle'
     }
     return id === correct.id
-      ? 'correct'
+      ? correctStateOf(answer)
       : id === pickedOf(answer)
         ? 'wrong'
         : 'dimmed'
@@ -62,10 +66,8 @@ export const ChoiceAnswer = ({
 
   const press = (student: Student) => {
     if (!answer) {
-      if (!locked) {
-        onReply({ kind: 'pick', students: [student.id] })
-      }
-    } else if (!isJustAnswered()) {
+      onReply({ kind: 'pick', students: [student.id] })
+    } else if (!isJustMoved()) {
       if (student.id === correct.id) {
         void playVoice(clip.file)
       } else {
@@ -87,6 +89,7 @@ export const ChoiceAnswer = ({
               answer && student.id === correct.id ? clip.image : student.id,
             )}
             state={stateOf(student.id)}
+            disabled={locked}
             onClick={() => press(student)}
           />
         ))}

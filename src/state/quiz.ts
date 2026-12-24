@@ -12,6 +12,7 @@ import {
   scoreOf,
   startRound,
   voicesOf,
+  type Phase,
   type Question,
   type Reply,
   type Round,
@@ -20,7 +21,7 @@ import {
 } from '@/core/round'
 import { studentImageUrl } from '@/platform/assets'
 import { newId, onSavedElsewhere, readSaved, save } from '@/platform/storage'
-import { playVoice, prepareVoices } from '@/platform/voice'
+import { playVoice, prepareVoices, resetVoice } from '@/platform/voice'
 
 import { createStore } from '@/store'
 import { rollStore } from './catalog'
@@ -34,7 +35,7 @@ export const roundStore = createStore<Round | null>(null)
 
 /** 問題が出てから声が鳴るまでの間（ms）。画面が切り替わったと分かる長さ。 */
 const VOICE_DELAY = 500
-/** 答えた直後の二度押しを、次の操作と取り違えないための時間（ms）。 */
+/** 二度押しの 2 回目とみなす時間（ms）。声が鳴るより前に終わらせる。 */
 const DOUBLE_PRESS = 350
 const PERFECT_VOICE = 'kokona-hanamaru.mp3'
 /** 1 問目を避ける生徒の数。続けて遊んでも、同じ声から始まらない。 */
@@ -74,7 +75,7 @@ export const planFor = (
 /* ---- 声と画像 ---- */
 
 /** 問題の声のファイル。 */
-export const voiceFileOf = (question: Question): string | undefined => {
+const voiceFileOf = (question: Question): string | undefined => {
   const roll = rollStore.get()
   const [{ student, clip }] = voicesOf(question)
   return typeof roll === 'string'
@@ -83,12 +84,12 @@ export const voiceFileOf = (question: Question): string | undefined => {
 }
 
 /** 今の問題の声を鳴らし、次の 2 問を先に読む。 */
-const present = ({ questions, at }: Round, delay: number) => {
+const present = ({ questions, at }: Round) => {
   const file = voiceFileOf(questions[at])
   if (!file) {
     return
   }
-  void playVoice(file, delay)
+  void playVoice(file, VOICE_DELAY)
   const next = questions.slice(at + 1, at + 3)
   void prepareVoices(next.flatMap((question) => voiceFileOf(question) ?? []))
   for (const question of next) {
@@ -97,90 +98,122 @@ const present = ({ questions, at }: Round, delay: number) => {
   }
 }
 
-export const replayVoice = (): void => {
-  const round = roundStore.get()
-  const file = round && voiceFileOf(round.questions[round.at])
-  if (file) {
-    void playVoice(file)
+/* ---- 保存と読み直し ---- */
+
+/** 今の目録に無くて、続きの回から外した問題の数。 */
+export const removedStore = createStore(0)
+
+const readRound = (): ReturnType<typeof resumeRound> => {
+  const roll = rollStore.get()
+  try {
+    return typeof roll === 'string'
+      ? null
+      : resumeRound(readSaved('round'), roll.byId)
+  } catch {
+    // 中身が壊れている。起動できなくなるより、続きをあきらめる
+    return null
   }
+}
+
+/** 保存してある回を開く。目録が替わったときと、別のタブで進んだときも呼ぶ。 */
+export const openRound = (): void => {
+  const shown = roundStore.get()
+  const saved = readRound()
+  if (saved?.round.id !== shown?.id || saved?.round.at !== shown?.at) {
+    // 前の問題の声を残すと、今の問題の声と取り違える
+    resetVoice()
+  }
+  removedStore.set(saved?.removed ?? 0)
+  roundStore.set(saved?.round ?? null)
+}
+
+/** 回が最後に動いた時刻。 */
+let movedAt = -Infinity
+
+const keep = (round: Round) => {
+  save('round', round)
+  removedStore.set(0)
+  roundStore.set(round)
+  movedAt = performance.now()
 }
 
 /* ---- 進める ---- */
 
-const readRound = (): Round | null => {
-  const roll = rollStore.get()
-  return typeof roll === 'string'
-    ? null
-    : (resumeRound(readSaved('round'), roll.byId)?.round ?? null)
-}
+/**
+ * 問題が替わった直後か、答えた直後か。同じ場所のボタンが別の操作に替わるので、
+ * 二度押しの 2 回目を無視するのに使う。
+ */
+export const isJustMoved = (): boolean =>
+  performance.now() - movedAt < DOUBLE_PRESS
 
 /**
- * 保存してある回が、画面に出ているのと同じ所か。別のタブで進んでいたら、
+ * 操作を受けてよいときだけ、今の回を返す。別のタブで進んでいたら、受けずに
  * そちらに合わせる。続けると、同じ問題を二重に数えてしまう。
  */
-const isInStep = (round: Round): boolean => {
-  const saved = readRound()
-  const same =
-    saved?.id === round.id &&
-    saved.at === round.at &&
-    saved.replies.length === round.replies.length
-  if (!same) {
-    roundStore.set(saved)
+const takeRound = (phase: Phase): Round | null => {
+  const round = roundStore.get()
+  if (!round || phaseOf(round) !== phase || isJustMoved()) {
+    return null
   }
-  return same
+  const saved = readRound()?.round
+  if (
+    saved?.id !== round.id ||
+    saved.at !== round.at ||
+    saved.replies.length !== round.replies.length
+  ) {
+    openRound()
+    return null
+  }
+  return round
 }
 
-const keep = (round: Round) => {
-  save('round', round)
-  roundStore.set(round)
+const settle = (round: Round, answer: Reply): Round => {
+  const answered = answerWith(round, answer)
+  // 回を先に書く。間で落ちても、続きから開いて同じ問題を二重に数えない
+  keep(answered)
+  recordAnswers(judge(round.questions[round.at], answer))
+  return answered
 }
 
-let answeredAt = 0
+const advance = (round: Round) => {
+  const moved = goNext(round)
+  keep(moved)
+  window.scrollTo(0, 0)
+  if (phaseOf(moved) === 'asking') {
+    present(moved)
+  } else if (isPerfect(moved)) {
+    void playVoice(PERFECT_VOICE, VOICE_DELAY)
+  } else {
+    resetVoice()
+  }
+}
 
 export const reply = (answer: Reply): void => {
-  const round = roundStore.get()
-  if (!round || phaseOf(round) !== 'asking' || !isInStep(round)) {
-    return
+  const round = takeRound('asking')
+  if (round) {
+    settle(round, answer)
   }
-  answeredAt = performance.now()
-  // 回を先に書く。間で落ちても、続きから開いて同じ問題を二重に数えない
-  keep(answerWith(round, answer))
-  recordAnswers(judge(round.questions[round.at], answer))
+}
+
+export const next = (): void => {
+  const round = takeRound('answered')
+  if (round) {
+    advance(round)
+  }
+}
+
+/** 声が鳴らない問題を、数えずに飛ばす。答えは見せず、すぐ次へ進む。 */
+export const passSilent = (): void => {
+  const round = takeRound('asking')
+  if (round) {
+    advance(settle(round, { kind: 'silent' }))
+  }
 }
 
 /** 全問に正解した回か。1 問も鳴らなかった回は、満点とみなさない。 */
 export const isPerfect = (round: Round): boolean => {
   const { correct, total } = scoreOf(round)
   return total > 0 && correct === total
-}
-
-/** 答えた直後か。二度押しの 2 回目を無視するのに使う。 */
-export const isJustAnswered = (): boolean =>
-  performance.now() - answeredAt < DOUBLE_PRESS
-
-export const next = (): void => {
-  const round = roundStore.get()
-  if (!round || phaseOf(round) !== 'answered' || isJustAnswered()) {
-    return
-  }
-  if (!isInStep(round)) {
-    return
-  }
-  const moved = goNext(round)
-  keep(moved)
-  window.scrollTo(0, 0)
-  if (phaseOf(moved) === 'asking') {
-    present(moved, VOICE_DELAY)
-  } else if (isPerfect(moved)) {
-    void playVoice(PERFECT_VOICE, VOICE_DELAY)
-  }
-}
-
-/** 声が鳴らない問題を、数えずに飛ばす。答えは見せず、すぐ次へ進む。 */
-export const passSilent = (): void => {
-  reply({ kind: 'silent' })
-  answeredAt = 0
-  next()
 }
 
 export const playPerfectVoice = (): void => void playVoice(PERFECT_VOICE)
@@ -193,7 +226,7 @@ const readFirsts = (): StudentId[] => {
 }
 
 const begin = (source: Source, questions: Question[]): boolean => {
-  if (questions.length === 0) {
+  if (questions.length === 0 || isJustMoved()) {
     return false
   }
   const [{ student }] = voicesOf(questions[0])
@@ -201,11 +234,16 @@ const begin = (source: Source, questions: Question[]): boolean => {
   const round = startRound(newId(), source, questions)
   keep(round)
   window.scrollTo(0, 0)
-  present(round, VOICE_DELAY)
+  present(round)
   return true
 }
 
-const draw = ({ mode, pool, targets, count }: Plan): Question[] => {
+const draw = ({
+  mode,
+  pool,
+  targets,
+  count,
+}: Pick<Plan, 'mode' | 'pool' | 'targets' | 'count'>): Question[] => {
   const totals = totalsStore.get()
   return drawQuestions(
     {
@@ -220,14 +258,16 @@ const draw = ({ mode, pool, targets, count }: Plan): Question[] => {
   )
 }
 
-/** 今の設定で始める。出せる問題が無ければ false。 */
+/** 今の設定で始める。始められなければ false。 */
 export const startQuiz = (): boolean => {
   const roll = rollStore.get()
   if (typeof roll === 'string') {
     return false
   }
-  const plan = planFor(roll.voiced, totalsStore.get(), settingsStore.get())
-  return begin({ kind: 'normal', target: plan.target }, draw(plan))
+  const settings = settingsStore.get()
+  const { target, kinds } = settings
+  const plan = planFor(roll.voiced, totalsStore.get(), settings)
+  return begin({ kind: 'normal', target, kinds }, draw(plan))
 }
 
 const modeOf = (question: Question): Mode =>
@@ -247,23 +287,18 @@ export const retryMissed = (round: Round): boolean => {
       ...(question.kind === 'choice' ? question.options : []),
     ]),
   )
-  const kinds = new Set(appeared.map(({ kind }) => kind))
+  const kinds = [...new Set(appeared.map(({ kind }) => kind))]
   const targets = studentsOf(missedStudents(round))
   return begin(
-    { kind: 'retry' },
+    { kind: 'retry', kinds },
     draw({
       mode: modeOf(round.questions[0]),
-      target: 'weak',
-      pool: roll.voiced.filter(({ kind }) => kinds.has(kind)),
+      pool: roll.voiced.filter(({ kind }) => kinds.includes(kind)),
       targets,
-      max: targets.length,
       count: targets.length,
     }),
   )
 }
-
-/** 保存してある回を開く。目録が替わったときも呼ぶ。 */
-export const openRound = (): void => roundStore.set(readRound())
 
 /** 途中の回か。 */
 export const isUnfinished = (round: Round | null): round is Round =>
@@ -272,8 +307,9 @@ export const isUnfinished = (round: Round | null): round is Round =>
 /** つづきから。まだ答えていない問題なら声を鳴らす。 */
 export const resumeQuiz = (): void => {
   const round = roundStore.get()
+  movedAt = performance.now()
   if (round && phaseOf(round) === 'asking') {
-    present(round, VOICE_DELAY)
+    present(round)
   }
 }
 

@@ -92,11 +92,15 @@ export const countAnswers = async (page: Page): Promise<number> => {
 export const press = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true }).click()
 
+/** 二度押しとみなされて無視される時間が過ぎるのを待つ。 */
+export const settle = (page: Page) => page.waitForTimeout(360)
+
 export const start = async (page: Page) => {
   await press(page, 'クイズ開始')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('出題の準備')
   await press(page, 'クイズ開始')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('クイズ')
+  await settle(page)
 }
 
 export const choices = (page: Page) =>
@@ -115,8 +119,26 @@ export const answerOf = async (page: Page): Promise<string> => {
   return catalog.students.find(({ id }) => id === student)!.name
 }
 
-/** 答えた直後の二度押しは無視されるので、その時間だけ待ってから進む。 */
+/** 次の問題や結果へ進む。 */
 export const goNext = async (page: Page, name = '次の問題へ') => {
-  await page.waitForTimeout(360)
+  await settle(page)
   await press(page, name)
+  await settle(page)
+}
+
+/** 正解する。 */
+export const hit = async (page: Page) =>
+  choices(page)
+    .filter({ hasText: await answerOf(page) })
+    .click()
+
+/** 音声を取れなくする。返した関数を呼ぶと、取れるようになる。 */
+export const breakVoices = async (page: Page) => {
+  let broken = true
+  await page.route('**/audio/**', (route) =>
+    broken ? route.abort() : route.fallback(),
+  )
+  return () => {
+    broken = false
+  }
 }

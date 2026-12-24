@@ -2,13 +2,16 @@ import { expect, test } from '@playwright/test'
 
 import {
   answerOf,
+  breakVoices,
   choices,
   countAnswers,
   goNext,
+  hit,
   message,
   openApp,
   press,
   readSaved,
+  settle,
   start,
   warning,
 } from './app'
@@ -19,9 +22,7 @@ test('4択: 1回遊んで、結果まで進む', async ({ page }) => {
 
   // 1 問目は正解する
   await expect(message(page)).toHaveText('このタイトルコールは誰？')
-  await choices(page)
-    .filter({ hasText: await answerOf(page) })
-    .click()
+  await hit(page)
   await expect(message(page)).toContainText('正解！')
   await expect(
     page.getByRole('img', { name: '正解', exact: true }),
@@ -73,21 +74,90 @@ test('答え合わせの後に押すと、その生徒の声を聴ける。記�
   expect(await countAnswers(page)).toBe(1)
 })
 
-test('同じ場所の「スキップ」と「結果を見る」を続けて押しても、先へ進まない', async ({
-  page,
-}) => {
+test('二度押しの2回目は、次の画面の操作にならない', async ({ page }) => {
+  await openApp(page, { settings: { count: 2 } })
+  const twice = (name: string) =>
+    page.getByRole('button', { name, exact: true }).dblclick()
+  await press(page, 'クイズ開始')
+  await twice('クイズ開始')
+  await expect(message(page)).toHaveText('このタイトルコールは誰？')
+  await settle(page)
+  await twice('スキップ')
+  await expect(message(page)).toContainText('不正解…')
+  await settle(page)
+  await twice('次の問題へ')
+  await expect(page.getByRole('banner')).toContainText('2 / 2')
+  await expect(message(page)).toHaveText('このタイトルコールは誰？')
+  expect(await countAnswers(page)).toBe(1)
+
+  await settle(page)
+  await press(page, 'スキップ')
+  await settle(page)
+  await twice('結果を見る')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('リザルト')
+  await settle(page)
+  await twice('もう一度')
+  await expect(message(page)).toHaveText('このタイトルコールは誰？')
+  expect(await countAnswers(page)).toBe(2)
+
+  await press(page, '戻る')
+  await press(page, '戻る')
+  await twice('つづける')
+  await expect(message(page)).toHaveText('このタイトルコールは誰？')
+  expect(await countAnswers(page)).toBe(2)
+})
+
+test('飛ばした問題の正解には、○を付けない', async ({ page }) => {
   await openApp(page, { settings: { count: 1 } })
   await start(page)
-  await page.getByRole('button', { name: 'スキップ' }).dblclick()
+  await press(page, 'スキップ')
   await expect(message(page)).toContainText('不正解…')
+  await expect(
+    page.getByRole('img', { name: '正解', exact: true }),
+  ).toHaveCount(0)
+})
+
+test('聴き比べている間は、その生徒の名前と声優を出す', async ({ page }) => {
+  await openApp(page, { settings: { count: 1 } })
+  await start(page)
+  await hit(page)
+  await settle(page)
+  const other = choices(page)
+    .filter({ hasNotText: await answerOf(page) })
+    .first()
+  const name = (await other.textContent())!
+  await other.click()
+  await expect(message(page)).toContainText(`${name} `)
+  await expect(message(page)).not.toContainText('正解！')
+})
+
+test('出題中に準備へ戻っても、途中のクイズを続けられる', async ({ page }) => {
+  await openApp(page, { settings: { count: 2 } })
+  await start(page)
+  await press(page, 'スキップ')
+  await goNext(page)
+  await press(page, '戻る')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('出題の準備')
+  await press(page, 'つづける')
+  await expect(page.getByRole('banner')).toContainText('2 / 2')
+})
+
+test('画面と問題が替わったら、フォーカスが見出しに移る', async ({ page }) => {
+  await openApp(page, { settings: { count: 2 } })
+  const heading = page.getByRole('heading', { level: 1 })
+  await start(page)
+  await expect(heading).toBeFocused()
+  await choices(page).first().press('Enter')
+  await settle(page)
+  await page.getByRole('button', { name: '次の問題へ' }).press('Enter')
+  await expect(page.getByRole('banner')).toContainText('2 / 2')
+  await expect(heading).toBeFocused()
 })
 
 test('満点なら、ココナのはなまるが出る', async ({ page }) => {
   await openApp(page, { settings: { count: 1 } })
   await start(page)
-  await choices(page)
-    .filter({ hasText: await answerOf(page) })
-    .click()
+  await hit(page)
   await goNext(page, '結果を見る')
   await expect(page.getByText('100点満点、花丸です！')).toBeVisible()
   await expect(page.getByRole('button', { name: /人を復習/ })).toHaveCount(0)
@@ -99,9 +169,7 @@ test('間違えた生徒だけで、もう一度始められる', async ({ page 
   const first = await answerOf(page)
   await press(page, 'スキップ')
   await goNext(page)
-  await choices(page)
-    .filter({ hasText: await answerOf(page) })
-    .click()
+  await hit(page)
   await goNext(page, '結果を見る')
   await press(page, '1人を復習')
   await expect(page.getByRole('banner')).toContainText('1 / 1')
@@ -121,9 +189,8 @@ test('出せる生徒が尽きたら、黙ってランダムに変えず、準�
   // 苦手は、2 回続けて正解すると外れる
   for (const last of [false, true]) {
     await press(page, last ? 'もう一度' : 'クイズ開始')
-    await choices(page)
-      .filter({ hasText: await answerOf(page) })
-      .click()
+    await settle(page)
+    await hit(page)
     await goNext(page, '結果を見る')
   }
   await expect(page.getByRole('button', { name: 'もう一度' })).toHaveCount(0)
@@ -159,7 +226,7 @@ test.describe('名前入力', () => {
     await expect(page.getByRole('combobox')).toHaveValue('ヒナ')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('button', { name: '次の問題へ' })).toBeFocused()
-    await page.waitForTimeout(360)
+    await settle(page)
     await page.keyboard.press('Enter')
     await expect(page.getByRole('banner')).toContainText('2 / 2')
     await expect(page.getByRole('combobox')).toBeFocused()
@@ -196,6 +263,16 @@ test.describe('つづきから', () => {
     expect(await countAnswers(page)).toBe(1)
   })
 
+  test('別のタブで進むと、こちらも同じ所へ進む', async ({ page, context }) => {
+    await openApp(page, { settings: { count: 3 } })
+    await start(page)
+    const other = await context.newPage()
+    await openApp(other)
+    await press(other, 'つづける')
+    await press(page, 'スキップ')
+    await expect(message(other)).toContainText('不正解…')
+  })
+
   test('2つのタブで同じ問題に答えても、記録は1回だけ増える', async ({
     page,
     context,
@@ -203,34 +280,76 @@ test.describe('つづきから', () => {
     await openApp(page, { settings: { count: 3 } })
     await start(page)
     const other = await context.newPage()
+    // 進んだことがまだ伝わっていないタブで、同じ問題に答えさせる
+    await other.addInitScript(() =>
+      addEventListener('storage', (e) => e.stopImmediatePropagation(), true),
+    )
     await openApp(other)
     await press(other, 'つづける')
+    await settle(other)
     await press(page, 'スキップ')
-    // もう一方のタブも、答え合わせに進む
+    await expect(message(other)).toHaveText('このタイトルコールは誰？')
+    await press(other, 'スキップ')
     await expect(message(other)).toContainText('不正解…')
     expect(await countAnswers(page)).toBe(1)
+  })
+
+  test('目録の控えが無くても、途中のクイズを開ける', async ({ page }) => {
+    await openApp(page, { settings: { count: 3 } })
+    await start(page)
+    await page.evaluate(() =>
+      localStorage.removeItem('bluaka-title-call-quiz/catalog'),
+    )
+    await page.reload()
+    await expect(page.getByRole('banner')).toContainText('1 / 3')
+  })
+
+  test('途中の回の中身が壊れていても、起動できる', async ({ page }) => {
+    await openApp(page, { settings: { count: 3 } })
+    await start(page)
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'bluaka-title-call-quiz/round',
+        '{"v":1,"id":"x","at":0,"replies":[],"questions":[{"kind":"choice"}]}',
+      ),
+    )
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'クイズ開始' })).toBeVisible()
+  })
+
+  test('準備で生徒の種類を変えても、候補は元の回の種類から出す', async ({
+    page,
+  }) => {
+    await openApp(page, {
+      settings: { mode: 'input', kinds: ['costume'], count: 1 },
+    })
+    await start(page)
+    const name = await answerOf(page)
+    await press(page, '戻る')
+    await press(page, '通常')
+    await press(page, '別衣装')
+    await press(page, 'つづける')
+    await page.getByRole('combobox').fill(name)
+    await expect(page.getByRole('option', { name })).toBeVisible()
   })
 })
 
 test.describe('声が鳴らないとき', () => {
   test('数えずに次へ進め、結果にも入らない', async ({ page }) => {
     await openApp(page, { settings: { count: 2 } })
-    let fail = true
-    await page.route('**/audio/**', (route) =>
-      fail ? route.abort() : route.fallback(),
-    )
+    const repair = await breakVoices(page)
     await start(page)
     await expect(message(page)).toHaveText('音声を再生できません')
     // 聴かずに当てずっぽうで答えられないようにする
-    await choices(page).first().click()
+    await expect(choices(page).first()).toBeDisabled()
+    await choices(page).first().click({ force: true })
     expect(await countAnswers(page)).toBe(0)
 
-    fail = false
+    repair()
     await press(page, '数えずに次へ')
     await expect(page.getByRole('banner')).toContainText('2 / 2')
-    await choices(page)
-      .filter({ hasText: await answerOf(page) })
-      .click()
+    await settle(page)
+    await hit(page)
     await goNext(page, '結果を見る')
     await expect(page.getByText('100%')).toBeVisible()
     await expect(
@@ -241,7 +360,7 @@ test.describe('声が鳴らないとき', () => {
 
   test('1問も鳴らなければ、満点にしない', async ({ page }) => {
     await openApp(page, { settings: { count: 1 } })
-    await page.route('**/audio/**', (route) => route.abort())
+    await breakVoices(page)
     await start(page)
     await press(page, '数えずに次へ')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('リザルト')
@@ -250,15 +369,69 @@ test.describe('声が鳴らないとき', () => {
 
   test('もう一度聴くと、読み直す', async ({ page }) => {
     await openApp(page, { settings: { count: 1 } })
-    let fail = true
-    await page.route('**/audio/**', (route) =>
-      fail ? route.abort() : route.fallback(),
-    )
+    const repair = await breakVoices(page)
     await start(page)
     await expect(message(page)).toHaveText('音声を再生できません')
-    fail = false
+    repair()
     await press(page, 'もう一度聴く')
     await expect(message(page)).toHaveText('このタイトルコールは誰？')
     expect((await readSaved(page, 'round')).replies).toHaveLength(0)
+  })
+
+  test('読み直している間も、答えさせない', async ({ page }) => {
+    await openApp(page, { settings: { count: 2 } })
+    await breakVoices(page)
+    await start(page)
+    await expect(message(page)).toHaveText('音声を再生できません')
+    // 返事が来ないまま待たされる
+    await page.route('**/audio/**', () => {})
+    await press(page, 'もう一度聴く')
+    await expect(page.getByRole('button', { name: '読み込み中' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'スキップ' })).toHaveCount(0)
+    await press(page, '数えずに次へ')
+    await expect(page.getByRole('banner')).toContainText('2 / 2')
+    expect(await countAnswers(page)).toBe(0)
+  })
+
+  test('音声でないものが返ってきたら、次に押したときに取り直す', async ({
+    page,
+  }) => {
+    await openApp(page, { settings: { count: 1 } })
+    let broken = true
+    await page.route('**/audio/**', (route) =>
+      broken
+        ? route.fulfill({ body: '壊れた中身', contentType: 'audio/mpeg' })
+        : route.fallback(),
+    )
+    await start(page)
+    await expect(message(page)).toHaveText('音声を再生できません')
+    broken = false
+    await press(page, 'もう一度聴く')
+    await expect(message(page)).toHaveText('このタイトルコールは誰？')
+  })
+
+  test('鳴り始めないままなら、鳴らないとみなす', async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLMediaElement.prototype.play = () => new Promise(() => {})
+    })
+    await openApp(page, { settings: { count: 1 } })
+    await start(page)
+    await expect(message(page)).toHaveText('音声を再生できません', {
+      timeout: 6000,
+    })
+  })
+
+  test('結果のカードを押しても鳴らなければ、知らせる', async ({ page }) => {
+    await openApp(page, { settings: { count: 1 } })
+    await start(page)
+    const name = await answerOf(page)
+    await press(page, 'スキップ')
+    await page.route('**/audio/**', (route) => route.abort())
+    await page.reload()
+    await goNext(page, '結果を見る')
+    await press(page, `不正解 ${name}`)
+    await expect(
+      page.getByRole('alert').getByText('音声を再生できません'),
+    ).toBeVisible()
   })
 })

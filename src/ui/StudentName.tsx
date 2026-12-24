@@ -9,7 +9,7 @@ type Props = {
   name: string
   /** 1 行に入る字数。これより長い部分は途中で折る */
   fit: number
-  /** カードの幅が 128px 未満のときに 1 行に入る字数 */
+  /** 入れ物の幅が 110px 未満のときに 1 行に入る字数 */
   fitNarrow?: number
 }
 

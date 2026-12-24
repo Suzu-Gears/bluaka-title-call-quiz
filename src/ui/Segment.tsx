@@ -58,7 +58,7 @@ export const Segment = <T extends string>({
           role="radio"
           aria-checked={option.value === value}
           tabIndex={index === current ? 0 : -1}
-          className={cx(shared.slant, css.cell, italic && css.italic)}
+          className={cx(shared.slant, css.cell, italic && shared.italic)}
           onClick={() => onChange(option.value)}
         >
           {option.label}

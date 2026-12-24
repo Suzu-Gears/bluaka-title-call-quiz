@@ -4,7 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { appUpdater } from '@/lib/appUpdate'
-import { stopVoice, unlockOnFirstPress } from '@/platform/voice'
+import { resetVoice, unlockOnFirstPress } from '@/platform/voice'
 import {
   adoptWaiting,
   openSavedCatalog,
@@ -35,7 +35,7 @@ rollStore.subscribe(() => {
 
 placeStore.subscribe(() => {
   if (!isInQuiz()) {
-    stopVoice()
+    resetVoice()
     adoptWaiting()
   }
 })

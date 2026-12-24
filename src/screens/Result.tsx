@@ -1,6 +1,12 @@
-import { missedStudents, resultOf, scoreOf, type Round } from '@/core/round'
+import {
+  missedStudents,
+  percentOf,
+  resultOf,
+  scoreOf,
+  type Round,
+} from '@/core/round'
 import { assetUrl, studentImageUrl } from '@/platform/assets'
-import { playVoice } from '@/platform/voice'
+import { playVoice, voiceStore } from '@/platform/voice'
 import { back, placeStore, replace } from '@/state/nav'
 import {
   isPerfect,
@@ -18,6 +24,7 @@ import { GoalRow } from '@/ui/GoalRow'
 import { ResultCard } from '@/ui/ResultCard'
 import { ResultGrid } from '@/ui/ResultGrid'
 import { SectionHead } from '@/ui/SectionHead'
+import { useToast } from '@/ui/Toast'
 
 import { Page } from './Page'
 import { RecordNotice } from './RecordNotice'
@@ -36,12 +43,21 @@ export const Result = ({ round }: { round: Round }) => {
   const { byId, voiced } = useRoll()
   const totals = useStore(totalsStore)
   const settings = useStore(settingsStore)
+  const showToast = useToast()
   const { correct, total } = scoreOf(round)
   const silent = round.questions.length - total
   const perfect = isPerfect(round)
   const missed = missedStudents(round).length
   // 「まだ」や「苦手」の生徒が尽きたら、黙ってほかの出し方に変えずに選び直す
   const canRestart = planFor(voiced, totals, settings).count > 0
+
+  const listen = async (file: string) => {
+    await playVoice(file)
+    const voice = voiceStore.get()
+    if (voice.file === file && voice.status === 'failed') {
+      showToast('音声を再生できません', { failed: true })
+    }
+  }
 
   const cards = round.questions.flatMap((question, i) => {
     const result = resultOf(question, round.replies[i])
@@ -57,7 +73,7 @@ export const Result = ({ round }: { round: Round }) => {
             name={student.name}
             image={studentImageUrl(clip.image)}
             result={result}
-            onClick={() => void playVoice(clip.file)}
+            onClick={() => void listen(clip.file)}
           />,
         ]
       : []
@@ -71,9 +87,7 @@ export const Result = ({ round }: { round: Round }) => {
           <p className={css.points}>
             <b>{correct}</b> / {total}
             {total > 0 && (
-              <span className={css.rate}>
-                {Math.round((correct / total) * 100)}%
-              </span>
+              <span className={css.rate}>{percentOf({ correct, total })}%</span>
             )}
           </p>
         </div>

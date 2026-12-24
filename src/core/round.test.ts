@@ -6,6 +6,7 @@ import {
   goNext,
   judge,
   missedStudents,
+  percentOf,
   phaseOf,
   resultOf,
   resumeRound,
@@ -40,12 +41,19 @@ const pick = (...students: number[]): Reply => ({ kind: 'pick', students })
 const play = (questions: Question[], replies: Reply[]): Round =>
   replies.reduce(
     (round, reply) => goNext(answerWith(round, reply)),
-    startRound('r', { kind: 'normal', target: 'all' }, questions),
+    startRound(
+      'r',
+      { kind: 'normal', target: 'all', kinds: ['normal'] },
+      questions,
+    ),
   )
 
 describe('進み方', () => {
   it('答える → 答え合わせ → 次へ → 結果', () => {
-    let round = startRound('r', { kind: 'retry' }, [choice, input])
+    let round = startRound('r', { kind: 'retry', kinds: ['normal'] }, [
+      choice,
+      input,
+    ])
     expect(phaseOf(round)).toBe('asking')
     expect(goNext(round)).toBe(round)
     round = answerWith(round, pick(aru.student))
@@ -168,12 +176,28 @@ describe('つづきから', () => {
     expect(resumeRound(round, byId)?.round).toEqual(play([choice], []))
   })
 
-  it.each([null, 'x', [], {}, { ...play([choice], []), v: 2 }])(
-    '知らない形なら始めない: %j',
-    (saved) => {
-      expect(resumeRound(saved, byId)).toBeNull()
-    },
-  )
+  it('正答率は、1 問でも間違えていたら 100 にしない', () => {
+    const percents = [
+      [199, 200],
+      [200, 200],
+      [1, 3],
+      [29, 100],
+    ].map(([correct, total]) => percentOf({ correct, total }))
+    expect(percents).toEqual([99, 100, 33, 29])
+  })
+
+  it.each([
+    null,
+    'x',
+    [],
+    {},
+    { v: 1 },
+    { ...play([choice], []), v: 2 },
+    { ...play([choice], []), at: 1 },
+    { ...play([choice], []), at: undefined },
+  ])('知らない形なら始めない: %j', (saved) => {
+    expect(resumeRound(saved, byId)).toBeNull()
+  })
 
   it('音声か選択肢が欠けた問題も外す。何も残らなければ null', () => {
     const noClip: Question = { ...choice, voice: { ...aru, clip: 'old.g1' } }

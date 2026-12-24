@@ -11,4 +11,10 @@
     width: min(100%, 440px);
     margin-inline: auto;
   }
+
+  .achievement {
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-body);
+    text-align: center;
+  }
 }
