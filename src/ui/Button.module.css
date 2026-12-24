@@ -45,7 +45,7 @@
     color: var(--ba-ink);
   }
 
-  /* 窓の中では、窓が --plain-* を渡して見た目を変える */
+  /* ウィンドウの中では、ウィンドウが --plain-* を渡して見た目を変える */
   .plain {
     --face: var(--plain-face, var(--ba-btn-white));
     --slant-r: var(--ba-r-sm);

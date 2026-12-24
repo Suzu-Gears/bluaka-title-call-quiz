@@ -22,7 +22,7 @@ type Props = {
   actions?: ReactNode
 }
 
-/** 画面に重ねて出す窓。長い中身は、窓の中だけがスクロールする。 */
+/** 画面に重ねて出すウィンドウ。長い中身は、ウィンドウの中だけがスクロールする。 */
 export const Window = ({ open, title, onClose, children, actions }: Props) => {
   const ref = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -65,7 +65,7 @@ export const Window = ({ open, title, onClose, children, actions }: Props) => {
           performance.now() - openedAt.current > VEIL_DELAY
       }}
       onClick={(event) => {
-        // 窓の中から字を選んで外で離したときは閉じない
+        // ウィンドウの中から字を選んで外で離したときは閉じない
         if (pressedVeil.current && event.target === event.currentTarget) {
           onClose()
         }

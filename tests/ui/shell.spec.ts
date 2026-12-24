@@ -84,11 +84,11 @@ test('フォーカスが移った先は、上の帯と操作欄に隠れない',
   expect(rect.y).toBeGreaterThan(48)
 })
 
-test.describe('窓', () => {
+test.describe('ウィンドウ', () => {
   test('キーボードで開くと中へ移り、Escape で閉じると元へ戻る', async ({
     page,
   }) => {
-    await button(page, '短い窓').focus()
+    await button(page, '短いウィンドウ').focus()
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: '記録の削除' })
     await expect(dialog).toBeVisible()
@@ -97,7 +97,7 @@ test.describe('窓', () => {
     await expect(button(page, '閉じる')).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
-    await expect(button(page, '短い窓')).toBeFocused()
+    await expect(button(page, '短いウィンドウ')).toBeFocused()
     // 親の状態もそろっていて、もう一度開ける
     await page.keyboard.press('Enter')
     await expect(dialog).toBeVisible()
@@ -105,12 +105,12 @@ test.describe('窓', () => {
 
   test('× と後ろの幕で閉じ、中から外へなぞっても閉じない', async ({ page }) => {
     const dialog = page.getByRole('dialog', { name: '記録の削除' })
-    await button(page, '短い窓').click()
+    await button(page, '短いウィンドウ').click()
     await button(page, '閉じる').click()
     await expect(dialog).toBeHidden()
 
     // 開くボタンを二度押ししても、2 回目が幕に当たって閉じることはない
-    await button(page, '短い窓').dblclick()
+    await button(page, '短いウィンドウ').dblclick()
     await expect(dialog).toBeVisible()
     await page.waitForTimeout(450)
     const text = await box(page.getByText('すべての記録を削除しました。'))
@@ -125,7 +125,7 @@ test.describe('窓', () => {
   })
 
   test('中身だけがスクロールし、後ろの画面は動かない', async ({ page }) => {
-    await button(page, '長い窓').click()
+    await button(page, '長いウィンドウ').click()
     const dialog = page.getByRole('dialog', { name: 'お知らせ' })
     const body = dialog.getByRole('group')
     const pageTop = await page.evaluate(() => scrollY)
@@ -153,7 +153,7 @@ test.describe('窓', () => {
 
     // 開き直すと、先頭から始まる
     await page.keyboard.press('Escape')
-    await button(page, '長い窓').click()
+    await button(page, '長いウィンドウ').click()
     expect(await body.evaluate((e) => e.scrollTop)).toBe(0)
   })
 })
@@ -225,9 +225,9 @@ test.describe('知らせ', () => {
     await expect(button(page, 'もう一度聴く')).toBeFocused()
   })
 
-  test('窓が開いている間は、窓の中に出す', async ({ page }) => {
+  test('ウィンドウが開いている間は、ウィンドウの中に出す', async ({ page }) => {
     const outside = await toastIn(page).elementHandle()
-    await button(page, '入力の窓').click()
+    await button(page, '入力のウィンドウ').click()
     const dialog = page.getByRole('dialog', { name: 'データの引き継ぎ' })
     await button(page, 'コピー').click()
     await expect(toastIn(dialog)).toHaveText('コピーしました')
@@ -352,9 +352,9 @@ test.describe('声の再生', () => {
   }
 })
 
-test('動きを減らす設定では、波形・棒・窓が動かない', async ({ page }) => {
+test('動きを減らす設定では、波形・棒・ウィンドウが動かない', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await button(page, '短い窓').click()
+  await button(page, '短いウィンドウ').click()
   const running = await page.evaluate(() => document.getAnimations().length)
   expect(running).toBe(0)
 })

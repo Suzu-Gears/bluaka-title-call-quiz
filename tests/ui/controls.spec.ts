@@ -35,7 +35,7 @@ for (const width of [320, 375, 430]) {
   })
 }
 
-test('白いボタンは、窓の中だけ見た目が変わる', async ({ page }) => {
+test('白いボタンは、ウィンドウの中だけ見た目が変わる', async ({ page }) => {
   const look = (name: string) =>
     page
       .getByRole('button', { name, exact: true })
@@ -48,7 +48,7 @@ test('白いボタンは、窓の中だけ見た目が変わる', async ({ page 
     'rgb(243, 243, 243)',
     'rgb(45, 69, 98)',
   ])
-  expect(await look('窓の中')).toEqual([
+  expect(await look('ウィンドウの中')).toEqual([
     'rgb(255, 255, 255)',
     'rgb(37, 90, 126)',
   ])

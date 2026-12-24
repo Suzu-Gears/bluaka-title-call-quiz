@@ -159,16 +159,16 @@ const Windows = () => {
   const showToast = useToast()
   const close = () => setOpened(undefined)
   return (
-    <Group title="窓">
+    <Group title="ウィンドウ">
       <div className={css.buttons}>
         <Button variant="plain" onClick={() => setOpened('short')}>
-          短い窓
+          短いウィンドウ
         </Button>
         <Button variant="plain" onClick={() => setOpened('long')}>
-          長い窓
+          長いウィンドウ
         </Button>
         <Button variant="plain" onClick={() => setOpened('form')}>
-          入力の窓
+          入力のウィンドウ
         </Button>
       </div>
       <Window

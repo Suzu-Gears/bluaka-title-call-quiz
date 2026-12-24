@@ -14,7 +14,7 @@
     /* 字 */
     --ba-ink: #2d4562;
     --ba-text: #3a3b3b;
-    --ba-text-sub: #5f676b; /* 窓・一覧・行の上だけ。背景の上では薄すぎる */
+    --ba-text-sub: #5f676b; /* ウィンドウ・一覧・行の上だけ。背景の上では薄すぎる */
     --ba-text-hint: #6b6f73;
     --ba-placeholder: #6b727a;
     --ba-on-dark: #fff;

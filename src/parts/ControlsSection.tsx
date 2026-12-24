@@ -144,10 +144,10 @@ const Buttons = () => {
       <div className={css.window}>
         <div className={css.pair}>
           <Button variant="plain" onClick={press}>
-            窓の中
+            ウィンドウの中
           </Button>
           <Button variant="plain" disabled>
-            窓の中
+            ウィンドウの中
           </Button>
         </div>
       </div>

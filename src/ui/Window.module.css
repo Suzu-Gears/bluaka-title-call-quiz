@@ -96,7 +96,7 @@
     right: 0;
   }
 
-  /* 窓の端で切れるので、輪は内側に出す */
+  /* ウィンドウの端で切れるので、輪は内側に出す */
   .close :focus-visible,
   .body:focus-visible {
     outline-offset: -4px;
@@ -131,7 +131,7 @@
     flex: 0 1 190px;
   }
 
-  /* 白いボタンが読む値。窓の地も白に近いので、縁を付けて見分ける */
+  /* 白いボタンが読む値。ウィンドウの地も白に近いので、縁を付けて見分ける */
   .body,
   .actions {
     --plain-face: var(--ba-white);

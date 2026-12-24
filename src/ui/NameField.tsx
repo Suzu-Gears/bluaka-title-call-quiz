@@ -81,7 +81,7 @@ export const NameField = ({
         return
       case 'Escape':
         if (shown) {
-          // 候補だけを閉じる。外の窓まで閉じない
+          // 候補だけを閉じる。外のウィンドウまで閉じない
           event.preventDefault()
           event.stopPropagation()
           close()
@@ -111,7 +111,7 @@ export const NameField = ({
         onBlur={close}
       />
       {shown && (
-        // tabIndex が無いと、Chrome ではスクロールする箱に Tab で止まる。
+        // tabIndex が無いと、Chrome ではスクロールできる要素に Tab で止まる。
         // mousedown を止めるのは、候補を押しても入力欄のフォーカスを保つため
         <ul
           id={listId}
