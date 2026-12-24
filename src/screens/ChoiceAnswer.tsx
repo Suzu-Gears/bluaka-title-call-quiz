@@ -3,10 +3,7 @@ import { sample } from '@/core/random'
 import type { Reply } from '@/core/round'
 import { studentImageUrl } from '@/platform/assets'
 import { isJustMoved } from '@/state/quiz'
-import { settingsStore } from '@/state/settings'
-import { useStore } from '@/store'
 import { ChoiceCard, type ChoiceState } from '@/ui/ChoiceCard'
-import { ChoiceCardSlanted } from '@/ui/ChoiceCardSlanted'
 import { ChoiceGrid } from '@/ui/ChoiceGrid'
 
 import { useRoll } from './roll'
@@ -54,9 +51,7 @@ export const ChoiceAnswer = ({
   options,
 }: Props) => {
   const { byId } = useRoll()
-  const { slantedCards } = useStore(settingsStore)
   const compare = useCompare(correct, clip)
-  const Card = slantedCards ? ChoiceCardSlanted : ChoiceCard
 
   const stateOf = (id: StudentId): ChoiceState => {
     if (!answer) {
@@ -78,11 +73,11 @@ export const ChoiceAnswer = ({
   }
 
   return (
-    <ChoiceGrid slanted={slantedCards}>
+    <ChoiceGrid>
       {options
         .flatMap((id) => byId.get(id) ?? [])
         .map((student) => (
-          <Card
+          <ChoiceCard
             key={student.id}
             name={student.name}
             image={studentImageUrl(

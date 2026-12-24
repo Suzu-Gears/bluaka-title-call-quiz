@@ -14,13 +14,11 @@ import {
   stopDownload,
 } from '@/state/downloads'
 import { totalsStore } from '@/state/records'
-import { changeSettings, settingsStore } from '@/state/settings'
 import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
 import { FactRow } from '@/ui/FactRow'
 import { ProgressBar } from '@/ui/ProgressBar'
 import { SectionHead } from '@/ui/SectionHead'
-import { Segment } from '@/ui/Segment'
 import { useToast } from '@/ui/Toast'
 import { Window } from '@/ui/Window'
 
@@ -32,7 +30,6 @@ import { useUpdate } from './SettingsButton'
 export const Settings = () => (
   <Page title="設定" noSettings>
     <div className={css.settings}>
-      <CardShape />
       <Records />
       <Version />
       {appUpdater.isPwa && <Downloads />}
@@ -40,27 +37,6 @@ export const Settings = () => (
     </div>
   </Page>
 )
-
-/** どちらの形にするか決まったら消す。 */
-const CardShape = () => {
-  const { slantedCards } = useStore(settingsStore)
-  return (
-    <section className={css.section}>
-      <SectionHead>4択のカード（見比べ用）</SectionHead>
-      <Segment
-        label="4択のカードの形"
-        options={[
-          { value: 'upright', label: '今の形' },
-          { value: 'slanted', label: '平行四辺形' },
-        ]}
-        value={slantedCards ? 'slanted' : 'upright'}
-        onChange={(shape) =>
-          changeSettings({ slantedCards: shape === 'slanted' })
-        }
-      />
-    </section>
-  )
-}
 
 const Records = () => {
   const { voiced } = useRoll()

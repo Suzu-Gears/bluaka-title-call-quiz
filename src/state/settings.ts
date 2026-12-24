@@ -20,8 +20,6 @@ export interface Settings {
   order: Order
   /** 生徒名簿に出す生徒。 */
   listedKinds: StudentKind[]
-  /** 4択の写真を平行四辺形で切り出す。どちらの形にするか決まったら消す。 */
-  slantedCards: boolean
 }
 
 const MODES: readonly Mode[] = ['choice', 'input', 'blind']
@@ -36,7 +34,6 @@ const DEFAULTS: Settings = {
   count: 10,
   order: 'newest',
   listedKinds: [...KINDS],
-  slantedCards: false,
 }
 
 const pick = <T>(known: readonly T[], value: unknown, otherwise: T): T =>
@@ -55,7 +52,6 @@ const parse = (raw: Record<string, unknown>): Settings => ({
   count: toCount(raw.count) || DEFAULTS.count,
   order: pick(ORDERS, raw.order, DEFAULTS.order),
   listedKinds: pickKinds(raw.listedKinds, DEFAULTS.listedKinds),
-  slantedCards: raw.slantedCards === true,
 })
 
 /** 2.x の設定を、今の形に読み替える。 */

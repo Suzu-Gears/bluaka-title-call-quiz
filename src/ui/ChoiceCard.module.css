@@ -2,19 +2,18 @@
   .card {
     --board-r: var(--ba-r-card);
     --board-shadow: var(--ba-sh-card);
-    --image-r: var(--ba-r-tag);
-    padding: 6px 6px 8px;
+    padding: 9px 9px 10px;
   }
 
   .label {
     display: block;
-    margin-top: 6px;
+    margin-top: 7px;
     container-type: inline-size;
   }
 
   .tag {
     height: 40px;
-    margin-inline: 4px;
+    margin-inline: 3.5px;
     padding-inline: 3px;
     font-size: var(--ba-fs-sm);
     line-height: 17px;

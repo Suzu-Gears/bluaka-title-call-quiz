@@ -11,7 +11,8 @@ type Props = {
 const FALLBACK = `${import.meta.env.BASE_URL}default-student-image.webp`
 
 /**
- * 生徒の画像。元の比(200:226)のまま全体を見せる。切らない、字を重ねない。
+ * 生徒の画像。元の比(200:226)のまま全体を見せ、字を重ねない。顔を大きく
+ * 見せたい所だけ、SlantedImage で切り出す。
  * 名前は必ず隣に字で出すので、読み上げからは外す。
  */
 export const StudentImage = ({ src, eager = false }: Props) => {

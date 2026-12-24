@@ -4,11 +4,11 @@
        下の操作欄 76 と、すき間 */
     --others: 268px;
     /* 画像の下の札と余白。1 段につき */
-    --below: 63px;
+    --below: 69px;
     /* カードの左右の余白 */
-    --pad: 12px;
+    --pad: 18px;
     /* 画像の、幅に対する高さ */
-    --tall: 1.13;
+    --tall: 0.86;
     --by-width: calc((100vw - 2 * var(--ba-gutter) - 12px) / 2 - var(--pad));
     --by-height: calc(
       ((100dvh - var(--sat) - var(--sab) - var(--others)) / 2 - var(--below)) /
@@ -23,12 +23,6 @@
     align-items: start;
     /* 印の z-index を外へ漏らさない */
     isolation: isolate;
-  }
-
-  .slanted {
-    --below: 69px;
-    --pad: 18px;
-    --tall: 0.86;
   }
 
   /* 拡大表示で 2 列が入らないとき。左の列が画面の外に切れるのを防ぐ */

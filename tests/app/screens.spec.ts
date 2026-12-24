@@ -302,17 +302,12 @@ test.describe('画面の収まり', () => {
     [375, 667, 20, 0],
     [375, 629, 0, 0],
   ]) {
-    for (const [slantedCards, count] of [
-      [false, 10],
-      [true, 10],
-      [false, 30],
-      [true, 30],
-    ] as const) {
-      test(`4択は縦のスクロール無しで入る ${width}×${height} ${slantedCards ? '平行四辺形' : '今の形'} ${count}問`, async ({
+    for (const count of [10, 30]) {
+      test(`4択は縦のスクロール無しで入る ${width}×${height} ${count}問`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height })
-        await openApp(page, { settings: { count, slantedCards } })
+        await openApp(page, { settings: { count } })
         await page.addStyleTag({
           content: `:root { --sat: ${sat}px !important; --sab: ${sab}px !important }`,
         })
