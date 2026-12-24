@@ -87,10 +87,11 @@ const RosterDemo = ({ students }: Students) => {
   const [playing, setPlaying] = useState<number>()
   return (
     <Roster
-      cards={students.map(({ id, name, image }) => (
+      cards={students.map(({ id, name, cv, image }) => (
         <RosterCard
           key={id}
           name={name}
+          cv={cv}
           image={image}
           current={id === playing}
           onClick={() => setPlaying(id === playing ? undefined : id)}

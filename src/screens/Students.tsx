@@ -81,6 +81,9 @@ export const Students = () => {
                 key={image}
                 name={student.name}
                 image={studentImageUrl(image)}
+                cv={
+                  (image === current?.image && current.clip?.cv) || student.cv
+                }
                 current={image === current?.image}
                 onClick={() => open(student, image)}
               />

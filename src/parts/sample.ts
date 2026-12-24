@@ -10,7 +10,12 @@ export const SAMPLE_LEVELS = [
   0.07,
 ]
 
-export type SampleStudent = { id: number; name: string; image: string }
+export type SampleStudent = {
+  id: number
+  name: string
+  cv: string
+  image: string
+}
 
 /** 部品一覧で使う生徒。公開中のデータをそのまま読む。 */
 export const useSampleStudents = (): SampleStudent[] => {
@@ -23,6 +28,7 @@ export const useSampleStudents = (): SampleStudent[] => {
           entries.map((entry) => ({
             id: entry.PrimaryId,
             name: entry.Name,
+            cv: entry.CharacterVoice,
             image: `/image/${entry.PrimaryId}.webp`,
           })),
         ),
