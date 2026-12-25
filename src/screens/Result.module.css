@@ -51,7 +51,8 @@
   }
 
   .share > * {
-    flex: 0 1 200px;
+    flex: 1 1 130px;
+    max-width: 200px;
   }
 
   .panel {
