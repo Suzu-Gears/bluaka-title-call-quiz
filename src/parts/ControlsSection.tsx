@@ -16,7 +16,6 @@ import { SectionHead } from '@/ui/SectionHead'
 import { Segment } from '@/ui/Segment'
 import { Stepper } from '@/ui/Stepper'
 import { TextField } from '@/ui/TextField'
-import { ToggleGroup } from '@/ui/ToggleGroup'
 
 import css from './ControlsSection.module.css'
 import { useSampleStudents } from './sample'
@@ -158,15 +157,11 @@ const Buttons = () => {
 
 const Switches = () => {
   const [kind, setKind] = useState<'all' | 'normal' | 'costume'>('all')
-  const [kinds, setKinds] = useState<('normal' | 'costume' | 'collab')[]>([
-    'normal',
-    'costume',
-  ])
   const [count, setCount] = useState(1)
   const [visible, setVisible] = useState(true)
   const [checked, setChecked] = useState(true)
   return (
-    <Group title="Segment・ToggleGroup・CheckBox・Stepper">
+    <Group title="Segment・CheckBox・Stepper">
       <Segment
         label="表示する生徒"
         options={[
@@ -176,16 +171,6 @@ const Switches = () => {
         ]}
         value={kind}
         onChange={setKind}
-      />
-      <ToggleGroup
-        label="出題する種類"
-        options={[
-          { value: 'normal', label: '通常' },
-          { value: 'costume', label: '別衣装' },
-          { value: 'collab', label: 'コラボ' },
-        ]}
-        value={kinds}
-        onChange={setKinds}
       />
       <div className={css.line}>
         <CheckBox label="選んだ" checked={checked} onChange={setChecked} />

@@ -1,10 +1,9 @@
 import type { StudentKind } from '@/core/catalog'
 import { Button } from '@/ui/Button'
-import { CheckBox } from '@/ui/CheckBox'
 import { Window } from '@/ui/Window'
 
 import css from './FilterWindow.module.css'
-import { KIND_OPTIONS } from './labels'
+import { KindChecks } from './KindChecks'
 
 type Props = {
   open: boolean
@@ -39,22 +38,13 @@ export const FilterWindow = ({
     }
   >
     <h3 className={css.head}>表示する生徒</h3>
-    <div role="group" aria-label="表示する生徒" className={css.options}>
-      {KIND_OPTIONS.map((option) => (
-        <CheckBox
-          key={option.value}
-          label={option.label}
-          checked={value.includes(option.value)}
-          implied={value.length === 0}
-          onChange={(checked) =>
-            onChange(
-              checked
-                ? [...value, option.value]
-                : value.filter((kind) => kind !== option.value),
-            )
-          }
-        />
-      ))}
+    <div className={css.options}>
+      <KindChecks
+        label="表示する生徒"
+        value={value}
+        onChange={onChange}
+        emptyIsAll
+      />
     </div>
   </Window>
 )

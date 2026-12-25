@@ -9,6 +9,12 @@
     margin-top: 6px;
   }
 
+  .kinds {
+    padding: 4px 12px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+  }
+
   /* 数の欄と入れ替わっても、下がずれないようにする */
   .problem {
     display: grid;
