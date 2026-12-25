@@ -27,19 +27,14 @@
     }
   }
 
-  .text {
-    display: grid;
-    flex: 1;
-    min-width: 0;
-  }
-
   .title,
   .count {
     font-size: var(--ba-fs-md);
   }
 
-  .description {
-    color: var(--ba-text-sub);
+  .title {
+    flex: 1;
+    min-width: 0;
   }
 
   .arrow {
@@ -50,10 +45,6 @@
   .row:disabled {
     background: var(--ba-off);
     color: var(--ba-off-ink);
-  }
-
-  .row:disabled .description {
-    color: inherit;
   }
 
   .row:disabled .arrow {

@@ -29,24 +29,11 @@ const MODE_OPTIONS = (['choice', 'input', 'blind'] as const).map((value) => ({
   label: MODE_NAMES[value],
 }))
 
-const MODE_NOTES = {
-  choice: '流れた声の生徒を、4人の中から選びます',
-  input: '生徒の名前を打ちます。途中で候補が出ます',
-  blind: '生徒の名前を、候補なしで打ちます',
-}
-
 const TARGET_OPTIONS = [
   { value: 'all', label: 'ランダム' },
   { value: 'uncleared', label: 'まだの生徒' },
   { value: 'weak', label: '苦手な生徒' },
 ] as const
-
-const targetNote = ({ target, targets }: Plan): string =>
-  ({
-    all: '選んだ生徒の全員から出します',
-    uncleared: `まだ正解していない${targets.length}人から出します`,
-    weak: `最近間違えた${targets.length}人から出します。2回続けて正解すると外れます`,
-  })[target]
 
 /** 始められない理由。 */
 const problemOf = ({ mode, target, pool, targets }: Plan): string => {
@@ -83,7 +70,6 @@ export const Setup = () => {
           onChange={(mode) => changeSettings({ mode })}
           italic
         />
-        <p className={css.note}>{MODE_NOTES[mode]}</p>
 
         <SectionHead>出題する生徒</SectionHead>
         <ToggleGroup
@@ -106,7 +92,6 @@ export const Setup = () => {
           value={target}
           onChange={(target) => changeSettings({ target })}
         />
-        <p className={css.note}>{targetNote(plan)}</p>
 
         <SectionHead>問題数</SectionHead>
         {ready ? (

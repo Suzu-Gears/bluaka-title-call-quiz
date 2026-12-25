@@ -38,11 +38,7 @@ export const Home = () => {
       <main className={css.main}>
         <section className={css.hero}>
           <div className={css.lead}>
-            {unfinished ? (
-              <p>途中のクイズがあります</p>
-            ) : (
-              <p className={shared.italic}>{MODE_NAMES[mode]}</p>
-            )}
+            {!unfinished && <p className={shared.italic}>{MODE_NAMES[mode]}</p>}
             <h2 className={css.title}>
               {unfinished ? (
                 <>
@@ -83,15 +79,10 @@ export const Home = () => {
           count
         />
         {unfinished && (
-          <ListRow
-            title="新しいクイズ"
-            description="難易度や出題する生徒を選んで始める"
-            onClick={() => go('setup')}
-          />
+          <ListRow title="新しいクイズ" onClick={() => go('setup')} />
         )}
         <ListRow
           title="生徒名簿"
-          description="タイトルコールを聴く"
           count={`${voiced.length}人`}
           onClick={() => go('students')}
         />
