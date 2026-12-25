@@ -33,6 +33,7 @@ export const GearIcon = (props: IconProps) => (
   </svg>
 )
 
+/** 三角は左が重いので、幅の真ん中と重心の間を、枠の真ん中に合わせる。 */
 export const PlayIcon = (props: IconProps) => (
   <svg
     viewBox="0 0 24 24"
@@ -41,7 +42,7 @@ export const PlayIcon = (props: IconProps) => (
     aria-hidden
     {...props}
   >
-    <path d="m8 4 13 8-13 8z" />
+    <path d="m6.8 4 13 8-13 8z" />
   </svg>
 )
 
@@ -58,8 +59,20 @@ export const StopIcon = (props: IconProps) => (
 )
 
 export const RetryIcon = (props: IconProps) => (
-  <svg viewBox="0 0 24 24" width="36" strokeWidth="2.5" {...line} {...props}>
-    <path d="M19 12a7 7 0 1 1-2.1-5M19.5 3v4.5H15" />
+  <svg
+    viewBox="0 0 24 24"
+    width="36"
+    fill="currentColor"
+    aria-hidden
+    {...props}
+  >
+    <path
+      d="M19 12.8a7 7 0 1 1-7-7"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+    />
+    <path d="m12 1.3 5.6 4.5-5.6 4.5z" />
   </svg>
 )
 
