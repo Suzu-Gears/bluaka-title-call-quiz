@@ -23,4 +23,11 @@
     flex: 1 1 0;
     min-width: max-content;
   }
+
+  /* 幅 320 の端末でも、2 つを横に並べる */
+  @media (max-width: 359px) {
+    .bar > button {
+      padding-inline: 4px;
+    }
+  }
 }

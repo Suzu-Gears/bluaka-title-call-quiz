@@ -19,7 +19,7 @@ import {
 import { challengeOf } from '@/core/round'
 import { studentImageUrl } from '@/platform/assets'
 import { madeStore, removeMade, saveMade, type Made } from '@/state/challenges'
-import { back, go, placeStore } from '@/state/nav'
+import { back, go, placeStore, replace } from '@/state/nav'
 import { isUnfinished, roundStore, startChallenge } from '@/state/quiz'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
@@ -68,7 +68,7 @@ interface Ready {
 export const Maker = () => {
   const { byId } = useRoll()
   const showToast = useToast()
-  const { quiz: id = '' } = useStore(placeStore)
+  const { quiz: id = '', from } = useStore(placeStore)
   const round = useStore(roundStore)
   const list = useStore(madeStore)
   const [editing, setEditing] = useState<number>()
@@ -137,6 +137,12 @@ export const Maker = () => {
     }
   }
 
+  // 結果から来て試しに遊ぶと、前の画面の結果はもう無い
+  const leave = () =>
+    from === 'quiz' && round && challengeOf(round)?.trial
+      ? replace('challenges')
+      : back()
+
   const titleOfQuestion = (question: DraftQuestion): string => {
     const [first, ...others] =
       question.t === 'm' ? question.e : question.a === null ? [] : [question.a]
@@ -151,7 +157,7 @@ export const Maker = () => {
 
   const editable = editing === undefined ? undefined : quiz.q[editing]
   return (
-    <Page title="クイズを作る">
+    <Page title="クイズを作る" onBack={leave}>
       <div className={css.maker}>
         <div className={css.fields}>
           <TextField
@@ -220,7 +226,7 @@ export const Maker = () => {
             variant="plain"
             onClick={() => {
               const undo = removeMade(id)
-              back()
+              leave()
               showToast('クイズを削除しました', {
                 action: { label: '元に戻す', onClick: undo },
               })

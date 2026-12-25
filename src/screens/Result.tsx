@@ -23,7 +23,7 @@ import { drawInvitation, drawResult } from '@/platform/shareImage'
 import { newId } from '@/platform/storage'
 import { voiceStore } from '@/platform/voice'
 import { saveMade } from '@/state/challenges'
-import { back, go, placeStore, replace } from '@/state/nav'
+import { go, leaveTo, placeStore } from '@/state/nav'
 import {
   isPerfect,
   PERFECT_VOICE,
@@ -52,14 +52,6 @@ import css from './Result.module.css'
 import { useRoll } from './roll'
 import { HASHTAG, ShareWindow } from './ShareWindow'
 import { useListen } from './useListen'
-
-const openSetup = () => {
-  if (placeStore.get().from === 'setup') {
-    back()
-  } else {
-    replace('setup')
-  }
-}
 
 const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className={css.panel}>
@@ -94,6 +86,7 @@ export const Result = ({ round }: { round: Round }) => {
   const { byId, voiced } = useRoll()
   const totals = useStore(totalsStore)
   const settings = useStore(settingsStore)
+  const { from } = useStore(placeStore)
   const listen = useListen()
   const { correct, total } = scoreOf(round)
   const silent = round.questions.length - total
@@ -101,7 +94,7 @@ export const Result = ({ round }: { round: Round }) => {
   const missed = missedStudents(round).length
   const challenge = challengeOf(round)
   // 「まだ」や「苦手」の生徒が尽きたら、黙ってほかの出し方に変えずに選び直す
-  const canRestart = planFor(voiced, totals, settings).count > 0
+  const canContinue = planFor(voiced, totals, settings).count > 0
 
   const answered = round.questions.flatMap((question, key) => {
     const reply = round.replies[key]
@@ -155,7 +148,7 @@ export const Result = ({ round }: { round: Round }) => {
   }
 
   return (
-    <Page title="リザルト">
+    <Page title="リザルト" noBack>
       <div className={css.result}>
         <div className={css.score}>
           <p className={css.clear}>QUIZ CLEAR</p>
@@ -198,6 +191,11 @@ export const Result = ({ round }: { round: Round }) => {
                 mine: mineCard(answer),
               }))}
             />
+            <div className={css.buttons}>
+              <Button variant="plain" onClick={() => retryMissed(round)}>
+                {missed}人を復習
+              </Button>
+            </div>
           </Panel>
         )}
         {right.length > 0 && (
@@ -207,26 +205,38 @@ export const Result = ({ round }: { round: Round }) => {
         )}
       </div>
       <ActionBar>
-        {missed > 0 && (
-          <Button variant="secondary" onClick={() => retryMissed(round)}>
-            {missed}人を復習
-          </Button>
-        )}
         {challenge ? (
-          <Button
-            variant="primary"
-            onClick={() => void retryChallenge(challenge)}
-          >
-            もう一度
-          </Button>
-        ) : canRestart ? (
-          <Button variant="primary" onClick={startQuiz}>
-            もう一度
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => void retryChallenge(challenge)}
+            >
+              もう一度
+            </Button>
+            {challenge.trial && from === 'maker' ? (
+              <Button variant="primary" onClick={() => leaveTo('maker')}>
+                編集へ戻る
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={() => leaveTo('challenges')}>
+                一覧へ戻る
+              </Button>
+            )}
+          </>
         ) : (
-          <Button variant="primary" onClick={openSetup}>
-            出題を選び直す
-          </Button>
+          <>
+            <Button
+              variant={canContinue ? 'secondary' : 'primary'}
+              onClick={() => leaveTo('setup')}
+            >
+              出題を選び直す
+            </Button>
+            {canContinue && (
+              <Button variant="primary" onClick={startQuiz}>
+                次のクイズへ
+              </Button>
+            )}
+          </>
         )}
       </ActionBar>
     </Page>
@@ -305,7 +315,7 @@ const ShareButtons = ({ round }: { round: Round }) => {
   }
 
   return (
-    <div className={css.share}>
+    <div className={css.buttons}>
       <Button variant="plain" onClick={() => setSharing(true)}>
         結果を共有
       </Button>

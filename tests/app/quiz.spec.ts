@@ -98,7 +98,7 @@ test('二度押しの2回目は、次の画面の操作にならない', async (
   await twice('結果を見る')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('リザルト')
   await settle(page)
-  await twice('もう一度')
+  await twice('次のクイズへ')
   await expect(message(page)).toHaveText('このタイトルコールは誰？')
   expect(await countAnswers(page)).toBe(2)
 
@@ -284,18 +284,20 @@ test('出せる生徒が尽きたら、黙ってランダムに変えず、準�
   await start(page)
   await press(page, 'スキップ')
   await goNext(page, '結果を見る')
-  await press(page, '戻る')
+  await press(page, '出題を選び直す')
   await page.getByRole('radio', { name: '学習' }).click()
   await page.getByLabel('未正解').uncheck()
 
   // 苦手は、2 回続けて正解すると外れる
   for (const last of [false, true]) {
-    await press(page, last ? 'もう一度' : 'クイズ開始')
+    await press(page, last ? '次のクイズへ' : 'クイズ開始')
     await settle(page)
     await hit(page)
     await goNext(page, '結果を見る')
   }
-  await expect(page.getByRole('button', { name: 'もう一度' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '次のクイズへ' })).toHaveCount(
+    0,
+  )
   await press(page, '出題を選び直す')
   await expect(page.getByText('苦手な生徒はいません')).toBeVisible()
   await expect(page.getByRole('button', { name: 'クイズ開始' })).toBeDisabled()
