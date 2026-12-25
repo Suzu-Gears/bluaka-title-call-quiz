@@ -56,6 +56,5 @@ export const FilterWindow = ({
         />
       ))}
     </div>
-    <p className={css.note}>何も選ばなければ、全員を表示します</p>
   </Window>
 )

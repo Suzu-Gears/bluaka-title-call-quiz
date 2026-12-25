@@ -22,8 +22,4 @@
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
     padding: 8px 4px;
   }
-
-  .note {
-    padding: 0 4px 6px;
-  }
 }
