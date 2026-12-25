@@ -21,6 +21,7 @@ import { ResultCard } from '@/ui/ResultCard'
 import { ResultGrid } from '@/ui/ResultGrid'
 import { Roster } from '@/ui/Roster'
 import { RosterCard } from '@/ui/RosterCard'
+import { RosterTools } from '@/ui/RosterTools'
 import { SectionHead } from '@/ui/SectionHead'
 import { Segment } from '@/ui/Segment'
 import { Stepper } from '@/ui/Stepper'
@@ -183,22 +184,44 @@ const Answer = ({ students }: { students: SampleStudent[] }) => (
 )
 
 const RosterView = ({ students }: { students: SampleStudent[] }) => {
-  const [kind, setKind] = useState<'all' | 'normal' | 'costume'>('all')
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState<string>()
+  const [descending, setDescending] = useState(true)
   const [playing, setPlaying] = useState<number>()
-  const shown = students.filter(
-    ({ name }) =>
-      name.includes(query) &&
-      (kind === 'all' || name.includes('（') === (kind === 'costume')),
-  )
+  const shown = students.filter(({ name }) => name.includes(query ?? ''))
+  const cards = [
+    ...pickByName(shown, STUDENTS),
+    ...shown.filter(({ name }) => !STUDENTS.includes(name)),
+  ]
   return (
     <Page title="生徒名簿">
       <main className={css.roster}>
         <Roster
-          cards={[
-            ...pickByName(shown, STUDENTS),
-            ...shown.filter(({ name }) => !STUDENTS.includes(name)),
-          ].map((student) => (
+          order={shown.map(({ id }) => id).join()}
+          tools={
+            <RosterTools
+              searching={query !== undefined}
+              onSearch={() => setQuery(query === undefined ? '' : undefined)}
+              filtered={false}
+              onFilter={() => {}}
+              sort="実装順"
+              onSort={() => {}}
+              descending={descending}
+              onTurn={() => setDescending(!descending)}
+            />
+          }
+          search={
+            query !== undefined && (
+              <TextField
+                label="生徒の検索"
+                hideLabel
+                search
+                placeholder="生徒の名前を入力してください"
+                value={query}
+                onChange={setQuery}
+              />
+            )
+          }
+          cards={(descending ? cards : [...cards].reverse()).map((student) => (
             <RosterCard
               key={student.id}
               {...student}
@@ -206,26 +229,7 @@ const RosterView = ({ students }: { students: SampleStudent[] }) => {
               onClick={() => setPlaying(student.id)}
             />
           ))}
-        >
-          <Segment
-            label="種類"
-            options={[
-              { value: 'all', label: 'すべて' },
-              { value: 'normal', label: '通常' },
-              { value: 'costume', label: '別衣装' },
-            ]}
-            value={kind}
-            onChange={setKind}
-          />
-          <TextField
-            label="生徒の名前"
-            hideLabel
-            search
-            placeholder="生徒の名前"
-            value={query}
-            onChange={setQuery}
-          />
-        </Roster>
+        />
       </main>
     </Page>
   )

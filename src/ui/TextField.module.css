@@ -31,8 +31,23 @@
     font-size: var(--ba-fs-sm);
   }
 
+  /* 左右の余白をそろえて、字を真ん中に置く */
   .withIcon {
-    padding-left: 41px;
+    --line: inset 0 0 0 1px var(--ba-page-line);
+
+    padding-inline: 44px;
+    text-align: center;
+  }
+
+  /* 消すボタンが無い間は、案内の文に広く使う */
+  .withIcon:placeholder-shown {
+    padding-inline: 36px;
+  }
+
+  @media (width < 360px) {
+    .withIcon::placeholder {
+      font-size: var(--ba-fs-body);
+    }
   }
 
   .input::placeholder {

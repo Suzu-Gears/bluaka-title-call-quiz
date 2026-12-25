@@ -21,7 +21,7 @@ export type TextFieldProps = Omit<
   value: string
   onChange: (value: string) => void
   onSubmit?: () => void
-  /** 左に虫眼鏡を出す */
+  /** 検索の欄。左に虫眼鏡を出し、字を中央に寄せる */
   search?: boolean
   error?: string
 }
@@ -33,6 +33,7 @@ export const TextField = ({
   value,
   onChange,
   onKeyDown,
+  onBlur,
   onSubmit,
   search = false,
   error,
@@ -44,6 +45,8 @@ export const TextField = ({
   const inputRef = useRef<HTMLInputElement>(null)
   /** 変換中の字。変換中でなければ undefined */
   const composed = useRef<string>()
+  /** 変換中のままフォーカスが外れたときの、スクロール位置 */
+  const leftAt = useRef<number>()
 
   // 変換中に外から値を変えると(候補を選ぶ、消すなど)、iOS のキーボードは
   // 打ちかけの字を持ち続け、次に打った字が欄に入らない。すぐにフォーカスを
@@ -99,10 +102,33 @@ export const TextField = ({
           onChange={(event) => {
             const text = event.target.value
             const { isComposing } = event.nativeEvent as InputEvent
+            // 欄を離れた後の確定で、iOS は字を消して同じ字を入れ直す。伝えると、
+            // 押したボタンで出した知らせなどが消える
+            if (isComposing && leftAt.current !== undefined) {
+              return
+            }
             composed.current = isComposing ? text : undefined
             onChange(text)
           }}
-          onCompositionEnd={() => (composed.current = undefined)}
+          onCompositionStart={() => (leftAt.current = undefined)}
+          onBlur={(event) => {
+            if (composed.current !== undefined) {
+              leftAt.current = window.scrollY
+            }
+            onBlur?.(event)
+          }}
+          onCompositionEnd={() => {
+            composed.current = undefined
+            // iOS の Safari は、変換中にほかの所を押すと、欄へフォーカスを
+            // 戻してから確定し、欄が見える所までスクロールする。見ていた
+            // 場所を失うので、欄から離れたままにして、位置も戻す
+            const top = leftAt.current
+            if (top !== undefined) {
+              leftAt.current = undefined
+              inputRef.current?.blur()
+              window.scrollTo(0, top)
+            }
+          }}
           onKeyDown={handleKeyDown}
         />
         {search && <SearchIcon className={css.searchIcon} />}

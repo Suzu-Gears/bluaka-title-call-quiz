@@ -87,6 +87,8 @@ const RosterDemo = ({ students }: Students) => {
   const [playing, setPlaying] = useState<number>()
   return (
     <Roster
+      order=""
+      tools={<p>検索と並べ替えを置く所</p>}
       cards={students.map(({ id, name, cv, image }) => (
         <RosterCard
           key={id}
@@ -97,9 +99,7 @@ const RosterDemo = ({ students }: Students) => {
           onClick={() => setPlaying(id === playing ? undefined : id)}
         />
       ))}
-    >
-      <p>絞り込みと検索を置く所</p>
-    </Roster>
+    />
   )
 }
 

@@ -34,6 +34,10 @@
     --ba-yellow-name: #faf39f;
     --ba-yellow-frame: #fde80a;
     --ba-cyan: #7df;
+    --ba-cyan-pale: #daeef6;
+
+    /* 検索や絞り込みが効いている印 */
+    --ba-on: #1885f2;
 
     /* 正誤 */
     --ba-ok: #cbff01;

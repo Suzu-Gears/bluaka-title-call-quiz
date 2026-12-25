@@ -49,6 +49,13 @@ test('2.x の記録と設定を引き継ぐ。開き直しても増えない', a
           includeCollaboration: false,
           questionCount: 7,
         },
+        cardList: {
+          sortMode: 'name-order',
+          sortDirection: 'asc',
+          showNormal: false,
+          showCostume: true,
+          showCollaboration: false,
+        },
       },
     },
   })
@@ -61,6 +68,15 @@ test('2.x の記録と設定を引き継ぐ。開き直しても増えない', a
   await expect(page.getByRole('radio', { name: 'Lunatic' })).toBeChecked()
   await expect(page.getByRole('radio', { name: '苦手な生徒' })).toBeChecked()
   await expect(page.getByText('最近間違えた1人から出します')).toBeVisible()
+  await press(page, '戻る')
+  await press(page, /生徒名簿/)
+  await expect(page.getByRole('button', { name: '昇順' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: '並べ替え 名前順' }),
+  ).toBeVisible()
+  await press(page, 'フィルター（使用中）')
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
+  await expect(page.getByLabel('別衣装')).toBeChecked()
   // 旧版のデータは消さない
   const old = await page.evaluate(
     (key) => localStorage.getItem(key),
@@ -109,6 +125,7 @@ test('生徒名簿: 今の声優の声から聴かせ、初代の声に切り替
 }) => {
   await openApp(page)
   await press(page, /生徒名簿/)
+  await press(page, '検索')
   await page.getByRole('textbox').fill('ちぇりの')
   const heard = page.waitForRequest(/cherino_title\.g2/)
   await press(page, 'チェリノ CV.矢野妃菜喜')
@@ -129,6 +146,7 @@ test('生徒名簿: 今の声優の声から聴かせ、初代の声に切り替
 test('生徒名簿: 形態が2つある生徒は、絵ごとに声を聴ける', async ({ page }) => {
   await openApp(page)
   await press(page, /生徒名簿/)
+  await press(page, '検索')
   await page.getByRole('textbox').fill('シュン（水着）')
   const cards = page.getByRole('button').filter({ hasText: 'シュン（水着）' })
   await expect(cards).toHaveCount(2)
@@ -142,6 +160,110 @@ test('生徒名簿: 形態が2つある生徒は、絵ごとに声を聴ける',
   await expect.poll(() => files.length).toBe(2)
   expect(files[0]).toContain('/10143/')
   expect(files[1]).toContain('/10144/')
+})
+
+test('生徒名簿: 並べ替えると、下の方を見ていても先頭から出す', async ({
+  page,
+}) => {
+  const { students } = catalog
+  const first = page.getByRole('button', { name: / CV\./ }).first()
+  const cardOf = ({ name, cv }: (typeof students)[number]) => `${name} CV.${cv}`
+  await openApp(page)
+  await press(page, /生徒名簿/)
+  await expect(first).toHaveAccessibleName(cardOf(students.at(-1)!))
+  await page.evaluate(() => window.scrollTo(0, 2000))
+  await press(page, '降順')
+  await expect(first).toHaveAccessibleName(cardOf(students[0]))
+  await expect(first).toBeInViewport({ ratio: 1 })
+  // 名前順にすると「あ」から始まる
+  await press(page, '並べ替え 実装順')
+  await expect(first).toHaveAccessibleName(/^ア/)
+})
+
+test('生徒名簿: 絞り込みは確認で効き、何も選ばなければ全員に戻る', async ({
+  page,
+}) => {
+  const cards = page.getByRole('button', { name: / CV\./ })
+  const all = catalog.students.flatMap(({ images }) => images).length
+  const collab = catalog.students
+    .filter(({ kind }) => kind === 'collab')
+    .flatMap(({ images }) => images).length
+  await openApp(page)
+  await press(page, /生徒名簿/)
+  await expect(cards).toHaveCount(all)
+  await press(page, 'フィルター')
+  await page.getByLabel('コラボ').check()
+  await press(page, 'キャンセル')
+  await expect(cards).toHaveCount(all)
+  await press(page, 'フィルター')
+  await expect(page.getByLabel('コラボ')).not.toBeChecked()
+  await page.getByLabel('コラボ').check()
+  await press(page, '確認')
+  await expect(cards).toHaveCount(collab)
+  await page.reload()
+  await expect(cards).toHaveCount(collab)
+  await press(page, 'フィルター（使用中）')
+  await page.getByLabel('コラボ').uncheck()
+  await press(page, '確認')
+  await expect(cards).toHaveCount(all)
+})
+
+test('生徒名簿: 帯のボタンへ Tab で移っても、見ている場所は動かない', async ({
+  page,
+}) => {
+  await openApp(page)
+  await press(page, /生徒名簿/)
+  await page.evaluate(() => window.scrollTo(0, 1000))
+  await page
+    .getByRole('button', { name: '検索' })
+    .evaluate((button) => button.focus({ preventScroll: true }))
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: /並べ替え/ })).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBe(1000)
+})
+
+test('生徒名簿: 横向きや拡大表示でも、帯のボタンとカードが隠れない', async ({
+  page,
+}) => {
+  await openApp(page)
+  await press(page, /生徒名簿/)
+  for (const [width, height] of [
+    [667, 375],
+    // 幅 375px の 200%
+    [188, 406],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const last = page.getByRole('button', { name: '降順' })
+    for (const name of ['検索', 'フィルター', '並べ替え 実装順', '降順']) {
+      const button = page.getByRole('button', { name, exact: true })
+      await expect(button, `${name} 幅 ${width}px`).toBeInViewport({ ratio: 1 })
+    }
+    const tools = (await last.boundingBox())!
+    const card = (await page
+      .getByRole('button', { name: / CV\./ })
+      .first()
+      .boundingBox())!
+    expect(card.y).toBeGreaterThan(tools.y + tools.height)
+    const hit = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.ariaLabel,
+      [card.x + card.width / 2, card.y + 4],
+    )
+    expect(hit, `幅 ${width}px`).toContain(' CV.')
+  }
+})
+
+test('生徒名簿: 検索欄を閉じると、検索も終わる', async ({ page }) => {
+  const cards = page.getByRole('button', { name: / CV\./ })
+  await openApp(page)
+  await press(page, /生徒名簿/)
+  const all = await cards.count()
+  await press(page, '検索')
+  await page.getByRole('textbox').fill('ちぇりの')
+  await expect(cards).not.toHaveCount(all)
+  await press(page, '検索')
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await expect(cards).toHaveCount(all)
 })
 
 test('生徒名簿: 声が鳴らないときと、まだ無いときは知らせる', async ({
