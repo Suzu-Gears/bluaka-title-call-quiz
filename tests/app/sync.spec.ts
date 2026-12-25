@@ -323,3 +323,13 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
   await load(Buffer.from('{}'), '記録のファイルとして読めません')
   expect(await countAnswers(b)).toBe(6)
 })
+
+test('パスワードに保存した後も、合言葉を見て控えられる', async ({ page }) => {
+  await page.goto('/app.html')
+  const passphrase = await issue(page)
+  await press(page, '合言葉')
+  await press(page, 'パスワードに保存')
+  await expect(page.locator('input[name=password]')).toHaveCount(0)
+  await press(page, '合言葉を表示')
+  await expect(page.getByText(passphrase)).toBeVisible()
+})

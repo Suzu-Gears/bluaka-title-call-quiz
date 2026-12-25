@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 
+import { cx } from './cx'
 import css from './SecretField.module.css'
 import shared from './shared.module.css'
 import field from './TextField.module.css'
@@ -11,6 +12,8 @@ type Props = {
   onChange?: (value: string) => void
   error?: string
   placeholder?: string
+  /** 入力欄にせず、字だけを同じ形で置く。パスワード管理は反応しない */
+  plain?: boolean
 }
 
 /**
@@ -23,6 +26,7 @@ export const SecretField = ({
   onChange,
   error,
   placeholder,
+  plain = false,
 }: Props) => {
   const id = useId()
   const errorId = `${id}error`
@@ -30,36 +34,44 @@ export const SecretField = ({
   return (
     <div className={field.field}>
       {/* 何のパスワードかを、パスワード管理に伝える */}
-      <input
-        type="text"
-        name="username"
-        autoComplete="username"
-        value="ブルアカタイトルコールクイズ"
-        readOnly
-        tabIndex={-1}
-        aria-hidden
-        className={shared.srOnly}
-      />
+      {!plain && (
+        <input
+          type="text"
+          name="username"
+          autoComplete="username"
+          value="ブルアカタイトルコールクイズ"
+          readOnly
+          tabIndex={-1}
+          aria-hidden
+          className={shared.srOnly}
+        />
+      )}
       <label htmlFor={id} className={field.label}>
         {label}
       </label>
       <div className={field.box}>
-        <input
-          id={id}
-          type={shown ? 'text' : 'password'}
-          name="password"
-          autoComplete="current-password"
-          autoCorrect="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          placeholder={placeholder}
-          value={value}
-          readOnly={!onChange}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
-          className={field.input}
-          onChange={(event) => onChange?.(event.target.value)}
-        />
+        {plain ? (
+          <output id={id} className={cx(field.input, css.plain)}>
+            {shown ? value : '•'.repeat(value.length)}
+          </output>
+        ) : (
+          // 見せるだけのときも readOnly にしない。iOS が保存を勧めなくなる
+          <input
+            id={id}
+            type={shown ? 'text' : 'password'}
+            name="password"
+            autoComplete="current-password"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder={placeholder}
+            value={value}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            className={cx(field.input, css.input)}
+            onChange={(event) => onChange?.(event.target.value)}
+          />
+        )}
         <button
           type="button"
           aria-pressed={shown}
