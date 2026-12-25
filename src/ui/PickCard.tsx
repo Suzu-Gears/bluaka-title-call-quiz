@@ -10,6 +10,8 @@ type Props = {
   image: string
   /** 選んだ順。1 から。選んでいなければ渡さない */
   order?: number
+  /** 答え合わせ。order を正しい順とみなす */
+  answer?: { correct: boolean; picked?: number }
   /** 選べる人数に達したときなど */
   disabled?: boolean
   onClick: () => void
@@ -20,6 +22,7 @@ export const PickCard = ({
   name,
   image,
   order,
+  answer,
   disabled = false,
   onClick,
 }: Props) => {
@@ -31,11 +34,11 @@ export const PickCard = ({
         shared.press,
         cards.board,
         css.card,
-        picked && cards.correct,
-        picked && css.picked,
+        picked && (answer?.correct === false ? cards.wrong : cards.correct),
+        picked && !answer && css.picked,
         disabled && cards.dimmed,
       )}
-      aria-pressed={picked}
+      aria-pressed={answer ? undefined : picked}
       disabled={disabled}
       onClick={onClick}
     >
@@ -46,6 +49,15 @@ export const PickCard = ({
       {picked && (
         <span className={css.order} role="img" aria-label={`${order}番目`}>
           {order}
+        </span>
+      )}
+      {answer?.correct === false && (
+        <span
+          className={css.mistake}
+          role="img"
+          aria-label={answer.picked ? `${answer.picked}番目と回答` : '回答なし'}
+        >
+          {answer.picked ? <s>{answer.picked}</s> : '－'}
         </span>
       )}
     </button>

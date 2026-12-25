@@ -1,0 +1,40 @@
+@layer screen {
+  .maker {
+    display: grid;
+    gap: 10px;
+    padding-top: 16px;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+    box-shadow: var(--ba-sh-rim);
+  }
+
+  .questions,
+  .shuffle {
+    padding: 4px 12px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+    box-shadow: var(--ba-sh-rim);
+  }
+
+  .questions > li + li {
+    border-top: 1px solid var(--ba-line);
+  }
+
+  .kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .kinds > * {
+    flex: 1 0 auto;
+    padding-inline: 6px;
+  }
+}

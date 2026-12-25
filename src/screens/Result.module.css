@@ -34,6 +34,26 @@
     margin-left: 14px;
   }
 
+  .title {
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-md);
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  /* 拡大表示で 2 つが入らないときは、縦に並べる */
+  .share {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+  }
+
+  .share > * {
+    flex: 0 1 200px;
+  }
+
   .panel {
     display: grid;
     gap: 8px;

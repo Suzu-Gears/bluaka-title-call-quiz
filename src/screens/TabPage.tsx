@@ -11,10 +11,16 @@ import css from './TabPage.module.css'
 const TABS = [
   { value: 'students', label: '生徒リスト' },
   { value: 'setup', label: 'クイズ' },
+  { value: 'challenges', label: '挑戦状' },
 ] as const
 
+export type Tab = (typeof TABS)[number]['value']
+
+export const isTab = (screen: string): screen is Tab =>
+  TABS.some(({ value }) => value === screen)
+
 type Props = {
-  tab: (typeof TABS)[number]['value']
+  tab: Tab
   children: ReactNode
 }
 

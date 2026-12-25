@@ -46,11 +46,11 @@ const CODE_LENGTH_MAX = 20_000
 
 /* ---- 検査 ---- */
 
-const uniqueIds = (value: unknown): StudentId[] =>
+export const uniqueIds = (value: unknown): StudentId[] =>
   Array.isArray(value) ? [...new Set(value.filter(toCount))] : []
 
 /** 絵文字の途中で切ると残る片割れは消す。あると encodeURIComponent が失敗する。 */
-const toText = (value: unknown, limit: number): string =>
+export const toText = (value: unknown, limit: number): string =>
   typeof value === 'string'
     ? value
         .trim()
@@ -58,7 +58,7 @@ const toText = (value: unknown, limit: number): string =>
         .replace(/\p{Cs}/gu, '')
     : ''
 
-const toClip = (value: unknown): string | undefined =>
+export const toClip = (value: unknown): string | undefined =>
   typeof value === 'string' && /^[\w-]+\.g[1-9]\d*$/.test(value)
     ? value
     : undefined

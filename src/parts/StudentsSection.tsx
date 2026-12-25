@@ -6,10 +6,12 @@ import { JudgeMark } from '@/ui/JudgeMark'
 import { MissedList } from '@/ui/MissedList'
 import { PickCard } from '@/ui/PickCard'
 import { PickTray } from '@/ui/PickTray'
+import { QuestionRow } from '@/ui/QuestionRow'
 import { ResultCard } from '@/ui/ResultCard'
 import { ResultGrid } from '@/ui/ResultGrid'
 import { Roster } from '@/ui/Roster'
 import { RosterCard } from '@/ui/RosterCard'
+import { SlotCard } from '@/ui/SlotCard'
 
 import { pickByName, useSampleStudents, type SampleStudent } from './sample'
 import css from './StudentsSection.module.css'
@@ -128,6 +130,51 @@ const PickDemo = ({ students }: Students) => {
   )
 }
 
+/** 1 番目と 2 番目を取り違え、3 番目は合い、残りは選ばずに飛ばした。 */
+const MatchDemo = ({ students }: Students) => (
+  <PickTray>
+    {students.map(({ id, name, image }, index) => (
+      <PickCard
+        key={id}
+        name={name}
+        image={image}
+        order={index + 1}
+        answer={{ correct: index === 2, picked: [2, 1, 3].at(index) }}
+        onClick={noop}
+      />
+    ))}
+  </PickTray>
+)
+
+const MakerDemo = ({ students }: Students) => (
+  <>
+    {students.map(({ id, name, image }, index) => (
+      <QuestionRow
+        key={id}
+        number={index + 1}
+        image={index === 0 ? undefined : image}
+        title={index === 0 ? '？' : name}
+        note="4択"
+        problem={index === 0 ? '正解を選んでください' : undefined}
+        onClick={noop}
+      />
+    ))}
+    <ResultGrid>
+      <SlotCard name="正解を選ぶ" action="add" onClick={noop} />
+      <SlotCard name="おまかせ" action="remove" onClick={noop} />
+      {students.map(({ id, name, image }) => (
+        <SlotCard
+          key={id}
+          name={name}
+          image={image}
+          action="remove"
+          onClick={noop}
+        />
+      ))}
+    </ResultGrid>
+  </>
+)
+
 const ResultDemo = ({ students }: Students) => (
   <ResultGrid>
     {students.map(({ id, name, image }) => (
@@ -209,6 +256,12 @@ const StudentsSection = () => {
       </Part>
       <Part title="生徒選択">
         <PickDemo students={students} />
+      </Part>
+      <Part title="組み合わせの答え合わせ">
+        <MatchDemo students={everyone.slice(0, 5)} />
+      </Part>
+      <Part title="クイズを作る">
+        <MakerDemo students={everyone.slice(0, 3)} />
       </Part>
       <Part title="結果">
         <ResultDemo students={students} />

@@ -1,20 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
-import { phaseOf, resultOf, type Reply, type Round } from '@/core/round'
+import {
+  phaseOf,
+  resultOf,
+  type Question,
+  type Reply,
+  type Round,
+} from '@/core/round'
 import { playVoice, stopVoice, voiceStore } from '@/platform/voice'
-import { back, replace } from '@/state/nav'
-import { next, passSilent, reply, roundStore } from '@/state/quiz'
+import { replace } from '@/state/nav'
+import { reply, roundStore } from '@/state/quiz'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
-import { Ticks, type TickState } from '@/ui/Ticks'
 import { VoicePlayer } from '@/ui/VoicePlayer'
-import { Window } from '@/ui/Window'
 
 import { ChoiceAnswer } from './ChoiceAnswer'
+import { MatchQuestion } from './MatchQuestion'
 import { NameAnswer } from './NameAnswer'
-import { Page } from './Page'
-import css from './Quiz.module.css'
+import { NextButton, PassButton, QuestionPage } from './QuestionPage'
+import css from './QuestionPage.module.css'
 import { Result } from './Result'
 import { creditOf, speakerOf, useRoll } from './roll'
 import { useHeadingFocus } from './useHeadingFocus'
@@ -32,35 +37,35 @@ export const Quiz = () => {
   if (!round) {
     return null
   }
-  return phaseOf(round) === 'finished' ? (
-    <Result round={round} />
-  ) : (
-    <Question round={round} />
+  if (phaseOf(round) === 'finished') {
+    return <Result round={round} />
+  }
+  const question = round.questions[round.at]
+  return (
+    <QuestionPage round={round}>
+      {/* key は、前の問題の入力や画像を残さないため */}
+      {question.kind === 'match' ? (
+        <MatchQuestion key={round.at} round={round} question={question} />
+      ) : (
+        <SingleQuestion key={round.at} round={round} question={question} />
+      )}
+    </QuestionPage>
   )
 }
 
-const ticksOf = ({ questions, replies, at }: Round): TickState[] =>
-  questions.map((question, i) =>
-    i < replies.length
-      ? resultOf(question, replies[i])
-      : i === at
-        ? 'current'
-        : 'pending',
-  )
+type SingleProps = {
+  round: Round
+  question: Exclude<Question, { kind: 'match' }>
+}
 
-const Question = ({ round }: { round: Round }) => {
-  const { questions, replies, at } = round
+/** 1 人の声を当てる問題。4択か、名前の入力で答える。 */
+
+const SingleQuestion = ({ round, question }: SingleProps) => {
   const roll = useRoll()
   const voice = useStore(voiceStore)
   const listen = useListen()
-  const [leaving, setLeaving] = useState(false)
-  const question = questions[at]
-  // 組み合わせの問題は、挑戦状の画面と一緒に作る
-  if (question.kind === 'match') {
-    return null
-  }
 
-  const answer: Reply | undefined = replies[at]
+  const answer: Reply | undefined = round.replies[round.at]
   const student = roll.byId.get(question.voice.student)
   const clip = student?.clips.find(({ ref }) => ref === question.voice.clip)
   if (!student || !clip) {
@@ -100,18 +105,7 @@ const Question = ({ round }: { round: Round }) => {
     onReply: reply,
   }
   return (
-    <Page
-      title="クイズ"
-      onBack={() => setLeaving(true)}
-      side={
-        <span>
-          <b>{at + 1}</b> / {questions.length}
-        </span>
-      }
-    >
-      <div className={css.ticks}>
-        <Ticks states={ticksOf(round)} />
-      </div>
+    <>
       <div className={css.voice}>
         <VoicePlayer
           status={voice.status}
@@ -123,12 +117,10 @@ const Question = ({ round }: { round: Round }) => {
           {message}
         </VoicePlayer>
       </div>
-      {/* key は、前の問題の入力や画像を残さないため */}
       {question.kind === 'choice' ? (
-        <ChoiceAnswer key={at} {...answerProps} options={question.options} />
+        <ChoiceAnswer {...answerProps} options={question.options} />
       ) : (
         <NameAnswer
-          key={at}
           {...answerProps}
           hints={question.hints}
           kinds={'kinds' in round.source ? round.source.kinds : undefined}
@@ -138,30 +130,19 @@ const Question = ({ round }: { round: Round }) => {
         <Button variant="secondary" onClick={() => void play(clip.file)}>
           もう一度聴く
         </Button>
+        {/* key を分ける。要素を使い回すと、フォーカスが移らない */}
         {answer ? (
-          <Button
-            // 「スキップ」と要素を使い回すと、フォーカスが移らない
+          <NextButton
             key="next"
-            variant="primary"
+            round={round}
             // 名前を打って Enter で答えたら、もう一度の Enter で次へ進める
             autoFocus={question.kind === 'input'}
-            onClick={next}
-          >
-            {at + 1 < questions.length ? '次の問題へ' : '結果を見る'}
-          </Button>
+          />
         ) : unheard ? (
-          <Button
-            // 次の問題では作り直す。使い回すと、フォーカスが「スキップ」に残る
-            key={at}
-            variant="plain"
-            size="md"
-            onClick={passSilent}
-          >
-            数えずに次へ
-          </Button>
+          <PassButton key="pass" />
         ) : (
           <Button
-            key={at}
+            key="skip"
             variant="plain"
             size="md"
             onClick={() => reply({ kind: 'skip' })}
@@ -170,34 +151,6 @@ const Question = ({ round }: { round: Round }) => {
           </Button>
         )}
       </ActionBar>
-      <Window
-        open={leaving}
-        title="クイズの中断"
-        onClose={() => setLeaving(false)}
-        actions={
-          <>
-            <Button variant="plain" size="md" onClick={() => setLeaving(false)}>
-              キャンセル
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                // 先に閉じる。二度押しで、2 つ前の画面まで戻らないように
-                setLeaving(false)
-                back()
-              }}
-            >
-              中断する
-            </Button>
-          </>
-        }
-      >
-        <p>
-          クイズを中断しますか？
-          <br />
-          あとで続きから再開できます。
-        </p>
-      </Window>
-    </Page>
+    </>
   )
 }

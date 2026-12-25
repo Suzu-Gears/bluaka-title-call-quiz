@@ -1,0 +1,38 @@
+@layer screen {
+  .lists {
+    display: grid;
+    gap: 10px;
+    padding-top: 16px;
+  }
+
+  .lists > h2 ~ h2 {
+    margin-top: 10px;
+  }
+
+  .arrival {
+    display: grid;
+    gap: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .title {
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-lg);
+    line-height: 1.3;
+  }
+
+  .notes {
+    display: grid;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: var(--ba-r-tag);
+    background: var(--ba-cyan-pale);
+    color: var(--ba-ink);
+  }
+
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: 4px;
+  }
+}
