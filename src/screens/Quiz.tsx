@@ -1,14 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { phaseOf, resultOf, type Reply, type Round } from '@/core/round'
 import { playVoice, stopVoice, voiceStore } from '@/platform/voice'
-import { replace } from '@/state/nav'
+import { back, replace } from '@/state/nav'
 import { next, passSilent, reply, roundStore } from '@/state/quiz'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
 import { Ticks, type TickState } from '@/ui/Ticks'
 import { VoicePlayer } from '@/ui/VoicePlayer'
+import { Window } from '@/ui/Window'
 
 import { ChoiceAnswer } from './ChoiceAnswer'
 import { NameAnswer } from './NameAnswer'
@@ -52,6 +53,7 @@ const Question = ({ round }: { round: Round }) => {
   const roll = useRoll()
   const voice = useStore(voiceStore)
   const listen = useListen()
+  const [leaving, setLeaving] = useState(false)
   const question = questions[at]
   // 組み合わせの問題は、挑戦状の画面と一緒に作る
   if (question.kind === 'match') {
@@ -100,6 +102,7 @@ const Question = ({ round }: { round: Round }) => {
   return (
     <Page
       title="クイズ"
+      onBack={() => setLeaving(true)}
       side={
         <span>
           <b>{at + 1}</b> / {questions.length}
@@ -167,6 +170,34 @@ const Question = ({ round }: { round: Round }) => {
           </Button>
         )}
       </ActionBar>
+      <Window
+        open={leaving}
+        title="クイズの中断"
+        onClose={() => setLeaving(false)}
+        actions={
+          <>
+            <Button variant="plain" size="md" onClick={() => setLeaving(false)}>
+              キャンセル
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                // 先に閉じる。二度押しで、2 つ前の画面まで戻らないように
+                setLeaving(false)
+                back()
+              }}
+            >
+              中断する
+            </Button>
+          </>
+        }
+      >
+        <p>
+          クイズを中断しますか？
+          <br />
+          あとで続きから再開できます。
+        </p>
+      </Window>
     </Page>
   )
 }

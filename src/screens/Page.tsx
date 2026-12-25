@@ -12,13 +12,21 @@ type Props = {
   side?: ReactNode
   /** 設定の画面では、歯車を出さない */
   noSettings?: boolean
+  /** 省くと、前の画面へ戻る */
+  onBack?: () => void
   children: ReactNode
 }
 
 /** 戻るボタンのある画面の枠。 */
-export const Page = ({ title, side, noSettings, children }: Props) => (
+export const Page = ({
+  title,
+  side,
+  noSettings,
+  onBack = back,
+  children,
+}: Props) => (
   <>
-    <TopBar title={title} onBack={back}>
+    <TopBar title={title} onBack={onBack}>
       {side}
       {!noSettings && <SettingsButton />}
     </TopBar>
