@@ -48,10 +48,8 @@
     padding-inline: 36px;
   }
 
-  @media (width < 360px) {
-    .withIcon::placeholder {
-      font-size: var(--ba-fs-body);
-    }
+  .withIcon::placeholder {
+    font-size: var(--ba-fs-body);
   }
 
   .input::placeholder {
