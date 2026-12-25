@@ -67,7 +67,10 @@ test('2.x の記録と設定を引き継ぐ。開き直しても増えない', a
   await press(page, 'クイズ開始')
   await expect(page.getByRole('radio', { name: 'Lunatic' })).toBeChecked()
   await expect(page.getByRole('radio', { name: '苦手な生徒' })).toBeChecked()
-  await expect(page.getByText('最近間違えた1人から出します')).toBeVisible()
+  // 苦手な生徒は 1 人だけ
+  await expect(page.getByRole('spinbutton', { name: '問題数' })).toHaveValue(
+    '1',
+  )
   await press(page, '戻る')
   await press(page, /生徒名簿/)
   await expect(page.getByRole('button', { name: '昇順' })).toBeVisible()
@@ -175,9 +178,13 @@ test('生徒名簿: 並べ替えると、下の方を見ていても先頭から
   await press(page, '降順')
   await expect(first).toHaveAccessibleName(cardOf(students[0]))
   await expect(first).toBeInViewport({ ratio: 1 })
-  // 名前順にすると「あ」から始まる
   await press(page, '並べ替え 実装順')
   await expect(first).toHaveAccessibleName(/^ア/)
+  // 昇順・降順は、並べ替えを切り替えても変わらない
+  await press(page, '昇順')
+  await press(page, '並べ替え 名前順')
+  await press(page, '並べ替え 実装順')
+  await expect(page.getByRole('button', { name: '降順' })).toBeVisible()
 })
 
 test('生徒名簿: 絞り込みは確認で効き、何も選ばなければ全員に戻る', async ({

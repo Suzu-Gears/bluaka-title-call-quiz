@@ -88,13 +88,7 @@ export const Students = () => {
                 setFiltering(true)
               }}
               sort={SORTS[sort].label}
-              // 実装順は新しい生徒から、名前順は「あ」から見せる
-              onSort={() =>
-                changeSettings({
-                  sort: SORTS[sort].next,
-                  descending: SORTS[sort].next === 'debut',
-                })
-              }
+              onSort={() => changeSettings({ sort: SORTS[sort].next })}
               descending={descending}
               onTurn={() => changeSettings({ descending: !descending })}
             />

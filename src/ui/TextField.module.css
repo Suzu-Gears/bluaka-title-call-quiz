@@ -31,10 +31,14 @@
     font-size: var(--ba-fs-sm);
   }
 
-  /* 左右の余白をそろえて、字を真ん中に置く */
+  /* 左右の余白をそろえて、字を真ん中に置く。見える高さは 34px で、上下の
+     透明な縁も押せる */
   .withIcon {
     --line: inset 0 0 0 1px var(--ba-page-line);
 
+    border-block: 5px solid transparent;
+    border-radius: var(--ba-r-sm) / calc(var(--ba-r-sm) + 5px);
+    background-clip: padding-box;
     padding-inline: 44px;
     text-align: center;
   }
@@ -107,6 +111,10 @@
 
   .clear:focus-visible {
     outline-offset: -3px;
+  }
+
+  .withIcon ~ .clear:focus-visible {
+    outline-offset: -8px;
   }
 
   .error {
