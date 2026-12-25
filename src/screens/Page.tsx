@@ -15,7 +15,7 @@ type Props = {
   children: ReactNode
 }
 
-/** ホーム以外の画面の枠。 */
+/** 戻るボタンのある画面の枠。 */
 export const Page = ({ title, side, noSettings, children }: Props) => (
   <>
     <TopBar title={title} onBack={back}>

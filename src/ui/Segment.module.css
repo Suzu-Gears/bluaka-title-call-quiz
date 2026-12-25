@@ -1,4 +1,4 @@
-/* Segment・ToggleGroup で共有する、横につながった平行四辺形 */
+/* Segment・ToggleGroup・Tabs で共有する、横につながった平行四辺形 */
 @layer ui {
   /* すき間を 2px にそろえるため、土台は 1 つずつの要素から左右にはみ出す。
      両端のはみ出しはここの余白に収める */
@@ -32,7 +32,15 @@
     --slant-r: 0 var(--ba-r-tag) var(--ba-r-tag) 0;
   }
 
-  .cell:is([aria-checked='true'], [aria-pressed='true']) {
+  .tabs .cell {
+    font-size: var(--ba-fs-md);
+  }
+
+  .cell:is(
+      [aria-checked='true'],
+      [aria-pressed='true'],
+      [aria-current='page']
+    ) {
     --face: var(--ba-navy-deep);
 
     color: var(--ba-on-dark);

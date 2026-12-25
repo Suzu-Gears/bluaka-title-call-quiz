@@ -16,10 +16,10 @@ export interface Settings {
   kinds: StudentKind[]
   /** 希望する問題数。出せる数がこれより少なくても、書き換えない。 */
   count: number
-  /** 生徒名簿の並べ方。 */
+  /** 生徒リストの並べ方。 */
   sort: Sort
   descending: boolean
-  /** 生徒名簿に出す生徒。空なら、絞り込まずに全員を出す。 */
+  /** 生徒リストに出す生徒。空なら、絞り込まずに全員を出す。 */
   listedKinds: StudentKind[]
 }
 

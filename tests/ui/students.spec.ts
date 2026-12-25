@@ -63,7 +63,7 @@ for (const [width, height] of [
     const { entries } = await (
       await page.request.get('/data/final.json')
     ).json()
-    for (const name of ['4択の状態', '生徒名簿', '生徒選択', '結果']) {
+    for (const name of ['4択の状態', '生徒リスト', '生徒選択', '結果']) {
       expect(await measureNames(page, name), name).toMatchObject({
         count: entries.length,
         bad: [],
@@ -194,12 +194,12 @@ test('列の数', async ({ page }) => {
           .length
       })
   await open(page, 375, 812)
-  expect(await columns('生徒名簿')).toBe(3)
+  expect(await columns('生徒リスト')).toBe(3)
   expect(await columns('生徒選択')).toBe(3)
   expect(await columns('結果')).toBe(4)
   expect(await columns('間違えた問題')).toBe(4)
   await open(page, 320, 568)
-  expect(await columns('生徒名簿')).toBe(3)
+  expect(await columns('生徒リスト')).toBe(3)
   expect(await columns('間違えた問題')).toBe(2)
 })
 
@@ -211,5 +211,5 @@ test('200% に拡大しても、4択と名簿が切れない', async ({ page }) 
     .first()
     .boundingBox()
   expect(first!.x).toBeGreaterThanOrEqual(quiz!.x)
-  expect((await measureNames(page, '生徒名簿')).bad).toEqual([])
+  expect((await measureNames(page, '生徒リスト')).bad).toEqual([])
 })

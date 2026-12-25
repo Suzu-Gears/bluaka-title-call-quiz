@@ -15,11 +15,11 @@ import {
 
 const OLD = 'bluaka-title-call-quiz2.'
 
-test('出題の準備: 出せる数が減っても、希望の問題数は書き換えない', async ({
+test('クイズのタブ: 出せる数が減っても、希望の問題数は書き換えない', async ({
   page,
 }) => {
   await openApp(page, { settings: { count: 30 } })
-  await press(page, 'クイズ開始')
+  await press(page, 'クイズ')
   const count = page.getByRole('spinbutton', { name: '問題数' })
   await expect(count).toHaveValue('30')
   await press(page, 'コラボ')
@@ -61,18 +61,17 @@ test('2.x の記録と設定を引き継ぐ。開き直しても増えない', a
   })
   expect(await countAnswers(page)).toBe(3)
   await page.reload()
-  await expect(page.getByText('正解した生徒')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   expect(await countAnswers(page)).toBe(3)
 
-  await press(page, 'クイズ開始')
+  await press(page, 'クイズ')
   await expect(page.getByRole('radio', { name: 'Lunatic' })).toBeChecked()
   await expect(page.getByRole('radio', { name: '苦手な生徒' })).toBeChecked()
   // 苦手な生徒は 1 人だけ
   await expect(page.getByRole('spinbutton', { name: '問題数' })).toHaveValue(
     '1',
   )
-  await press(page, '戻る')
-  await press(page, /生徒名簿/)
+  await press(page, '生徒リスト')
   await expect(page.getByRole('button', { name: '昇順' })).toBeVisible()
   await expect(
     page.getByRole('button', { name: '並べ替え 名前順' }),
@@ -115,19 +114,18 @@ test('新しい版の記録があるときは、答えても表示の数が変�
     },
   })
   const progress = page.getByRole('progressbar', { name: '正解した生徒' })
+  await press(page, 'クイズ')
   await expect(progress).toHaveAttribute('aria-valuenow', '1')
   await start(page)
   await press(page, 'スキップ')
   await press(page, '戻る')
-  await press(page, '戻る')
   await expect(progress).toHaveAttribute('aria-valuenow', '1')
 })
 
-test('生徒名簿: 今の声優の声から聴かせ、初代の声に切り替えられる', async ({
+test('生徒リスト: 今の声優の声から聴かせ、初代の声に切り替えられる', async ({
   page,
 }) => {
   await openApp(page)
-  await press(page, /生徒名簿/)
   await press(page, '検索')
   await page.getByRole('textbox').fill('ちぇりの')
   const heard = page.waitForRequest(/cherino_title\.g2/)
@@ -146,9 +144,10 @@ test('生徒名簿: 今の声優の声から聴かせ、初代の声に切り替
   ).toBeVisible()
 })
 
-test('生徒名簿: 形態が2つある生徒は、絵ごとに声を聴ける', async ({ page }) => {
+test('生徒リスト: 形態が2つある生徒は、絵ごとに声を聴ける', async ({
+  page,
+}) => {
   await openApp(page)
-  await press(page, /生徒名簿/)
   await press(page, '検索')
   await page.getByRole('textbox').fill('シュン（水着）')
   const cards = page.getByRole('button').filter({ hasText: 'シュン（水着）' })
@@ -165,14 +164,13 @@ test('生徒名簿: 形態が2つある生徒は、絵ごとに声を聴ける',
   expect(files[1]).toContain('/10144/')
 })
 
-test('生徒名簿: 並べ替えると、下の方を見ていても先頭から出す', async ({
+test('生徒リスト: 並べ替えると、下の方を見ていても先頭から出す', async ({
   page,
 }) => {
   const { students } = catalog
   const first = page.getByRole('button', { name: / CV\./ }).first()
   const cardOf = ({ name, cv }: (typeof students)[number]) => `${name} CV.${cv}`
   await openApp(page)
-  await press(page, /生徒名簿/)
   await expect(first).toHaveAccessibleName(cardOf(students.at(-1)!))
   await page.evaluate(() => window.scrollTo(0, 2000))
   await press(page, '降順')
@@ -187,7 +185,7 @@ test('生徒名簿: 並べ替えると、下の方を見ていても先頭から
   await expect(page.getByRole('button', { name: '降順' })).toBeVisible()
 })
 
-test('生徒名簿: 絞り込みは確認で効き、何も選ばなければ全員に戻る', async ({
+test('生徒リスト: 絞り込みは確認で効き、何も選ばなければ全員に戻る', async ({
   page,
 }) => {
   const cards = page.getByRole('button', { name: / CV\./ })
@@ -196,7 +194,6 @@ test('生徒名簿: 絞り込みは確認で効き、何も選ばなければ全
     .filter(({ kind }) => kind === 'collab')
     .flatMap(({ images }) => images).length
   await openApp(page)
-  await press(page, /生徒名簿/)
   await expect(cards).toHaveCount(all)
   await press(page, 'フィルター')
   await page.getByLabel('コラボ').check()
@@ -215,11 +212,10 @@ test('生徒名簿: 絞り込みは確認で効き、何も選ばなければ全
   await expect(cards).toHaveCount(all)
 })
 
-test('生徒名簿: 帯のボタンへ Tab で移っても、見ている場所は動かない', async ({
+test('生徒リスト: 帯のボタンへ Tab で移っても、見ている場所は動かない', async ({
   page,
 }) => {
   await openApp(page)
-  await press(page, /生徒名簿/)
   await page.evaluate(() => window.scrollTo(0, 1000))
   await page
     .getByRole('button', { name: '検索' })
@@ -230,11 +226,10 @@ test('生徒名簿: 帯のボタンへ Tab で移っても、見ている場所�
   expect(await page.evaluate(() => scrollY)).toBe(1000)
 })
 
-test('生徒名簿: 横向きや拡大表示でも、帯のボタンとカードが隠れない', async ({
+test('生徒リスト: 横向きや拡大表示でも、帯のボタンとカードが隠れない', async ({
   page,
 }) => {
   await openApp(page)
-  await press(page, /生徒名簿/)
   for (const [width, height] of [
     [667, 375],
     // 幅 375px の 200%
@@ -260,10 +255,9 @@ test('生徒名簿: 横向きや拡大表示でも、帯のボタンとカード
   }
 })
 
-test('生徒名簿: 検索欄を閉じると、検索も終わる', async ({ page }) => {
+test('生徒リスト: 検索欄を閉じると、検索も終わる', async ({ page }) => {
   const cards = page.getByRole('button', { name: / CV\./ })
   await openApp(page)
-  await press(page, /生徒名簿/)
   const all = await cards.count()
   await press(page, '検索')
   await page.getByRole('textbox').fill('ちぇりの')
@@ -273,7 +267,7 @@ test('生徒名簿: 検索欄を閉じると、検索も終わる', async ({ pag
   await expect(cards).toHaveCount(all)
 })
 
-test('生徒名簿: 声が鳴らないときと、まだ無いときは知らせる', async ({
+test('生徒リスト: 声が鳴らないときと、まだ無いときは知らせる', async ({
   page,
 }) => {
   const [failing, silent] = catalog.students
@@ -291,7 +285,6 @@ test('生徒名簿: 声が鳴らないときと、まだ無いときは知らせ
   )
   await page.evaluate(() => localStorage.clear())
   await page.reload()
-  await press(page, /生徒名簿/)
   await press(page, `${failing.name} CV.${failing.cv}`)
   await expect(page.getByText('音声を再生できません')).toBeVisible()
   await press(page, `${silent.name} CV.${silent.cv}`)
@@ -374,7 +367,7 @@ test('設定: 初期化すると、記録も旧版の記録も消える', async 
   await press(page, '設定')
   await press(page, 'この端末を初期化')
   await press(page, '初期化する')
-  await expect(page.getByRole('button', { name: 'クイズ開始' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '検索' })).toBeVisible()
   expect(await countAnswers(page)).toBe(0)
   expect(await readSaved(page, 'settings')).toBeNull()
 })
@@ -388,6 +381,7 @@ test('保存できない端末では、そのことを伝え、最後まで遊�
     }
   })
   await openApp(page)
+  await press(page, 'クイズ')
   await expect(warning(page)).toContainText('記録を保存できません')
   await start(page)
   await choices(page).first().click()
@@ -403,7 +397,7 @@ test('目録を読めないときは、読み直せる', async ({ page }) => {
   await expect(warning(page)).toBeVisible()
   fail = false
   await press(page, 'もう一度読み込む')
-  await expect(page.getByRole('button', { name: 'クイズ開始' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '検索' })).toBeVisible()
 })
 
 test.describe('画面の収まり', () => {
@@ -444,13 +438,12 @@ test.describe('画面の収まり', () => {
         expect(overflow, `${name} 幅 ${width}px`).toBeLessThanOrEqual(0)
       }
     }
-    await check('ホーム')
+    await check('生徒リスト')
     await press(page, '設定')
     await check('設定')
     await press(page, '戻る')
-    await press(page, /生徒名簿/)
-    await check('生徒名簿')
-    await press(page, '戻る')
+    await press(page, 'クイズ')
+    await check('クイズのタブ')
     await start(page)
     await check('出題')
     await press(page, 'スキップ')

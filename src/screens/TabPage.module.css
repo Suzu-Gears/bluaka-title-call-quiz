@@ -1,0 +1,57 @@
+@layer screen {
+  /* 上に残る帯(TopBar)が無いので、生徒リストの帯は画面の一番上で止める */
+  .page {
+    --ba-h-bar: 0px;
+  }
+
+  /* 時計や電池の後ろを、スクロールした中身が通らないようにする */
+  .page::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 5;
+    height: var(--sat);
+    background: var(--ba-bar);
+  }
+
+  .head {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(var(--sat) + 8px) calc(var(--sar) + 4px) 8px
+      calc(var(--sal) + 16px);
+    background: var(--ba-bar);
+    box-shadow: var(--ba-sh-bar);
+  }
+
+  .logo {
+    flex: 0 1 300px;
+    min-width: 0;
+    outline: none;
+  }
+
+  .logo svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .tabs {
+    width: min(100%, 720px);
+    margin-inline: auto;
+    padding: 12px calc(var(--sar) + var(--ba-gutter)) 0
+      calc(var(--sal) + var(--ba-gutter));
+  }
+
+  .credits {
+    display: grid;
+    gap: 6px;
+    padding-top: 24px;
+    color: var(--ba-ink);
+  }
+
+  .credits a {
+    margin-inline: 2px;
+    color: var(--ba-teal);
+  }
+}

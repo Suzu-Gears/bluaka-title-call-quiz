@@ -194,7 +194,7 @@ export const Result = ({ round }: { round: Round }) => {
           </Button>
         ) : (
           <Button variant="primary" onClick={openSetup}>
-            出題の準備へ
+            出題を選び直す
           </Button>
         )}
       </ActionBar>

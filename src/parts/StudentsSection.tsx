@@ -204,7 +204,7 @@ const StudentsSection = () => {
           <JudgeMark result="wrong" small />
         </div>
       </Part>
-      <Part title="生徒名簿">
+      <Part title="生徒リスト">
         <RosterDemo students={students} />
       </Part>
       <Part title="生徒選択">

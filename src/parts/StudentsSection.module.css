@@ -20,7 +20,7 @@
   }
 
   /* 左右の余白は、見本の画面と同じ */
-  .part[aria-label='生徒名簿'] {
+  .part[aria-label='生徒リスト'] {
     --part-gutter: 8px;
   }
 

@@ -23,7 +23,6 @@ import { useToast } from '@/ui/Toast'
 
 import { FilterWindow } from './FilterWindow'
 import { KIND_OPTIONS } from './labels'
-import { Page } from './Page'
 import { useRoll } from './roll'
 import css from './Students.module.css'
 import { useListen } from './useListen'
@@ -73,7 +72,7 @@ export const Students = () => {
   ).filter(({ kind }) => !filtered || listedKinds.includes(kind))
 
   return (
-    <Page title="生徒名簿">
+    <>
       <div className={css.roster}>
         <Roster
           order={shown.map(({ id }) => id).join()}
@@ -132,7 +131,7 @@ export const Students = () => {
           changeSettings({ listedKinds: draft })
         }}
       />
-    </Page>
+    </>
   )
 }
 

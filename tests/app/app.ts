@@ -96,8 +96,7 @@ export const press = (page: Page, name: string | RegExp) =>
 export const settle = (page: Page) => page.waitForTimeout(360)
 
 export const start = async (page: Page) => {
-  await press(page, 'クイズ開始')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('出題の準備')
+  await press(page, 'クイズ')
   await press(page, 'クイズ開始')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('クイズ')
   await settle(page)

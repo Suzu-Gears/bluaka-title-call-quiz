@@ -21,7 +21,7 @@ type Props = {
   version?: { label: string; onSwitch: () => void }
 }
 
-/** 生徒名簿の 1 枚。ノートに貼った写真の見立て。 */
+/** 生徒リストの 1 枚。ノートに貼った写真の見立て。 */
 export const RosterCard = ({
   name,
   image,
