@@ -71,7 +71,7 @@
   .search {
     max-width: 480px;
     margin-inline: auto;
-    padding: 10px 0 4px;
+    padding-top: 5px;
   }
 
   /* 上の余白は、止まっているときにカードへ .edge::after が掛からない高さ */
@@ -121,7 +121,7 @@
     }
 
     .top:has(.search) + .page button {
-      scroll-margin-top: calc(var(--ba-h-bar) + var(--sat) + 148px);
+      scroll-margin-top: calc(var(--ba-h-bar) + var(--sat) + 139px);
     }
   }
 }

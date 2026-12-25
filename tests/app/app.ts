@@ -119,9 +119,12 @@ export const answerOf = async (page: Page): Promise<string> => {
   return catalog.students.find(({ id }) => id === student)!.name
 }
 
-/** ○×の付いたカードの読み上げ。長い名前は折る所で分かれ、間に空白が入る。 */
+/** 長い名前は折る所で分かれ、読み上げでは間に空白が入る。 */
+const spaced = (name: string) => [...name].join('\\s*')
+
+/** ○×の付いたカードの読み上げ。 */
 export const judged = (mark: '正解' | '不正解', name: string) =>
-  new RegExp(`^${mark} ${[...name].join('\\s*')}$`)
+  new RegExp(`^${mark} ${spaced(name)}$`)
 
 /** 次の問題や結果へ進む。 */
 export const goNext = async (page: Page, name = '次の問題へ') => {
@@ -130,11 +133,14 @@ export const goNext = async (page: Page, name = '次の問題へ') => {
   await settle(page)
 }
 
-/** 正解する。 */
-export const hit = async (page: Page) =>
-  choices(page)
-    .filter({ hasText: await answerOf(page) })
+/** 正解する。「エリ」と「エリナ」が並んでも、ちょうど同じ名前を押す。 */
+export const hit = async (page: Page) => {
+  const name = new RegExp(`^${spaced(await answerOf(page))}$`)
+  await page
+    .getByRole('group', { name: '選択肢' })
+    .getByRole('button', { name })
     .click()
+}
 
 /** 音声を取れなくする。返した関数を呼ぶと、取れるようになる。 */
 export const breakVoices = async (page: Page) => {
