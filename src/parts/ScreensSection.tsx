@@ -295,16 +295,8 @@ const Setup = ({ openWindow = false }: { openWindow?: boolean }) => {
           onChange={setCount}
         />
         <ProgressBar label="正解した生徒" value={88} max={148} count />
-        <ListRow
-          title="生徒名簿"
-          description="282人のタイトルコールを聴く"
-          href="?s=screens&v=roster"
-        />
-        <ListRow
-          title="データの引き継ぎ"
-          description="ほかの端末と記録を合わせる"
-          onClick={() => setOpen(true)}
-        />
+        <ListRow title="生徒名簿" href="?s=screens&v=roster" />
+        <ListRow title="データの引き継ぎ" onClick={() => setOpen(true)} />
       </main>
       <ActionBar>
         <Button variant="primary" size="lg">

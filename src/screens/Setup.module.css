@@ -5,13 +5,6 @@
     padding-top: 16px;
   }
 
-  .note {
-    min-height: 20px;
-    padding-inline: 4px;
-    color: var(--ba-ink);
-    text-wrap: pretty;
-  }
-
   .form > h2:not(:first-child) {
     margin-top: 6px;
   }

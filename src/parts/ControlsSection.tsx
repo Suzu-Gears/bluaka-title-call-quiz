@@ -67,11 +67,7 @@ const Setup = () => {
         max={37}
         onChange={setCount}
       />
-      <ListRow
-        title="生徒名簿"
-        description="282人のタイトルコールを聴く"
-        href="#roster"
-      />
+      <ListRow title="生徒名簿" href="#roster" />
       <div className={css.window}>
         <SectionHead as="h3">状態</SectionHead>
         <div className={css.windowBody}>
@@ -297,17 +293,11 @@ const Rows = () => {
     <Group title="ListRow・FactRow・GoalRow">
       <ListRow
         title="届いた挑戦状"
-        description="貼り付けて受け取ることもできます"
         count={3}
         onClick={() => setOpened((times) => times + 1)}
       />
       <ListRow title="設定" href="#settings" />
-      <ListRow
-        title="つづきから"
-        description="保存したクイズがありません"
-        disabled
-        onClick={() => {}}
-      />
+      <ListRow title="つづきから" disabled onClick={() => {}} />
       <div className={css.window}>
         <dl>
           <FactRow label="開いた回数" value={`${opened}回`} />
