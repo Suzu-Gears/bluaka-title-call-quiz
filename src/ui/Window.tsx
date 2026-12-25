@@ -12,6 +12,9 @@ import css from './Window.module.css'
  */
 const VEIL_DELAY = 400
 
+/** 下がこれ(px)より大きく隠れたら、キーボードとみなす。アドレスバーの伸び縮みでは動かさない。 */
+const KEYBOARD_MIN = 120
+
 type Props = {
   open: boolean
   title: string
@@ -48,6 +51,28 @@ export const Window = ({ open, title, onClose, children, actions }: Props) => {
     bodyRef.current?.scrollTo(0, 0)
     openedAt.current = performance.now()
     return () => dialog.close()
+  }, [open])
+
+  // iOS ではキーボードが画面に重なるので、残った範囲の真ん中へ置き直す
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport
+    const veil = ref.current
+    if (!open || !viewport || !veil) return
+    const fit = () => {
+      const above = viewport.offsetTop
+      const below = window.innerHeight - above - viewport.height
+      // 指で拡大しているときは動かさない
+      const covered = viewport.scale === 1 && below > KEYBOARD_MIN
+      veil.style.setProperty('--above', covered ? `${above}px` : '0px')
+      veil.style.setProperty('--below', covered ? `${below}px` : '0px')
+    }
+    fit()
+    viewport.addEventListener('resize', fit)
+    viewport.addEventListener('scroll', fit)
+    return () => {
+      viewport.removeEventListener('resize', fit)
+      viewport.removeEventListener('scroll', fit)
+    }
   }, [open])
 
   return (
