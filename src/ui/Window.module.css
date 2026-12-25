@@ -15,8 +15,10 @@
     max-width: none;
     height: auto;
     max-height: none;
-    padding: calc(var(--sat) + 16px) calc(var(--sar) + 16px)
-      calc(var(--sab) + 16px) calc(var(--sal) + 16px);
+    /* 上下は、キーボードで隠れた分だけさらに空ける */
+    padding: calc(max(var(--sat), var(--above, 0px)) + 16px)
+      calc(var(--sar) + 16px) calc(max(var(--sab), var(--below, 0px)) + 16px)
+      calc(var(--sal) + 16px);
     overflow: hidden;
     border: 0;
     background: var(--ba-veil);
