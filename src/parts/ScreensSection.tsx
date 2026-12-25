@@ -13,6 +13,7 @@ import { GearIcon } from '@/ui/icons'
 import type { Judgement } from '@/ui/JudgeMark'
 import { ListRow } from '@/ui/ListRow'
 import { MissedList } from '@/ui/MissedList'
+import { ModeName } from '@/ui/ModeName'
 import { PickCard } from '@/ui/PickCard'
 import { PickTray } from '@/ui/PickTray'
 import type { PlayStatus } from '@/ui/PlayButton'
@@ -278,13 +279,20 @@ const Setup = ({ openWindow = false }: { openWindow?: boolean }) => {
         <Segment
           label="難易度"
           options={[
-            { value: 'normal', label: 'Normal' },
-            { value: 'hard', label: 'Hard' },
-            { value: 'lunatic', label: 'Lunatic' },
+            { value: 'normal', label: <ModeName name="Normal" />, note: '4択' },
+            {
+              value: 'hard',
+              label: <ModeName name="Hard" />,
+              note: '名前入力',
+            },
+            {
+              value: 'lunatic',
+              label: <ModeName name="Lunatic" />,
+              note: '候補なし',
+            },
           ]}
           value={level}
           onChange={setLevel}
-          italic
         />
         <SectionHead>問題数</SectionHead>
         <Stepper

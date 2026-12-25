@@ -3,9 +3,11 @@
   /* すき間を 2px にそろえるため、土台は 1 つずつの要素から左右にはみ出す。
      両端のはみ出しはここの余白に収める */
   .group {
+    --cell-h: var(--ba-h-sm);
+
     display: flex;
     gap: 2px;
-    padding-inline: calc(var(--ba-h-sm) * var(--ba-skew-inset));
+    padding-inline: calc(var(--cell-h) * var(--ba-skew-inset));
     -webkit-user-select: none;
     user-select: none;
   }
@@ -18,7 +20,7 @@
     gap: 4px;
     align-items: center;
     justify-content: center;
-    height: var(--ba-h-sm);
+    height: var(--cell-h);
     color: var(--ba-ink);
     font-size: var(--ba-fs-sm);
     white-space: nowrap;
@@ -30,6 +32,20 @@
 
   .cell:last-child {
     --slant-r: 0 var(--ba-r-tag) var(--ba-r-tag) 0;
+  }
+
+  .tall {
+    --cell-h: 58px;
+  }
+
+  .tall .cell {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .note {
+    font-size: 14px;
+    line-height: 1;
   }
 
   .tabs .cell {
