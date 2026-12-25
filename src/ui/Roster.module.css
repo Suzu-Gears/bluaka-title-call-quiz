@@ -68,8 +68,9 @@
     pointer-events: none;
   }
 
+  /* ゲームと同じく、短くして真ん中に置く。案内の文がちょうど入る幅 */
   .search {
-    max-width: 480px;
+    max-width: 276px;
     margin-inline: auto;
     padding-top: 5px;
   }
