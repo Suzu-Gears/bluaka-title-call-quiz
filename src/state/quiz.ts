@@ -1,7 +1,12 @@
 import type { StudentId, VoicedStudent } from '@/core/catalog'
 import { hasVoice } from '@/core/catalog'
-import { drawQuestions, maxQuestions, type Mode } from '@/core/draw'
-import { confusedWith, isWeak, masteryOf, type Totals } from '@/core/records'
+import {
+  drawQuestions,
+  maxQuestions,
+  type DrawMode,
+  type Mode,
+} from '@/core/draw'
+import { confusedWith, needsStudy, type Totals } from '@/core/records'
 import {
   answerWith,
   goNext,
@@ -17,7 +22,6 @@ import {
   type Reply,
   type Round,
   type Source,
-  type Target,
 } from '@/core/round'
 import { studentImageUrl } from '@/platform/assets'
 import { newId, onSavedElsewhere, readSaved, save } from '@/platform/storage'
@@ -45,7 +49,7 @@ const KEPT_FIRSTS = 5
 
 export interface Plan {
   mode: Mode
-  target: Target
+  drawMode: DrawMode
   /** 出てよい生徒。 */
   pool: VoicedStudent[]
   /** 正解になる生徒。 */
@@ -58,18 +62,16 @@ export interface Plan {
 export const planFor = (
   voiced: readonly VoicedStudent[],
   totals: Totals,
-  { mode, target, kinds, count }: Settings,
+  { mode, drawMode, studyTargets, kinds, count }: Settings,
 ): Plan => {
   const pool = voiced.filter(({ kind }) => kinds.includes(kind))
   const targets = pool.filter(
     ({ id }) =>
-      target === 'all' ||
-      (target === 'weak'
-        ? isWeak(totals.get(id))
-        : masteryOf(totals.get(id)) === 'none'),
+      drawMode === 'random' ||
+      studyTargets.some((target) => needsStudy(totals.get(id), target)),
   )
-  const max = maxQuestions(mode, target, pool.length, targets.length)
-  return { mode, target, pool, targets, max, count: Math.min(count, max) }
+  const max = maxQuestions(mode, drawMode, pool.length, targets.length)
+  return { mode, drawMode, pool, targets, max, count: Math.min(count, max) }
 }
 
 /* ---- 声と画像 ---- */
@@ -265,9 +267,9 @@ export const startQuiz = (): boolean => {
     return false
   }
   const settings = settingsStore.get()
-  const { target, kinds } = settings
+  const { kinds } = settings
   const plan = planFor(roll.voiced, totalsStore.get(), settings)
-  return begin({ kind: 'normal', target, kinds }, draw(plan))
+  return begin({ kind: 'normal', kinds }, draw(plan))
 }
 
 const modeOf = (question: Question): Mode =>

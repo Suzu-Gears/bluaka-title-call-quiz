@@ -31,12 +31,9 @@ export type Reply =
   /** 音声が鳴らなかった。成績にも記録にも数えない。 */
   | { kind: 'silent' }
 
-/** どの生徒を正解にするか。all = 全員、uncleared = まだの生徒、weak = 苦手な生徒。 */
-export type Target = 'all' | 'uncleared' | 'weak'
-
 export type Source =
   /** kinds は出題した生徒の種類。名前の候補を、この中から出す。 */
-  | { kind: 'normal'; target: Target; kinds: StudentKind[] }
+  | { kind: 'normal'; kinds: StudentKind[] }
   | { kind: 'retry'; kinds: StudentKind[] }
   | { kind: 'challenge'; code: string }
 

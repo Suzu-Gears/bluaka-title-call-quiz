@@ -1,7 +1,7 @@
 import type { StudentKind } from '@/core/catalog'
-import type { Mode } from '@/core/draw'
+import type { DrawMode, Mode } from '@/core/draw'
 import { isObject, toCount } from '@/core/json'
-import type { Target } from '@/core/round'
+import type { StudyTarget } from '@/core/records'
 import { onSavedElsewhere, readOld, readSaved, save } from '@/platform/storage'
 
 import { createStore } from '@/store'
@@ -11,7 +11,9 @@ export type Sort = 'debut' | 'name'
 
 export interface Settings {
   mode: Mode
-  target: Target
+  drawMode: DrawMode
+  /** 学習で出す生徒。 */
+  studyTargets: StudyTarget[]
   /** 出題する生徒。 */
   kinds: StudentKind[]
   /** 希望する問題数。出せる数がこれより少なくても、書き換えない。 */
@@ -24,13 +26,15 @@ export interface Settings {
 }
 
 const MODES: readonly Mode[] = ['choice', 'input', 'blind']
-const TARGETS: readonly Target[] = ['all', 'uncleared', 'weak']
+const DRAW_MODES: readonly DrawMode[] = ['random', 'study']
+const STUDY_TARGETS: readonly StudyTarget[] = ['uncleared', 'weak']
 const KINDS: readonly StudentKind[] = ['normal', 'costume', 'collab']
 const SORTS: readonly Sort[] = ['debut', 'name']
 
 const DEFAULTS: Settings = {
   mode: 'choice',
-  target: 'all',
+  drawMode: 'random',
+  studyTargets: ['uncleared', 'weak'],
   kinds: ['normal'],
   count: 10,
   sort: 'debut',
@@ -41,20 +45,29 @@ const DEFAULTS: Settings = {
 const pick = <T>(known: readonly T[], value: unknown, otherwise: T): T =>
   known.includes(value as T) ? (value as T) : otherwise
 
-const pickKinds = (value: unknown, otherwise: StudentKind[]): StudentKind[] =>
+const pickSome = <T>(
+  known: readonly T[],
+  value: unknown,
+  otherwise: T[],
+): T[] =>
   Array.isArray(value)
-    ? KINDS.filter((kind) => value.includes(kind))
+    ? known.filter((item) => value.includes(item))
     : otherwise
 
 /** 知らない値は、始めの設定に戻す。 */
 const parse = (raw: Record<string, unknown>): Settings => ({
   mode: pick(MODES, raw.mode, DEFAULTS.mode),
-  target: pick(TARGETS, raw.target, DEFAULTS.target),
-  kinds: pickKinds(raw.kinds, DEFAULTS.kinds),
+  drawMode: pick(DRAW_MODES, raw.drawMode, DEFAULTS.drawMode),
+  studyTargets: pickSome(
+    STUDY_TARGETS,
+    raw.studyTargets,
+    DEFAULTS.studyTargets,
+  ),
+  kinds: pickSome(KINDS, raw.kinds, DEFAULTS.kinds),
   count: toCount(raw.count) || DEFAULTS.count,
   sort: pick(SORTS, raw.sort, DEFAULTS.sort),
   descending: pick([true, false], raw.descending, DEFAULTS.descending),
-  listedKinds: pickKinds(raw.listedKinds, DEFAULTS.listedKinds),
+  listedKinds: pickSome(KINDS, raw.listedKinds, DEFAULTS.listedKinds),
 })
 
 /** 2.x の設定を、今の形に読み替える。 */
@@ -75,9 +88,11 @@ const fromOld = (raw: unknown): Record<string, unknown> => {
         'name-input': 'input',
         'name-input-lunatic': 'blind',
       }[String(quiz.mode)],
-      target: { random: 'all', learning: 'uncleared', review: 'weak' }[
-        String(quiz.drawMode)
-      ],
+      // 2.x の学習は未正解だけ、復習は苦手だけを出していた
+      ...{
+        learning: { drawMode: 'study', studyTargets: ['uncleared'] },
+        review: { drawMode: 'study', studyTargets: ['weak'] },
+      }[String(quiz.drawMode)],
       kinds: kindsOf({
         normal: quiz.includeNormal,
         costume: quiz.includeCostume,

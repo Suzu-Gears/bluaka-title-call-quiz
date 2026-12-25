@@ -66,8 +66,10 @@ test('2.x の記録と設定を引き継ぐ。開き直しても増えない', a
 
   await press(page, 'クイズ')
   await expect(page.getByRole('radio', { name: 'Lunatic' })).toBeChecked()
-  await expect(page.getByRole('radio', { name: '苦手な生徒' })).toBeChecked()
-  // 苦手な生徒は 1 人だけ
+  // 2.x の「復習」は、学習の苦手だけにあたる
+  await expect(page.getByRole('radio', { name: '学習' })).toBeChecked()
+  await expect(page.getByLabel('未正解')).not.toBeChecked()
+  await expect(page.getByLabel('苦手 1人')).toBeChecked()
   await expect(page.getByRole('spinbutton', { name: '問題数' })).toHaveValue(
     '1',
   )
@@ -104,7 +106,7 @@ test('新しい版の記録があるときは、答えても表示の数が変�
   page,
 }) => {
   await openApp(page, {
-    settings: { count: 1 },
+    settings: { count: 1, drawMode: 'study' },
     saved: {
       [`${OLD}proficiency.v1`]: { アル: { correct: 1, attempts: 1 } },
       'bluaka-title-call-quiz/records': {
