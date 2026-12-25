@@ -1,0 +1,69 @@
+@layer ui {
+  .field {
+    position: relative;
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-sm);
+    white-space: nowrap;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* 字も含めた全体を押せるように、見えない入力を上に広げる */
+  .input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    outline: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .box {
+    position: relative;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border: 2px solid #a5a8a6;
+    border-radius: var(--ba-r-tag);
+    background: var(--ba-white);
+  }
+
+  .input:focus-visible + .box {
+    outline: 3px solid var(--ba-focus);
+    outline-offset: 2px;
+  }
+
+  .mark {
+    position: absolute;
+    inset: -2px;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .rim {
+    stroke: #2a62d9;
+    stroke-width: 8.4;
+  }
+
+  .fill {
+    stroke: #52ecff;
+    stroke-width: 6.6;
+  }
+
+  .implied .rim {
+    stroke: #c9cfe2;
+  }
+
+  .implied .fill {
+    stroke: #cfe0ec;
+  }
+}

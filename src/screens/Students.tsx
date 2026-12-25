@@ -1,33 +1,47 @@
 import { useState } from 'react'
 
-import { sortByName, type Clip, type Student } from '@/core/catalog'
+import {
+  sortByName,
+  type Clip,
+  type Student,
+  type StudentKind,
+} from '@/core/catalog'
 import { studentImageUrl } from '@/platform/assets'
 import { stopVoice } from '@/platform/voice'
-import { changeSettings, settingsStore, type Order } from '@/state/settings'
+import {
+  changeSettings,
+  settingsStore,
+  type Settings,
+  type Sort,
+} from '@/state/settings'
 import { useStore } from '@/store'
 import { Roster } from '@/ui/Roster'
 import { RosterCard } from '@/ui/RosterCard'
-import { Segment } from '@/ui/Segment'
+import { RosterTools } from '@/ui/RosterTools'
 import { TextField } from '@/ui/TextField'
 import { useToast } from '@/ui/Toast'
-import { ToggleGroup } from '@/ui/ToggleGroup'
 
+import { FilterWindow } from './FilterWindow'
 import { KIND_OPTIONS } from './labels'
 import { Page } from './Page'
 import { useRoll } from './roll'
 import css from './Students.module.css'
 import { useListen } from './useListen'
 
-const ORDER_OPTIONS: readonly { value: Order; label: string }[] = [
-  { value: 'debut', label: '実装順' },
-  { value: 'newest', label: '新しい順' },
-  { value: 'name', label: '名前順' },
-]
+const SORTS: Record<
+  Sort,
+  { label: string; next: Sort; sort: (students: Student[]) => Student[] }
+> = {
+  debut: { label: '実装順', next: 'name', sort: (students) => students },
+  name: { label: '名前順', next: 'debut', sort: sortByName },
+}
 
-const sortBy = {
-  debut: (students: Student[]) => students,
-  newest: (students: Student[]) => [...students].reverse(),
-  name: sortByName,
+const arrange = (
+  students: Student[],
+  { sort, descending }: Pick<Settings, 'sort' | 'descending'>,
+): Student[] => {
+  const sorted = SORTS[sort].sort(students)
+  return descending ? [...sorted].reverse() : sorted
 }
 
 /** その絵で聴ける声。形態ごとに声が分かれていなければ、全部。 */
@@ -39,21 +53,64 @@ const clipsOf = ({ clips }: Student, image: number): Clip[] => {
 /** 生徒の一覧。押すと、その生徒のタイトルコールが鳴る。 */
 export const Students = () => {
   const { students, names } = useRoll()
-  const { order, listedKinds } = useStore(settingsStore)
-  const [query, setQuery] = useState('')
+  const settings = useStore(settingsStore)
+  const { sort, descending, listedKinds } = settings
+  /** 検索欄の字。閉じている間は undefined。 */
+  const [query, setQuery] = useState<string>()
+  const [filtering, setFiltering] = useState(false)
+  /** フィルターのウィンドウで選びかけの種類。 */
+  const [draft, setDraft] = useState<StudentKind[]>([])
   /** 最後に聴いた絵。 */
   const [current, setCurrent] = useState<number>()
   /** 絵ごとに、最後に聴いた声。絞り込みで消えたカードが戻っても、覚えておく。 */
   const [heard, setHeard] = useState<Record<number, string>>({})
 
-  const shown = (names.search(query) ?? sortBy[order](students)).filter(
-    ({ kind }) => listedKinds.includes(kind),
-  )
+  // 全部選んだときも、絞り込んでいないのと同じ
+  const filtered =
+    listedKinds.length > 0 && listedKinds.length < KIND_OPTIONS.length
+  const shown = (
+    names.search(query ?? '') ?? arrange(students, settings)
+  ).filter(({ kind }) => !filtered || listedKinds.includes(kind))
 
   return (
     <Page title="生徒名簿">
       <div className={css.roster}>
         <Roster
+          order={shown.map(({ id }) => id).join()}
+          tools={
+            <RosterTools
+              searching={query !== undefined}
+              // 見えない条件で絞られたままにしないよう、閉じたら字も消す
+              onSearch={() => setQuery(query === undefined ? '' : undefined)}
+              filtered={filtered}
+              onFilter={() => {
+                setDraft(filtered ? listedKinds : [])
+                setFiltering(true)
+              }}
+              sort={SORTS[sort].label}
+              // 実装順は新しい生徒から、名前順は「あ」から見せる
+              onSort={() =>
+                changeSettings({
+                  sort: SORTS[sort].next,
+                  descending: SORTS[sort].next === 'debut',
+                })
+              }
+              descending={descending}
+              onTurn={() => changeSettings({ descending: !descending })}
+            />
+          }
+          search={
+            query !== undefined && (
+              <TextField
+                label="生徒の検索"
+                hideLabel
+                search
+                placeholder="生徒の名前を入力してください"
+                value={query}
+                onChange={setQuery}
+              />
+            )
+          }
           cards={shown.flatMap((student) =>
             student.images.map((image) => (
               <Entry
@@ -69,29 +126,18 @@ export const Students = () => {
               />
             )),
           )}
-        >
-          <Segment
-            label="並び"
-            options={ORDER_OPTIONS}
-            value={order}
-            onChange={(order) => changeSettings({ order })}
-          />
-          <ToggleGroup
-            label="出す生徒"
-            options={KIND_OPTIONS}
-            value={listedKinds}
-            onChange={(listedKinds) => changeSettings({ listedKinds })}
-          />
-          <TextField
-            label="生徒の名前"
-            hideLabel
-            search
-            placeholder="生徒の名前"
-            value={query}
-            onChange={setQuery}
-          />
-        </Roster>
+        />
       </div>
+      <FilterWindow
+        open={filtering}
+        value={draft}
+        onChange={setDraft}
+        onCancel={() => setFiltering(false)}
+        onConfirm={() => {
+          setFiltering(false)
+          changeSettings({ listedKinds: draft })
+        }}
+      />
     </Page>
   )
 }

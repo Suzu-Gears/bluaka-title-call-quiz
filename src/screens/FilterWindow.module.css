@@ -1,0 +1,29 @@
+@layer screen {
+  /* ゲームの表示設定と同じ、水色の印と点線の見出し */
+  .head {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed #c9d6d8;
+    color: var(--ba-num-ink);
+    font-size: var(--ba-fs-sm);
+  }
+
+  .head::before {
+    content: '';
+    width: 2px;
+    height: 16px;
+    background: #5cd3ff;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    padding: 8px 4px;
+  }
+
+  .note {
+    padding: 0 4px 6px;
+  }
+}

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Background } from '@/ui/Background'
 import { Badge } from '@/ui/Badge'
 import { Button } from '@/ui/Button'
+import { CheckBox } from '@/ui/CheckBox'
 import { FactRow } from '@/ui/FactRow'
 import { GoalRow } from '@/ui/GoalRow'
 import { IconButton } from '@/ui/IconButton'
@@ -163,8 +164,9 @@ const Switches = () => {
   ])
   const [count, setCount] = useState(1)
   const [visible, setVisible] = useState(true)
+  const [checked, setChecked] = useState(true)
   return (
-    <Group title="Segment・ToggleGroup・Stepper">
+    <Group title="Segment・ToggleGroup・CheckBox・Stepper">
       <Segment
         label="表示する生徒"
         options={[
@@ -185,6 +187,15 @@ const Switches = () => {
         value={kinds}
         onChange={setKinds}
       />
+      <div className={css.line}>
+        <CheckBox label="選んだ" checked={checked} onChange={setChecked} />
+        <CheckBox
+          label="選んでいない"
+          checked={!checked}
+          onChange={() => setChecked(!checked)}
+        />
+        <CheckBox label="薄い" checked={false} onChange={() => {}} implied />
+      </div>
       {visible && (
         <Stepper
           label="人数"

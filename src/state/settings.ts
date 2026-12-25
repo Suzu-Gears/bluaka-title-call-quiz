@@ -6,8 +6,8 @@ import { onSavedElsewhere, readOld, readSaved, save } from '@/platform/storage'
 
 import { createStore } from '@/store'
 
-/** 実装された順、その逆、五十音順。 */
-export type Order = 'debut' | 'newest' | 'name'
+/** 実装された順か、五十音順。 */
+export type Sort = 'debut' | 'name'
 
 export interface Settings {
   mode: Mode
@@ -16,24 +16,26 @@ export interface Settings {
   kinds: StudentKind[]
   /** 希望する問題数。出せる数がこれより少なくても、書き換えない。 */
   count: number
-  /** 生徒名簿の並び。 */
-  order: Order
-  /** 生徒名簿に出す生徒。 */
+  /** 生徒名簿の並べ方。 */
+  sort: Sort
+  descending: boolean
+  /** 生徒名簿に出す生徒。空なら、絞り込まずに全員を出す。 */
   listedKinds: StudentKind[]
 }
 
 const MODES: readonly Mode[] = ['choice', 'input', 'blind']
 const TARGETS: readonly Target[] = ['all', 'uncleared', 'weak']
 const KINDS: readonly StudentKind[] = ['normal', 'costume', 'collab']
-const ORDERS: readonly Order[] = ['debut', 'newest', 'name']
+const SORTS: readonly Sort[] = ['debut', 'name']
 
 const DEFAULTS: Settings = {
   mode: 'choice',
   target: 'all',
   kinds: ['normal'],
   count: 10,
-  order: 'newest',
-  listedKinds: [...KINDS],
+  sort: 'debut',
+  descending: true,
+  listedKinds: [],
 }
 
 const pick = <T>(known: readonly T[], value: unknown, otherwise: T): T =>
@@ -50,7 +52,8 @@ const parse = (raw: Record<string, unknown>): Settings => ({
   target: pick(TARGETS, raw.target, DEFAULTS.target),
   kinds: pickKinds(raw.kinds, DEFAULTS.kinds),
   count: toCount(raw.count) || DEFAULTS.count,
-  order: pick(ORDERS, raw.order, DEFAULTS.order),
+  sort: pick(SORTS, raw.sort, DEFAULTS.sort),
+  descending: pick([true, false], raw.descending, DEFAULTS.descending),
   listedKinds: pickKinds(raw.listedKinds, DEFAULTS.listedKinds),
 })
 
@@ -83,12 +86,8 @@ const fromOld = (raw: unknown): Record<string, unknown> => {
       count: quiz.questionCount,
     }),
     ...(isObject(list) && {
-      order:
-        list.sortMode === 'name-order'
-          ? 'name'
-          : list.sortDirection === 'asc'
-            ? 'debut'
-            : 'newest',
+      sort: list.sortMode === 'name-order' ? 'name' : 'debut',
+      descending: list.sortDirection !== 'asc',
       listedKinds: kindsOf({
         normal: list.showNormal,
         costume: list.showCostume,

@@ -132,11 +132,17 @@
   }
 
   /* 白いボタンが読む値。ウィンドウの地も白に近いので、縁を付けて見分ける */
-  .body,
-  .actions {
+  .body {
     --plain-face: var(--ba-white);
     --plain-ink: var(--ba-teal);
     --plain-shadow:
       0 0 0 1px rgba(0, 0, 0, 0.35), 0 3px 2px rgba(0, 0, 0, 0.14);
+  }
+
+  /* やめる側は、ゲームと同じ薄い水色 */
+  .actions {
+    --plain-face: var(--ba-cyan-pale);
+    --plain-r: var(--ba-r-md);
+    --plain-shadow: var(--ba-sh-btn);
   }
 }

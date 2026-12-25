@@ -48,6 +48,7 @@ for (const view of VIEWS) {
 
 test('名簿: 当てはまる生徒がいないときは、文で伝える', async ({ page }) => {
   await open(page, 'roster', 375, 812)
+  await page.getByRole('button', { name: '検索' }).click()
   await page.getByRole('textbox').fill('該当なし')
   await expect(page.getByRole('status')).toHaveText('当てはまる生徒がいません')
   await page.getByRole('button', { name: '入力を消す' }).click()

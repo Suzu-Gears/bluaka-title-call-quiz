@@ -48,10 +48,16 @@
   /* ウィンドウの中では、ウィンドウが --plain-* を渡して見た目を変える */
   .plain {
     --face: var(--plain-face, var(--ba-btn-white));
-    --slant-r: var(--ba-r-sm);
+    --slant-r: var(--plain-r, var(--ba-r-sm));
     --slant-shadow: var(--plain-shadow, var(--ba-sh-white));
 
     color: var(--plain-ink, var(--ba-ink));
+  }
+
+  .on {
+    --face: var(--ba-on);
+
+    color: var(--ba-on-dark);
   }
 
   .button:is(:disabled, [aria-disabled='true']) {
