@@ -67,20 +67,7 @@ test('Segment は矢印キーで選び、Tab では 1 回で通り抜ける', as
   await expect(radio('すべて')).toBeFocused()
   await expect(radio('すべて')).toBeChecked()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: '通常' })).toBeFocused()
-})
-
-test('ToggleGroup は 1 つずつ入り切りし、印でも示す', async ({ page }) => {
-  const collab = page.getByRole('button', { name: 'コラボ' })
-  await expect(collab).toHaveAttribute('aria-pressed', 'false')
-  await expect(collab.locator('svg')).toHaveCount(0)
-  await collab.click()
-  await expect(collab).toHaveAttribute('aria-pressed', 'true')
-  await expect(collab.locator('svg')).toHaveCount(1)
-  await expect(page.getByRole('button', { name: '通常' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(page.getByLabel('選んだ', { exact: true })).toBeFocused()
 })
 
 test.describe('Stepper', () => {

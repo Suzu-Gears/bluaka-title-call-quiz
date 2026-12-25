@@ -18,9 +18,8 @@ import { ProgressBar } from '@/ui/ProgressBar'
 import { SectionHead } from '@/ui/SectionHead'
 import { Segment } from '@/ui/Segment'
 import { Stepper } from '@/ui/Stepper'
-import { ToggleGroup } from '@/ui/ToggleGroup'
 
-import { KIND_OPTIONS } from './labels'
+import { KindChecks } from './KindChecks'
 import { RecordNotice } from './RecordNotice'
 import { ResumeButton } from './ResumeButton'
 import { useRoll } from './roll'
@@ -81,12 +80,13 @@ export const Setup = () => {
         />
 
         <SectionHead>出題する生徒</SectionHead>
-        <ToggleGroup
-          label="出題する生徒"
-          options={KIND_OPTIONS}
-          value={kinds}
-          onChange={(kinds) => changeSettings({ kinds })}
-        />
+        <div className={css.kinds}>
+          <KindChecks
+            label="出題する生徒"
+            value={kinds}
+            onChange={(kinds) => changeSettings({ kinds })}
+          />
+        </div>
         <ProgressBar
           label="正解した生徒"
           value={cleared.length}

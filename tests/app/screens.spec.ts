@@ -22,14 +22,14 @@ test('クイズのタブ: 出せる数が減っても、希望の問題数は書
   await press(page, 'クイズ')
   const count = page.getByRole('spinbutton', { name: '問題数' })
   await expect(count).toHaveValue('30')
-  await press(page, 'コラボ')
-  await press(page, '通常')
+  await page.getByLabel('コラボ').click()
+  await page.getByLabel('通常').click()
   // コラボだけの 4 択は、数問しか出せない
   await expect(count).not.toHaveValue('30')
-  await press(page, 'コラボ')
+  await page.getByLabel('コラボ').click()
   await expect(page.getByText('出題する生徒を選んでください')).toBeVisible()
   await expect(page.getByRole('button', { name: 'クイズ開始' })).toBeDisabled()
-  await press(page, '通常')
+  await page.getByLabel('通常').click()
   await expect(count).toHaveValue('30')
 })
 
