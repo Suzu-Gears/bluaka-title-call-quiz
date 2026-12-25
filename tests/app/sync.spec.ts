@@ -1,0 +1,325 @@
+import { readFileSync } from 'node:fs'
+
+import { test as base, expect, type Page } from '@playwright/test'
+
+import {
+  countAnswers,
+  goNext,
+  hit,
+  openApp,
+  press,
+  readSaved,
+  start,
+  type Options,
+} from './app'
+
+/**
+ * 相手は、開発用のサーバーで動く本物の同期 API（tools/sync/plugin.ts）。
+ * 保存先はほかの試験と共用なので、回数の制限に掛からないよう IP を分ける。
+ */
+
+const OLD = 'bluaka-title-call-quiz2.'
+const NEW = 'bluaka-title-call-quiz/'
+
+const ipOf = () =>
+  Array.from({ length: 4 }, () => Math.floor(Math.random() * 256)).join('.')
+
+const test = base.extend<{
+  /** 別の端末で開く。correct は、そこに初めからある正解の数。 */
+  openDevice: (correct: number, options?: Options) => Promise<Page>
+}>({
+  openDevice: async ({ browser }, use) => {
+    const ip = ipOf()
+    await use(async (correct, options) => {
+      const context = await browser.newContext({
+        extraHTTPHeaders: { 'CF-Connecting-IP': ip },
+      })
+      const page = await context.newPage()
+      await openApp(page, {
+        settings: { count: 1 },
+        ...options,
+        saved: {
+          ...(correct > 0 && {
+            [`${NEW}records`]: recordsOf(`device${Math.random()}`, correct),
+          }),
+          ...options?.saved,
+        },
+      })
+      return page
+    })
+  },
+})
+
+const recordsOf = (device: string, correct: number) => ({
+  device,
+  records: {
+    v: 2,
+    epoch: 0,
+    sheets: {
+      [device]: {
+        10000: { correct, wrong: 0, named: 0, last: [{ at: 1, ok: true }] },
+      },
+    },
+  },
+})
+
+const synced = (page: Page) =>
+  expect
+    .poll(async () => (await readSaved(page, 'sync'))?.lastSyncAt ?? 0)
+    .toBeGreaterThan(0)
+
+const issue = async (page: Page): Promise<string> => {
+  await press(page, '設定')
+  await press(page, '合言葉を発行する')
+  await synced(page)
+  const passphrase = await page.locator('input[name=password]').inputValue()
+  await press(page, '閉じる')
+  return passphrase
+}
+
+const enter = async (page: Page, passphrase: string) => {
+  await press(page, '合言葉を入れる')
+  await page.locator('input[name=password]').fill(passphrase)
+  await press(page, '同期を始める')
+}
+
+const join = async (page: Page, passphrase: string) => {
+  await press(page, '設定')
+  await enter(page, passphrase)
+  await expect(page.getByText('同期を始めました')).toBeVisible()
+}
+
+const syncNow = async (page: Page) => {
+  const before = (await readSaved(page, 'sync')).lastSyncAt ?? 0
+  await press(page, '今すぐ同期')
+  await expect
+    .poll(async () => (await readSaved(page, 'sync')).lastSyncAt ?? 0)
+    .toBeGreaterThan(before)
+}
+
+test('2 台をつなぐと記録が合わさり、クイズが終わると送られる', async ({
+  openDevice,
+}) => {
+  const a = await openDevice(2)
+  const b = await openDevice(3)
+  const passphrase = await issue(a)
+  expect(passphrase).toMatch(/^(\w{4}-){3}\w{4}$/)
+  // 小文字で、ハイフンを打たなくても通る
+  await join(b, passphrase.toLowerCase().replaceAll('-', ''))
+  expect(await countAnswers(b)).toBe(5)
+
+  await press(b, '戻る')
+  await start(b)
+  await hit(b)
+  await goNext(b, '結果を見る')
+  await expect(b.getByRole('heading', { level: 1 })).toHaveText('リザルト')
+  await expect
+    .poll(async () => {
+      await syncNow(a)
+      return countAnswers(a)
+    })
+    .toBe(6)
+})
+
+test('合言葉を打ち間違えても、空の保存先は作らない', async ({ openDevice }) => {
+  const page = await openDevice(0)
+  await press(page, '設定')
+  await enter(page, 'abc')
+  await expect(page.locator('form').getByRole('alert')).toHaveText(
+    '合言葉は16文字です',
+  )
+  for (const text of ['0000-1111-2222-3333', 'abcde12345']) {
+    await page.locator('input[name=password]').fill(text)
+    await press(page, '同期を始める')
+    await expect(page.locator('form').getByRole('alert')).toHaveText(
+      'この合言葉の記録は見つかりません',
+    )
+  }
+  expect(await readSaved(page, 'sync')).toBeNull()
+})
+
+test('つながらない間も遊べ、つながったら送る', async ({ openDevice }) => {
+  const page = await openDevice(1)
+  await issue(page)
+  await page.route('**/api/sync/**', (route) => route.abort())
+  await press(page, '今すぐ同期')
+  await expect(page.getByText('通信できません')).toBeVisible()
+  await press(page, '戻る')
+  await start(page)
+  await hit(page)
+  await goNext(page, '結果を見る')
+  expect(await countAnswers(page)).toBe(2)
+  await page.unroute('**/api/sync/**')
+  await press(page, '設定')
+  await syncNow(page)
+  await expect(page.getByText('通信できません')).toBeHidden()
+})
+
+test('合言葉の作り直しは、返事が届かなくても、次の同期で終わる', async ({
+  openDevice,
+}) => {
+  const a = await openDevice(2)
+  const b = await openDevice(0)
+  const old = await issue(a)
+  await join(b, old)
+
+  await a.route('**/api/sync/rotate', async (route) => {
+    await route.fetch()
+    await route.abort()
+  })
+  await press(a, '合言葉')
+  await press(a, '作り直す')
+  await press(a, '作り直す')
+  await expect(a.getByText('つながったら作り直します')).toBeVisible()
+  await a.unroute('**/api/sync/rotate')
+  await syncNow(a)
+  await press(a, '合言葉')
+  const fresh = await a.locator('input[name=password]').inputValue()
+  expect(fresh).not.toBe(old)
+
+  await press(b, '今すぐ同期')
+  await expect(b.getByText('ほかの端末で作り直されました')).toBeVisible()
+  expect(await countAnswers(b)).toBe(2)
+  await enter(b, fresh)
+  await expect(b.getByText('同期を始めました')).toBeVisible()
+  expect(await countAnswers(b)).toBe(2)
+})
+
+test('クラウドの記録を消すと、ほかの端末の同期も止まる。手元の記録は残る', async ({
+  openDevice,
+}) => {
+  const a = await openDevice(2)
+  const b = await openDevice(3)
+  await join(b, await issue(a))
+  await press(a, '同期をやめる')
+  await a.getByLabel('クラウドの記録も消す').click()
+  await a
+    .getByRole('dialog')
+    .getByRole('button', { name: '同期をやめる' })
+    .click()
+  await expect(a.getByText('同期をやめました')).toBeVisible()
+  await press(b, '今すぐ同期')
+  await expect(b.getByText('クラウドの記録は消されました')).toBeVisible()
+  expect(await countAnswers(a)).toBe(2)
+  expect(await countAnswers(b)).toBe(5)
+})
+
+test('記録を 0 に戻すと、ほかの端末でも 0 に戻り、2.x の記録も戻らない', async ({
+  openDevice,
+}) => {
+  const a = await openDevice(0, {
+    saved: {
+      [`${OLD}proficiency.v1`]: { アル: { correct: 4, attempts: 4 } },
+    },
+  })
+  const b = await openDevice(3)
+  await join(b, await issue(a))
+  expect(await countAnswers(b)).toBe(7)
+  await press(a, '0に戻す')
+  await a.getByRole('dialog').getByRole('button', { name: '0に戻す' }).click()
+  await expect(a.getByText('記録を0に戻しました')).toBeVisible()
+  await syncNow(a)
+  await syncNow(b)
+  expect(await countAnswers(b)).toBe(0)
+  await a.reload()
+  await synced(a)
+  expect(await countAnswers(a)).toBe(0)
+})
+
+test('2.x で同期していた人は、何もしなくても、同じコードで続く', async ({
+  openDevice,
+}) => {
+  const code = `a1${Math.random().toString(36).slice(2).padEnd(8, '0').slice(0, 8)}`
+  const saved = {
+    [`${OLD}syncCode.v1`]: code,
+    [`${OLD}proficiency.v1`]: { アル: { correct: 4, attempts: 5 } },
+  }
+  const a = await openDevice(0, { saved })
+  await synced(a)
+  // 同じ記録を持つ 2 台目が加わっても、二重に数えない
+  const b = await openDevice(0, { saved })
+  await synced(b)
+  expect(await countAnswers(b)).toBe(5)
+  const c = await openDevice(1)
+  await join(c, code.toUpperCase())
+  expect(await countAnswers(c)).toBe(6)
+})
+
+test('自分のシートに保存していた人の記録は、読むだけで、クラウドへは送らない', async ({
+  browser,
+}) => {
+  const page = await (await browser.newContext()).newPage()
+  const sent: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/sync')) {
+      sent.push(request.url())
+    }
+  })
+  await page.route('https://sheet.example/**', (route) => {
+    expect(route.request().method()).toBe('GET')
+    return route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: {
+        found: true,
+        json: JSON.stringify({
+          updatedAt: '2026-12-01T00:00:00.000Z',
+          proficiency: { アル: { correct: 7, attempts: 9, streak: 1 } },
+        }),
+      },
+    })
+  })
+  await openApp(page, {
+    saved: {
+      [`${OLD}syncCode.v1`]: 'abcde12345',
+      [`${OLD}syncEndpoint.v1`]: 'https://sheet.example/exec',
+      [`${OLD}proficiency.v1`]: { アル: { correct: 2, attempts: 2 } },
+    },
+  })
+  await expect.poll(() => countAnswers(page)).toBe(9)
+  await press(page, '設定')
+  await expect(
+    page.getByRole('button', { name: '合言葉を発行する' }),
+  ).toBeVisible()
+  expect(sent).toEqual([])
+})
+
+test('書き出したファイルを読み込むと記録が合わさり、何度読んでも増えない', async ({
+  openDevice,
+}) => {
+  const a = await openDevice(2)
+  await press(a, '設定')
+  const [download] = await Promise.all([
+    a.waitForEvent('download'),
+    press(a, '書き出す'),
+  ])
+  const buffer = readFileSync(await download.path())
+  const b = await openDevice(3)
+  await press(b, '設定')
+  const load = async (content: Buffer, message: string) => {
+    await b.locator('input[type=file]').setInputFiles({
+      name: 'a.json',
+      mimeType: 'application/json',
+      buffer: content,
+    })
+    await expect(b.getByText(message)).toBeVisible()
+  }
+  await load(buffer, '記録を読み込みました')
+  await load(buffer, '記録を読み込みました')
+  expect(await countAnswers(b)).toBe(5)
+
+  // 2.x で書き出したファイル
+  const old = {
+    formatVersion: 1,
+    proficiency: {
+      アル: { correct: 1, attempts: 1 },
+      いない生徒: { correct: 1, attempts: 1 },
+    },
+  }
+  await load(
+    Buffer.from(JSON.stringify(old)),
+    '名前の分からない1人は除きました',
+  )
+  expect(await countAnswers(b)).toBe(6)
+  await load(Buffer.from('{}'), '記録のファイルとして読めません')
+  expect(await countAnswers(b)).toBe(6)
+})

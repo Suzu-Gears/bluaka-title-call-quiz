@@ -7,6 +7,7 @@ import { createLogger, loadEnv, type Logger } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 import { appUpdateConfig } from './pwa-app-update.config'
+import { localSync } from './tools/sync/plugin'
 
 /**
  * Cloudflare Pages のビルドログは色の制御文字(ESC[32m など)を解釈せず
@@ -38,13 +39,13 @@ export default defineConfig(({ mode }) => {
     },
     // __BUILD_STAMP__ / __APP_VERSION__ の埋め込みと、version.json・
     // cache-manifest.json・sw.js の書き出しは pwa-app-update が行う
-    plugins: [react(), pwaAppUpdate({ config: appUpdateConfig })],
+    plugins: [react(), pwaAppUpdate({ config: appUpdateConfig }), localSync()],
     test: {
       environment: 'node',
       // ffmpeg と git を動かすので、ほかの仕事と重なると既定の 5 秒を超えることがある
       testTimeout: 30_000,
       hookTimeout: 30_000,
-      include: ['src/**/*.test.ts', 'tools/**/*.test.ts'],
+      include: ['{src,server,tools}/**/*.test.ts'],
     },
   }
 })

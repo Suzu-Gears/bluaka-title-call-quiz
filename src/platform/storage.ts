@@ -7,15 +7,17 @@
 
 const PREFIX = 'bluaka-title-call-quiz/'
 
-/** 2.x が使っていたキー。読むだけで、初期化のとき以外は消さない。 */
+/** 2.x が使っていたキー。読むだけで、記録を消すとき以外は消さない。 */
 const OLD_PREFIX = 'bluaka-title-call-quiz2.'
 
-type Key = 'records' | 'settings' | 'round' | 'firsts' | 'catalog'
+type Key = 'records' | 'settings' | 'round' | 'firsts' | 'catalog' | 'sync'
 type OldKey =
   | 'proficiency.v1'
   /** 同期やファイルの読み込みで、記録を合わせた日時。 */
   | 'proficiencyUpdatedAt.v1'
   | 'syncCode.v1'
+  /** 自分の GAS に保存していた人の、その URL。 */
+  | 'syncEndpoint.v1'
   | 'ui-settings.v1'
 
 const unsaved = new Map<string, string>()
@@ -57,6 +59,20 @@ export const save = (key: Key, value: unknown): boolean => {
   }
 }
 
+/** 2.x の記録を消す。残すと、「0 から始める」の後に戻ってくる。 */
+export const clearOldRecords = (): void => {
+  const keys: OldKey[] = [
+    'proficiency.v1',
+    'proficiencyUpdatedAt.v1',
+    'syncCode.v1',
+  ]
+  try {
+    keys.forEach((key) => localStorage.removeItem(OLD_PREFIX + key))
+  } catch {
+    // 触れない環境では、残っているものも無い
+  }
+}
+
 /** このアプリが保存したものを、2.x の分も含めて全部消す。 */
 export const clearStorage = (): void => {
   unsaved.clear()
@@ -78,8 +94,11 @@ export const onSavedElsewhere = (key: Key, listener: () => void): void =>
     }
   })
 
+export const randomBytes = (length: number): Uint8Array =>
+  crypto.getRandomValues(new Uint8Array(length))
+
 /** 端末や回を見分ける印。crypto.randomUUID は http では使えない。 */
 export const newId = (): string =>
-  Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('')
+  Array.from(randomBytes(8), (byte) => byte.toString(16).padStart(2, '0')).join(
+    '',
+  )

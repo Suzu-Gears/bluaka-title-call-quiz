@@ -12,10 +12,13 @@ import {
   totalsOf,
   type NewAnswer,
   type Records,
+  type Sheet,
   type SheetId,
   type Totals,
 } from '@/core/records'
+import { startOver, type Ledger } from '@/core/sync'
 import {
+  clearOldRecords,
   newId,
   onSavedElsewhere,
   readOld,
@@ -26,13 +29,10 @@ import {
 
 import { createStore } from '@/store'
 
-/** 端末に残す形。同期で使う控えも、後でここに足す。 */
-interface Saved {
-  /** この端末の列の Id。 */
-  device: SheetId
+/** 端末に残す形。 */
+interface Saved extends Ledger {
   /** 旧記録を入れる列。初めて読んだときに決め、後で変えない。 */
   legacySheet?: SheetId
-  records: Records
 }
 
 export const totalsStore = createStore<Totals>(
@@ -67,24 +67,57 @@ const write = (saved: Saved) => {
   totalsStore.set(totalsOf(saved.records))
 }
 
-/** 答えを記録する。別のタブの分を消さないよう、毎回読み直してから足す。 */
-export const recordAnswers = (answers: readonly NewAnswer[]): void => {
-  if (answers.length === 0) {
-    return
-  }
+/** 今の記録と、同期の控え。記録に手を付けられないときは null。 */
+export const readLedger = (): Ledger | null => {
   const saved = read()
-  if (recordProblemStore.get() === 'newer') {
-    return
-  }
-  const now = Date.now() / 1000
-  write({
-    ...saved,
-    records: answers.reduce(
-      (records, answer) => addAnswer(records, saved.device, answer, now),
-      saved.records,
-    ),
-  })
+  return recordProblemStore.get() === 'newer' ? null : saved
 }
+
+/**
+ * 記録を書き換えて、書いたものを返す。別のタブの分を消さないよう、毎回読み直して
+ * から変える。記録に手を付けられないときは、何もせずに null を返す。
+ */
+export const updateLedger = (
+  change: (ledger: Ledger) => Ledger,
+): Ledger | null => {
+  const saved = readLedger()
+  if (!saved) {
+    return null
+  }
+  const changed = change(saved)
+  if (changed === saved) {
+    return saved
+  }
+  write(changed)
+  return changed
+}
+
+/** 答えを記録する。 */
+export const recordAnswers = (answers: readonly NewAnswer[]): void => {
+  if (answers.length > 0) {
+    const now = Date.now() / 1000
+    updateLedger((ledger) => ({
+      ...ledger,
+      records: answers.reduce(
+        (records, answer) => addAnswer(records, ledger.device, answer, now),
+        ledger.records,
+      ),
+    }))
+  }
+}
+
+/** 記録を全部捨てる。同期していれば、ほかの端末の記録も 0 に戻る。 */
+export const resetRecords = (): void => {
+  if (updateLedger((ledger) => startOver(ledger, newId()))) {
+    clearOldRecords()
+  }
+}
+
+/** 2.x の記録を、epoch 0 の記録にする。「0 から」の後に合わせても戻らない。 */
+export const legacyRecords = (sheetId: SheetId, sheet: Sheet): Records => ({
+  ...emptyRecords(),
+  sheets: { [sheetId]: sheet },
+})
 
 /**
  * 2.x の記録を合わせる。旧版でまだ遊んでいる間は増えるので、起動のたびに読む。
@@ -101,14 +134,13 @@ const adoptLegacy = (saved: Saved, names: NameIndex): Saved => {
   const legacySheet =
     saved.legacySheet ??
     (isMixed ? LEGACY_SHEET_ID : legacySheetIdOf(saved.device))
-  const old: Records = {
-    ...emptyRecords(),
-    sheets: { [legacySheet]: legacy.sheet },
-  }
   return {
     ...saved,
     legacySheet,
-    records: mergeRecords(saved.records, old),
+    records: mergeRecords(
+      saved.records,
+      legacyRecords(legacySheet, legacy.sheet),
+    ),
   }
 }
 

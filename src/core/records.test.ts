@@ -16,7 +16,6 @@ import {
   totalsOf,
   type NewAnswer,
   type Records,
-  type Sheet,
 } from './records'
 
 const NOW = 1_800_000_000
@@ -146,44 +145,6 @@ describe('合わせる', () => {
   })
 })
 
-interface Device {
-  id: string
-  records: Records
-  /** 最後に送れた自分の列。 */
-  sent: Sheet
-  /** 送り始めた自分の列。届いたかどうかは、まだ分からない。 */
-  sending: Sheet
-}
-
-/**
- * 同期先の文書と 1 往復する。新しい文書を返す。
- * lost は、送る途中で失われた（request）か、返事が届かなかった（reply）。
- */
-const sync = (
-  server: Records,
-  device: Device,
-  newId: string,
-  lost?: 'request' | 'reply',
-): Records => {
-  const stored = JSON.stringify(server.sheets[device.id] ?? {})
-  if (stored === JSON.stringify(device.sending)) {
-    device.sent = device.sending
-  } else if (stored !== JSON.stringify(device.sent)) {
-    device.records = moveUnsent(device.records, device.id, newId, device.sent)
-    device.id = newId
-    device.sent = {}
-  }
-  device.records = mergeRecords(device.records, server)
-  device.sending = device.records.sheets[device.id] ?? {}
-  if (lost === 'request') {
-    return server
-  }
-  if (lost !== 'reply') {
-    device.sent = device.sending
-  }
-  return device.records
-}
-
 describe('何台かで遊ぶ', () => {
   it('ばらばらに遊んで同期しても、数が欠けも重なりもしない', () => {
     for (let seed = 0; seed < 300; seed++) {
@@ -214,40 +175,6 @@ describe('何台かで遊ぶ', () => {
         server = mergeRecords(server, device.records)
       }
       expect(countsOf(server)).toEqual(countsOf(alone))
-    }
-  })
-
-  it('端末が複製されても、送受信が途切れても、1 台で遊んだのと同じ記録になる', () => {
-    for (let seed = 0; seed < 300; seed++) {
-      const random = seeded(seed)
-      let server = emptyRecords()
-      let devices: Device[] = [
-        { id: 'a', records: emptyRecords(), sent: {}, sending: {} },
-      ]
-      let alone = emptyRecords()
-      for (let step = 0; step < 40; step++) {
-        const device = devices[intUpTo(random, devices.length - 1)]
-        const roll = random()
-        if (roll < 0.6) {
-          const answer = anyAnswer(random)
-          const now = NOW + step
-          device.records = addAnswer(device.records, device.id, answer, now)
-          alone = addAnswer(alone, 'x', answer, now)
-        } else if (roll < 0.9) {
-          const lost = ([undefined, undefined, 'request', 'reply'] as const)[
-            intUpTo(random, 3)
-          ]
-          server = sync(server, device, `n${step}`, lost)
-        } else if (devices.length < 4) {
-          // 送り終えた状態での複製。2 台とも同じ Id で続ける
-          server = sync(server, device, `n${step}`)
-          devices = [...devices, { ...device }]
-        }
-      }
-      devices.forEach((device, i) => {
-        server = sync(server, device, `last${i}`)
-      })
-      expect(totalsOf(server)).toEqual(totalsOf(alone))
     }
   })
 
