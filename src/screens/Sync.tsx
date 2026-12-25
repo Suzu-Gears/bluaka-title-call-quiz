@@ -213,7 +213,9 @@ const PassphraseWindow = ({
         <p>
           ほかの端末でこの合言葉を入れると、記録がつながります。パスワードと同じように、人に見せないでください。
         </p>
-        {!saved && (
+        {saved ? (
+          <SecretField plain label="合言葉" value={shown} />
+        ) : (
           <form id="passphrase" onSubmit={(event) => void saveToBrowser(event)}>
             <SecretField label="合言葉" value={shown} />
           </form>
