@@ -13,22 +13,24 @@ import { changeSettings, settingsStore } from '@/state/settings'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
+import { ModeName } from '@/ui/ModeName'
 import { ProgressBar } from '@/ui/ProgressBar'
 import { SectionHead } from '@/ui/SectionHead'
 import { Segment } from '@/ui/Segment'
 import { Stepper } from '@/ui/Stepper'
 import { ToggleGroup } from '@/ui/ToggleGroup'
 
-import { KIND_OPTIONS, MODE_NAMES } from './labels'
+import { KIND_OPTIONS } from './labels'
 import { RecordNotice } from './RecordNotice'
 import { ResumeButton } from './ResumeButton'
 import { useRoll } from './roll'
 import css from './Setup.module.css'
 
-const MODE_OPTIONS = (['choice', 'input', 'blind'] as const).map((value) => ({
-  value,
-  label: MODE_NAMES[value],
-}))
+const MODE_OPTIONS = [
+  { value: 'choice', label: <ModeName name="Normal" />, note: '4択' },
+  { value: 'input', label: <ModeName name="Hard" />, note: '名前入力' },
+  { value: 'blind', label: <ModeName name="Lunatic" />, note: '候補なし' },
+] as const
 
 const TARGET_OPTIONS = [
   { value: 'all', label: 'ランダム' },
@@ -76,7 +78,6 @@ export const Setup = () => {
           options={MODE_OPTIONS}
           value={mode}
           onChange={(mode) => changeSettings({ mode })}
-          italic
         />
 
         <SectionHead>出題する生徒</SectionHead>

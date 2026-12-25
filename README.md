@@ -880,3 +880,4 @@ MEDIA_DIR=~/r2-backup/2026-12-23/objects npm run build
 - 当 Web サイトは Nexon、Nexon Games および Yostar とは一切関係ありません。
 - データベースとして [Schale DB](https://schaledb.com/) と [Blue Archive Wiki](https://bluearchive.wiki/) を参照しています。
 - ゲーム音声・画像・情報の所有権および著作権はそれぞれの権利者に帰属します。
+- 難易度の名前（Normal・Hard・Lunatic）の字形は、NEXON Korea の NEXON Football Gothic によるものです。

@@ -9,6 +9,7 @@ import { GoalRow } from '@/ui/GoalRow'
 import { IconButton } from '@/ui/IconButton'
 import { CloseIcon, GearIcon, RetryIcon } from '@/ui/icons'
 import { ListRow } from '@/ui/ListRow'
+import { ModeName } from '@/ui/ModeName'
 import { NameField } from '@/ui/NameField'
 import { NotifyDot } from '@/ui/NotifyDot'
 import { SectionHead } from '@/ui/SectionHead'
@@ -51,13 +52,16 @@ const Setup = () => {
       <Segment
         label="難易度"
         options={[
-          { value: 'normal', label: 'Normal' },
-          { value: 'hard', label: 'Hard' },
-          { value: 'lunatic', label: 'Lunatic' },
+          { value: 'normal', label: <ModeName name="Normal" />, note: '4択' },
+          { value: 'hard', label: <ModeName name="Hard" />, note: '名前入力' },
+          {
+            value: 'lunatic',
+            label: <ModeName name="Lunatic" />,
+            note: '候補なし',
+          },
         ]}
         value={level}
         onChange={setLevel}
-        italic
       />
       <SectionHead>問題数</SectionHead>
       <Stepper
