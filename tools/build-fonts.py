@@ -1,9 +1,11 @@
-# 作り直し版(src/ui)のフォントを作る。
+# 画面のフォントを作る。
 #
 # M PLUS Rounded 1c Medium を 2 種類に分ける。
 #   1. core   かな・英数・記号と、今のデータと UI で使う漢字。最初に読む。
-#   2. rest   残りの字。Unicode の順に 512 字分ずつ区切り、その区切りの字が
-#             画面に出たときだけ読む。
+#   2. blocks 全部の字を、Unicode の順に 512 字分ずつ区切ったもの。core に無い
+#             字が画面に出たときだけ、その区切りを読む。core と重なる字も入れる。
+#             端末は一度保存した区切りを取り直さないので、core を作り直しても
+#             中身が変わらないようにするため。
 # M PLUS に無い漢字（「嶌」など）は、Kosugi Maru から同じ区切りで補う。
 #
 # 新しい生徒の名前や、利用者が打った字が core に無くても表示が欠けないので、
@@ -11,7 +13,7 @@
 # 読み込みを減らすために作り直してよい。
 #
 # 実行:
-#   npm run local-cache:fetch   # public/data/final.json を最新にする
+#   npm run data:build   # public/data/catalog.json を最新にする
 #   pip install fonttools brotli
 #   curl -LO https://raw.githubusercontent.com/google/fonts/main/ofl/mplusrounded1c/MPLUSRounded1c-Medium.ttf
 #   python tools/build-fonts.py MPLUSRounded1c-Medium.ttf
@@ -31,7 +33,7 @@ KOSUGI = (
     / 'node_modules/@fontsource/kosugi-maru/files/kosugi-maru-japanese-400-normal.woff2'
 )
 CORE_DIR = ROOT / 'src/ui/fonts'
-REST_DIR = ROOT / 'public/fonts'
+BLOCKS_DIR = ROOT / 'public/fonts'
 BLOCK = 512
 
 # 日本語の画面にいつ出てもおかしくない字。漢字は使っているものだけを足す
@@ -57,7 +59,7 @@ def strings_in(node) -> str:
 
 def used_chars() -> set[int]:
     text = strings_in(
-        json.loads((ROOT / 'public/data/final.json').read_text(encoding='utf-8'))
+        json.loads((ROOT / 'public/data/catalog.json').read_text(encoding='utf-8'))
     )
     text += (ROOT / 'index.html').read_text(encoding='utf-8')
     # src/parts は開発用の部品一覧で、公開する画面には出ない
@@ -133,7 +135,7 @@ def write_blocks(
     pool: ProcessPoolExecutor, source: bytes, family: str, folder: str, codes: set[int]
 ) -> list[str]:
     """512 字分ずつのフォントを書き出し、広く取った範囲の @font-face を返す。"""
-    out = REST_DIR / folder
+    out = BLOCKS_DIR / folder
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob('*.woff2'):
         old.unlink()
@@ -173,8 +175,8 @@ def main() -> None:
     source = unpacked(mplus)
     with ProcessPoolExecutor(max_workers=6) as pool:
         core_job = pool.submit(make_subset, source, core)
-        rest = write_blocks(
-            pool, source, 'M PLUS Rounded 1c', 'mplus-rounded', available - core
+        blocks = write_blocks(
+            pool, source, 'M PLUS Rounded 1c', 'mplus-rounded', available
         )
         kosugi = write_blocks(
             pool, unpacked(KOSUGI), 'Kosugi Maru', 'kosugi-maru', extra
@@ -190,8 +192,8 @@ def main() -> None:
         '/* tools/build-fonts.py が作る。手で直さない。 */\n',
         '/* M PLUS に無い字 */\n',
         *kosugi,
-        '/* 残りの字。広く取った範囲に字が出たときだけ読む */\n',
-        *rest,
+        '/* 全部の字。core に無い字が出たときだけ読む */\n',
+        *blocks,
         # 範囲が重なる字は、後に書いた方が使われる。core を必ず最後に置く
         '/* 最初に読む分 */\n',
         font_face('M PLUS Rounded 1c', './mplus-rounded-core.woff2', unicode_range(core)),

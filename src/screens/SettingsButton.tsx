@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-import { appUpdater } from '@/lib/appUpdate'
+import { appUpdater } from '@/platform/appUpdate'
 import { go } from '@/state/nav'
 import { linkStore } from '@/state/sync'
 import { useStore } from '@/store'

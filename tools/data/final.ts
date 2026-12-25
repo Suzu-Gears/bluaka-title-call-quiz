@@ -1,9 +1,34 @@
 import type { Clip, Student } from '@/core/catalog'
-import type { QuizEntry, TitleCallClip } from '@/lib/interfaces'
 
 import { parseFile } from './ledger'
 
-/** 今の画面が読む final.json。作り直した画面が目録を直接読むようになったら消す。 */
+/**
+ * 作り直す前の画面が読む final.json。まだ更新していない端末でも新しい生徒が出る
+ * ように、目録と一緒に配り続ける。
+ */
+
+interface TitleCallClip {
+  clipId: string
+  generation: number
+  file: string
+  /** どの形態の声として見せるか。 */
+  ownerId: number
+  label?: string
+  voiceActor?: string
+}
+
+export interface QuizEntry {
+  Name: string
+  MemberIds: number[]
+  PrimaryId: number
+  TitleCalls: TitleCallClip[]
+  ImageIds: number[]
+  DefaultOrder: number
+  NameSortOrder: number
+  CharacterVoice: string
+  Costume: string
+  IsCollaboration: boolean
+}
 
 const costumeOf = (name: string) => /（([^）]+)）/.exec(name)?.[1] ?? ''
 const withoutCostume = (name: string) => name.replace(/（[^）]+）/g, '').trim()

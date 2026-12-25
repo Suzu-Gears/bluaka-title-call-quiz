@@ -336,7 +336,7 @@ test.describe('音声と画像の保存', () => {
     online = true
     await press(page, '戻る')
     await press(page, '設定')
-    await expect(page.getByText('0 B / 2.0 MB')).toBeVisible()
+    await expect(page.getByText('0 KB / 2.0 MB')).toBeVisible()
     await expect(unknown).toHaveCount(0)
   })
 
@@ -353,7 +353,7 @@ test.describe('音声と画像の保存', () => {
     await expect(page.getByText('全部保存しました')).toBeVisible()
     await expect(page.getByText('2.0 MB / 2.0 MB')).toBeVisible()
     await press(page, 'キャッシュを消す')
-    await expect(page.getByText('0 B / 2.0 MB')).toBeVisible()
+    await expect(page.getByText('0 KB / 2.0 MB')).toBeVisible()
     await expect(page.getByText('全部保存しました')).toHaveCount(0)
     await expect(
       page.getByRole('button', { name: '全部保存する' }),
@@ -396,7 +396,7 @@ test('目録を読めないときは、読み直せる', async ({ page }) => {
   await page.route('**/data/catalog.json', (route) =>
     fail ? route.fulfill({ body: '<!doctype html>' }) : route.continue(),
   )
-  await page.goto('/app.html')
+  await page.goto('/')
   await expect(warning(page)).toBeVisible()
   fail = false
   await press(page, 'もう一度読み込む')

@@ -3,8 +3,8 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 
 import { masteryOf } from '@/core/records'
 import { percentOf } from '@/core/round'
-import { appUpdater } from '@/lib/appUpdate'
-import { formatBytes } from '@/lib/assetCache'
+import { appUpdater } from '@/platform/appUpdate'
+import { formatBytes } from '@/platform/assetCache'
 import { clearStorage } from '@/platform/storage'
 import {
   downloadStore,

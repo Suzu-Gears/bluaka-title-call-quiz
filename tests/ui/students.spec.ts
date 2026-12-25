@@ -60,12 +60,12 @@ for (const [width, height] of [
 ]) {
   test(`全員の名前が2行までに収まる ${width}×${height}`, async ({ page }) => {
     await open(page, width, height, '&all')
-    const { entries } = await (
-      await page.request.get('/data/final.json')
+    const { students } = await (
+      await page.request.get('/data/catalog.json')
     ).json()
     for (const name of ['4択の状態', '生徒リスト', '生徒選択', '結果']) {
       expect(await measureNames(page, name), name).toMatchObject({
-        count: entries.length,
+        count: students.length,
         bad: [],
       })
     }

@@ -1,16 +1,15 @@
 import { expect, it } from 'vitest'
 
-import { buildProgressExport } from '@/lib/progressTransfer'
+import { intUpTo, names, seeded, studentNamed } from '../../tests/fixtures'
 import {
   applyAnswerToEntry,
+  buildProgressExport,
   isClearedEntry,
   mergeProficiency,
   needsReviewEntry,
   type ProficiencyEntry,
   type ProficiencyMap,
-} from '@/lib/quizProgress'
-
-import { intUpTo, names, seeded, studentNamed } from '../../tests/fixtures'
+} from '../../tests/fixtures/v2'
 import { readLegacy } from './legacy'
 import { indexNames } from './names'
 import {

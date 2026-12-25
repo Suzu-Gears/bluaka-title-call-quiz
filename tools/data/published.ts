@@ -1,11 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
 
-import type { QuizEntry } from '@/lib/interfaces'
-
 import { complete, openAdded } from './added'
 import { compose } from './compose'
-import { toEntries } from './final'
+import { toEntries, type QuizEntry } from './final'
 import type { Data } from './ledger'
 import { fetchProduction } from './production'
 import { loadEnv } from './r2'
