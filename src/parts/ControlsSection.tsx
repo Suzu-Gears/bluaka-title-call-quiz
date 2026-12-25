@@ -41,12 +41,12 @@ const ControlsSection = () => (
   </>
 )
 
-/** 了承済みの見本「出題の準備」と同じ並び */
+/** 了承済みの見本「クイズ」と同じ並び */
 const Setup = () => {
   const [level, setLevel] = useState<'normal' | 'hard' | 'lunatic'>('normal')
   const [count, setCount] = useState(10)
   return (
-    <section className={css.group} aria-label="出題の準備">
+    <section className={css.group} aria-label="クイズ">
       <SectionHead>難易度</SectionHead>
       <Segment
         label="難易度"
@@ -67,7 +67,7 @@ const Setup = () => {
         max={37}
         onChange={setCount}
       />
-      <ListRow title="生徒名簿" href="#roster" />
+      <ListRow title="生徒リスト" href="#roster" />
       <div className={css.window}>
         <SectionHead as="h3">状態</SectionHead>
         <div className={css.windowBody}>

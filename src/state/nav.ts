@@ -7,7 +7,7 @@ import { createStore } from '@/store'
  * 挑戦状のリンクと混ざらないよう、URL は変えない。
  */
 
-const SCREENS = ['home', 'setup', 'quiz', 'students', 'settings'] as const
+const SCREENS = ['students', 'setup', 'quiz', 'settings'] as const
 export type Screen = (typeof SCREENS)[number]
 
 interface Place {
@@ -16,13 +16,14 @@ interface Place {
   from?: Screen
 }
 
-const HOME: Place = { screen: 'home' }
+/** 起動したときの画面。 */
+const FIRST: Place = { screen: 'students' }
 
 const read = (): Place => {
   const state: unknown = history.state
   return isObject(state) && SCREENS.includes(state.screen as Screen)
     ? (state as unknown as Place)
-    : HOME
+    : FIRST
 }
 
 export const placeStore = createStore<Place>(read())
@@ -48,6 +49,6 @@ export const back = (): void => {
   if (placeStore.get().from) {
     history.back()
   } else {
-    replace('home')
+    replace('students')
   }
 }

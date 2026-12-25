@@ -25,7 +25,7 @@ export const Quiz = () => {
   useEffect(() => {
     // 回が無いのに開いた。ブラウザの「進む」や、別のタブで消したときなど
     if (!round) {
-      replace('home')
+      replace('setup')
     }
   }, [round])
   if (!round) {

@@ -42,7 +42,7 @@ import css from './ScreensSection.module.css'
 const VIEWS = {
   question: '出題',
   answer: '答え合わせ',
-  roster: '生徒名簿',
+  roster: '生徒リスト',
   pick: '生徒選択',
   setup: '準備',
   window: 'ウィンドウ',
@@ -193,7 +193,7 @@ const RosterView = ({ students }: { students: SampleStudent[] }) => {
     ...shown.filter(({ name }) => !STUDENTS.includes(name)),
   ]
   return (
-    <Page title="生徒名簿">
+    <Page title="生徒リスト">
       <main className={css.roster}>
         <Roster
           order={shown.map(({ id }) => id).join()}
@@ -272,7 +272,7 @@ const Setup = ({ openWindow = false }: { openWindow?: boolean }) => {
   const [count, setCount] = useState(10)
   const [open, setOpen] = useState(openWindow)
   return (
-    <Page title="出題の準備">
+    <Page title="クイズ">
       <main className={css.setup}>
         <SectionHead>難易度</SectionHead>
         <Segment
@@ -295,7 +295,7 @@ const Setup = ({ openWindow = false }: { openWindow?: boolean }) => {
           onChange={setCount}
         />
         <ProgressBar label="正解した生徒" value={88} max={148} count />
-        <ListRow title="生徒名簿" href="?s=screens&v=roster" />
+        <ListRow title="生徒リスト" href="?s=screens&v=roster" />
         <ListRow title="データの引き継ぎ" onClick={() => setOpen(true)} />
       </main>
       <ActionBar>

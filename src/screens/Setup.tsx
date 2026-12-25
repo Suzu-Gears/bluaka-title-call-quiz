@@ -3,6 +3,7 @@ import { go } from '@/state/nav'
 import {
   isUnfinished,
   planFor,
+  removedStore,
   roundStore,
   startQuiz,
   type Plan,
@@ -19,7 +20,7 @@ import { Stepper } from '@/ui/Stepper'
 import { ToggleGroup } from '@/ui/ToggleGroup'
 
 import { KIND_OPTIONS, MODE_NAMES } from './labels'
-import { Page } from './Page'
+import { RecordNotice } from './RecordNotice'
 import { ResumeButton } from './ResumeButton'
 import { useRoll } from './roll'
 import css from './Setup.module.css'
@@ -48,9 +49,11 @@ const problemOf = ({ mode, target, pool, targets }: Plan): string => {
   return mode === 'choice' ? '4択には、4人以上の生徒が要ります' : ''
 }
 
+/** クイズのタブ。どんなクイズにするかを選んで始める。 */
 export const Setup = () => {
   const { voiced } = useRoll()
   const round = useStore(roundStore)
+  const removed = useStore(removedStore)
   const totals = useStore(totalsStore)
   const settings = useStore(settingsStore)
   const { mode, target, kinds } = settings
@@ -59,9 +62,14 @@ export const Setup = () => {
     ({ id }) => masteryOf(totals.get(id)) !== 'none',
   )
   const ready = plan.max > 0
+  const unfinished = isUnfinished(round)
   return (
-    <Page title="出題の準備">
+    <>
       <div className={css.form}>
+        <RecordNotice />
+        {unfinished && removed > 0 && (
+          <p>今のデータに無い生徒の{removed}問は、途中のクイズから外しました</p>
+        )}
         <SectionHead>難易度</SectionHead>
         <Segment
           label="難易度"
@@ -110,7 +118,7 @@ export const Setup = () => {
       </div>
       <ActionBar>
         {/* 出題中に戻ると、ここに出る。気付かずに始めると、途中の回が消える */}
-        {isUnfinished(round) && <ResumeButton variant="secondary" size="lg" />}
+        {unfinished && <ResumeButton variant="secondary" size="lg" />}
         <Button
           variant="primary"
           size="lg"
@@ -120,6 +128,6 @@ export const Setup = () => {
           クイズ開始
         </Button>
       </ActionBar>
-    </Page>
+    </>
   )
 }

@@ -80,7 +80,7 @@ test('二度押しの2回目は、次の画面の操作にならない', async (
   await openApp(page, { settings: { count: 2 } })
   const twice = (name: string) =>
     page.getByRole('button', { name, exact: true }).dblclick()
-  await press(page, 'クイズ開始')
+  await press(page, 'クイズ')
   await twice('クイズ開始')
   await expect(message(page)).toHaveText('このタイトルコールは誰？')
   await settle(page)
@@ -102,7 +102,6 @@ test('二度押しの2回目は、次の画面の操作にならない', async (
   await expect(message(page)).toHaveText('このタイトルコールは誰？')
   expect(await countAnswers(page)).toBe(2)
 
-  await press(page, '戻る')
   await press(page, '戻る')
   await twice('つづける')
   await expect(message(page)).toHaveText('このタイトルコールは誰？')
@@ -164,7 +163,6 @@ test('出題中に準備へ戻っても、途中のクイズを続けられる',
   await press(page, 'スキップ')
   await goNext(page)
   await press(page, '戻る')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('出題の準備')
   await press(page, 'つづける')
   await expect(page.getByRole('banner')).toContainText('2 / 2')
 })
@@ -292,7 +290,7 @@ test('出せる生徒が尽きたら、黙ってランダムに変えず、準�
     await goNext(page, '結果を見る')
   }
   await expect(page.getByRole('button', { name: 'もう一度' })).toHaveCount(0)
-  await press(page, '出題の準備へ')
+  await press(page, '出題を選び直す')
   await expect(page.getByText('苦手な生徒はいません')).toBeVisible()
   await expect(page.getByRole('button', { name: 'クイズ開始' })).toBeDisabled()
 })
@@ -396,7 +394,7 @@ test.describe('名前入力', () => {
 })
 
 test.describe('つづきから', () => {
-  test('読み込み直しても、ホームに戻っても、同じ問題から続けられる', async ({
+  test('読み込み直しても、クイズを閉じても、同じ問題から続けられる', async ({
     page,
   }) => {
     await openApp(page, { settings: { count: 3 } })
@@ -408,10 +406,6 @@ test.describe('つづきから', () => {
     await page.reload()
     await expect(page.getByRole('banner')).toContainText('2 / 3')
     await press(page, '戻る')
-    await press(page, '戻る')
-    await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-      'つづきから2 / 3',
-    )
     await press(page, 'つづける')
     expect(await answerOf(page)).toBe(second)
     expect(await countAnswers(page)).toBe(1)
@@ -422,6 +416,7 @@ test.describe('つづきから', () => {
     await start(page)
     const other = await context.newPage()
     await openApp(other)
+    await press(other, 'クイズ')
     await press(other, 'つづける')
     await press(page, 'スキップ')
     await expect(message(other)).toContainText('不正解…')
@@ -439,6 +434,7 @@ test.describe('つづきから', () => {
       addEventListener('storage', (e) => e.stopImmediatePropagation(), true),
     )
     await openApp(other)
+    await press(other, 'クイズ')
     await press(other, 'つづける')
     await settle(other)
     await press(page, 'スキップ')

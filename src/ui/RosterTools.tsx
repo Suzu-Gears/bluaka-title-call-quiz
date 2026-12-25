@@ -17,7 +17,7 @@ type Props = {
   onTurn: () => void
 }
 
-/** 生徒名簿の帯に置く、検索・フィルター・並べ替えのボタン。 */
+/** 生徒リストの帯に置く、検索・フィルター・並べ替えのボタン。 */
 export const RosterTools = ({
   searching,
   onSearch,

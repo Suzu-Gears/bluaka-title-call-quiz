@@ -15,7 +15,7 @@ type Props = {
 }
 
 /**
- * 生徒名簿の枠。帯とページの上端はスクロールしても残り、カードはその下で
+ * 生徒リストの枠。帯とページの上端はスクロールしても残り、カードはその下で
  * 薄れて消える。
  */
 export const Roster = ({ tools, search, cards, order }: Props) => {
