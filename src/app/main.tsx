@@ -14,6 +14,7 @@ import {
 import { placeStore } from '@/state/nav'
 import { openRound } from '@/state/quiz'
 import { openRecords } from '@/state/records'
+import { startSync } from '@/state/sync'
 
 import { App } from './App'
 
@@ -30,6 +31,7 @@ rollStore.subscribe(() => {
   if (typeof roll !== 'string') {
     openRecords(roll.names)
     openRound()
+    startSync()
   }
 })
 

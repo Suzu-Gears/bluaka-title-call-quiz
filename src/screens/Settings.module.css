@@ -33,6 +33,16 @@
     max-width: 220px;
   }
 
+  .window {
+    display: grid;
+    gap: 10px;
+  }
+
+  .window .buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
   .note {
     padding-inline: 4px;
     color: var(--ba-ink);

@@ -1,5 +1,5 @@
 import { formatVersionLabel } from 'pwa-app-update'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 
 import { masteryOf } from '@/core/records'
 import { percentOf } from '@/core/round'
@@ -14,6 +14,8 @@ import {
   stopDownload,
 } from '@/state/downloads'
 import { totalsStore } from '@/state/records'
+import { exportRecords, importRecords } from '@/state/recordsFile'
+import { linkStore, startFromZero } from '@/state/sync'
 import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
 import { FactRow } from '@/ui/FactRow'
@@ -26,11 +28,13 @@ import { Page } from './Page'
 import { useRoll } from './roll'
 import css from './Settings.module.css'
 import { useUpdate } from './SettingsButton'
+import { Sync } from './Sync'
 
 export const Settings = () => (
   <Page title="設定" noSettings>
     <div className={css.settings}>
       <Records />
+      <Sync />
       <Version />
       {appUpdater.isPwa && <Downloads />}
       <Repair />
@@ -65,7 +69,77 @@ const Records = () => {
           value={total > 0 ? `${percentOf({ correct, total })}%` : '—'}
         />
       </dl>
+      <RecordsFile />
     </section>
+  )
+}
+
+const RecordsFile = () => {
+  const { names } = useRoll()
+  const showToast = useToast()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [confirming, setConfirming] = useState(false)
+  const { passphrase } = useStore(linkStore)
+  const close = () => setConfirming(false)
+
+  const load = async ({ target }: ChangeEvent<HTMLInputElement>) => {
+    const file = target.files?.[0]
+    // 同じファイルを続けて選んでも、もう一度読めるようにする
+    target.value = ''
+    if (file) {
+      const { message, failed } = await importRecords(file, names)
+      showToast(message, { failed })
+    }
+  }
+
+  return (
+    <div className={css.buttons}>
+      <Button variant="plain" onClick={exportRecords}>
+        書き出す
+      </Button>
+      <Button variant="plain" onClick={() => inputRef.current?.click()}>
+        読み込む
+      </Button>
+      <Button variant="plain" onClick={() => setConfirming(true)}>
+        0に戻す
+      </Button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".json,application/json"
+        aria-label="記録のファイル"
+        hidden
+        onChange={(event) => void load(event)}
+      />
+      <Window
+        open={confirming}
+        title="記録を0に戻す"
+        onClose={close}
+        actions={
+          <>
+            <Button variant="plain" size="md" onClick={close}>
+              キャンセル
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void startFromZero()
+                close()
+                showToast('記録を0に戻しました')
+              }}
+            >
+              0に戻す
+            </Button>
+          </>
+        }
+      >
+        <p>
+          {passphrase
+            ? '同期しているすべての端末の記録を消します。元には戻せません。'
+            : '記録を全部消します。設定は残ります。元には戻せません。'}
+        </p>
+      </Window>
+    </div>
   )
 }
 
@@ -181,6 +255,8 @@ const Repair = () => {
   const showToast = useToast()
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const { passphrase } = useStore(linkStore)
+  const close = () => setConfirming(false)
 
   const clearCaches = async () => {
     setBusy(true)
@@ -223,15 +299,11 @@ const Repair = () => {
       <Window
         open={confirming}
         title="この端末を初期化"
-        onClose={() => setConfirming(false)}
+        onClose={close}
         actions={
           <>
-            <Button
-              variant="plain"
-              size="md"
-              onClick={() => setConfirming(false)}
-            >
-              やめる
+            <Button variant="plain" size="md" onClick={close}>
+              キャンセル
             </Button>
             <Button
               variant="secondary"
@@ -245,6 +317,7 @@ const Repair = () => {
       >
         <p>
           この端末にある記録と設定を全部消して、始めの状態に戻します。元には戻せません。
+          {passphrase && 'クラウドの記録は残ります。'}
         </p>
       </Window>
     </section>

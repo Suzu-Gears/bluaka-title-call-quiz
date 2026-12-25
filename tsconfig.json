@@ -17,6 +17,8 @@
     "tests/**/*.ts",
     "src/**/*.d.ts",
     "tools/**/*.ts",
+    "server/**/*.ts",
+    "functions/**/*.ts",
     "vite.config.ts",
     "pwa-app-update.config.ts",
     "playwright.config.ts"
