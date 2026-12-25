@@ -280,7 +280,8 @@ test('出せる生徒が尽きたら、黙ってランダムに変えず、準�
   await press(page, 'スキップ')
   await goNext(page, '結果を見る')
   await press(page, '戻る')
-  await page.getByRole('radio', { name: '苦手な生徒' }).click()
+  await page.getByRole('radio', { name: '学習' }).click()
+  await page.getByLabel('未正解').uncheck()
 
   // 苦手は、2 回続けて正解すると外れる
   for (const last of [false, true]) {

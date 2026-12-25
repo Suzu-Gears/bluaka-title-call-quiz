@@ -25,14 +25,14 @@ const pairedCharacter = (question: Choice): string | undefined =>
   characters(question).find((name, i, all) => all.indexOf(name) !== i)
 
 describe('問題数の上限', () => {
-  it('全員から出す 4 択は人数÷4、絞ったときは対象の全員', () => {
-    expect(maxQuestions('choice', 'all', 148, 148)).toBe(37)
-    expect(maxQuestions('choice', 'uncleared', 148, 148)).toBe(148)
-    expect(maxQuestions('choice', 'weak', 148, 5)).toBe(5)
-    expect(maxQuestions('choice', 'weak', 3, 3)).toBe(0)
-    expect(maxQuestions('choice', 'weak', 4, 3)).toBe(3)
-    expect(maxQuestions('input', 'all', 148, 148)).toBe(148)
-    expect(maxQuestions('blind', 'weak', 3, 2)).toBe(2)
+  it('ランダムの 4 択は人数÷4、学習では対象の全員', () => {
+    expect(maxQuestions('choice', 'random', 148, 148)).toBe(37)
+    expect(maxQuestions('choice', 'study', 148, 148)).toBe(148)
+    expect(maxQuestions('choice', 'study', 148, 5)).toBe(5)
+    expect(maxQuestions('choice', 'study', 3, 3)).toBe(0)
+    expect(maxQuestions('choice', 'study', 4, 3)).toBe(3)
+    expect(maxQuestions('input', 'random', 148, 148)).toBe(148)
+    expect(maxQuestions('blind', 'study', 3, 2)).toBe(2)
   })
 })
 
@@ -126,7 +126,7 @@ describe('4 択の選び方', () => {
 
   it('上限までなら、1 回の中で誰も 2 度出ない', () => {
     for (const pool of [students, normals, normals.slice(0, 8)]) {
-      const count = maxQuestions('choice', 'all', pool.length, pool.length)
+      const count = maxQuestions('choice', 'random', pool.length, pool.length)
       for (let seed = 0; seed < 10; seed++) {
         const shown = drawChoices(
           { pool, count, confusedWith: () => pool.map(({ id }) => id) },

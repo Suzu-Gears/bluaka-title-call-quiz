@@ -221,6 +221,14 @@ export const masteryOf = (tally: Tally = NO_ANSWERS): Mastery =>
 export const isWeak = (tally: Tally = NO_ANSWERS): boolean =>
   tally.last.some(({ ok }) => !ok)
 
+/** 学習で出す生徒。uncleared = 未正解、weak = 苦手。両方に当てはまることもある。 */
+export type StudyTarget = 'uncleared' | 'weak'
+
+export const needsStudy = (
+  tally: Tally | undefined,
+  target: StudyTarget,
+): boolean => (target === 'weak' ? isWeak(tally) : masteryOf(tally) === 'none')
+
 /** 最近この生徒と取り違えた生徒。どちらが正解だったかは問わない。 */
 export const confusedWith = (totals: Totals, id: StudentId): StudentId[] => [
   ...new Set(

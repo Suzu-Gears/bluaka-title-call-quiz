@@ -41,11 +41,7 @@ const pick = (...students: number[]): Reply => ({ kind: 'pick', students })
 const play = (questions: Question[], replies: Reply[]): Round =>
   replies.reduce(
     (round, reply) => goNext(answerWith(round, reply)),
-    startRound(
-      'r',
-      { kind: 'normal', target: 'all', kinds: ['normal'] },
-      questions,
-    ),
+    startRound('r', { kind: 'normal', kinds: ['normal'] }, questions),
   )
 
 describe('進み方', () => {

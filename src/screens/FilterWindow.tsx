@@ -1,9 +1,10 @@
 import type { StudentKind } from '@/core/catalog'
 import { Button } from '@/ui/Button'
+import { CheckGroup } from '@/ui/CheckGroup'
 import { Window } from '@/ui/Window'
 
 import css from './FilterWindow.module.css'
-import { KindChecks } from './KindChecks'
+import { KIND_OPTIONS } from './labels'
 
 type Props = {
   open: boolean
@@ -39,8 +40,9 @@ export const FilterWindow = ({
   >
     <h3 className={css.head}>表示する生徒</h3>
     <div className={css.options}>
-      <KindChecks
+      <CheckGroup
         label="表示する生徒"
+        options={KIND_OPTIONS}
         value={value}
         onChange={onChange}
         emptyIsAll
