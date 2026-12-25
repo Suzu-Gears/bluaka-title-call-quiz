@@ -31,11 +31,20 @@ export type Reply =
   /** 音声が鳴らなかった。成績にも記録にも数えない。 */
   | { kind: 'silent' }
 
+export interface ChallengeSource {
+  kind: 'challenge'
+  code: string
+  title: string
+  /** 作った人の試し遊び。答えを知っているので、記録に入れない。 */
+  trial?: true
+}
+
 export type Source =
   /** kinds は出題した生徒の種類。名前の候補を、この中から出す。 */
   | { kind: 'normal'; kinds: StudentKind[] }
-  | { kind: 'retry'; kinds: StudentKind[] }
-  | { kind: 'challenge'; code: string }
+  /** of は、挑戦状の復習のときの、元の挑戦状。 */
+  | { kind: 'retry'; kinds: StudentKind[]; of?: ChallengeSource }
+  | ChallengeSource
 
 export interface Round {
   /** 保存に残る形の版。問題や答えの種類を増やすときも上げる。 */
@@ -54,6 +63,14 @@ export const startRound = (
   source: Source,
   questions: Question[],
 ): Round => ({ v: 1, id, source, questions, replies: [], at: 0 })
+
+/** この回の元になった挑戦状。ふつうのクイズなら undefined。 */
+export const challengeOf = ({ source }: Round): ChallengeSource | undefined =>
+  source.kind === 'challenge'
+    ? source
+    : source.kind === 'retry'
+      ? source.of
+      : undefined
 
 export type Phase = 'asking' | 'answered' | 'finished'
 

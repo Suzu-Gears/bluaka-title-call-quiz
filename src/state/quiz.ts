@@ -1,5 +1,7 @@
 import type { StudentId, VoicedStudent } from '@/core/catalog'
 import { hasVoice } from '@/core/catalog'
+import { decodeChallenge, type Challenge } from '@/core/challenge'
+import { planChallenge } from '@/core/challengePlan'
 import {
   drawQuestions,
   maxQuestions,
@@ -9,6 +11,7 @@ import {
 import { confusedWith, needsStudy, type Totals } from '@/core/records'
 import {
   answerWith,
+  challengeOf,
   goNext,
   judge,
   missedStudents,
@@ -17,6 +20,7 @@ import {
   scoreOf,
   startRound,
   voicesOf,
+  type ChallengeSource,
   type Phase,
   type Question,
   type Reply,
@@ -29,6 +33,7 @@ import { playVoice, prepareVoices, resetVoice } from '@/platform/voice'
 
 import { createStore } from '@/store'
 import { rollStore } from './catalog'
+import { noteScore } from './challenges'
 import { recordAnswers, totalsStore } from './records'
 import { settingsStore, type Settings } from './settings'
 
@@ -76,28 +81,36 @@ export const planFor = (
 
 /* ---- 声と画像 ---- */
 
-/** 問題の声のファイル。 */
-const voiceFileOf = (question: Question): string | undefined => {
+/** 問題の声のファイル。組み合わせの問題では、聴かせる順。 */
+const voiceFilesOf = (question: Question): string[] => {
   const roll = rollStore.get()
-  const [{ student, clip }] = voicesOf(question)
   return typeof roll === 'string'
-    ? undefined
-    : roll.byId.get(student)?.clips.find(({ ref }) => ref === clip)?.file
+    ? []
+    : voicesOf(question).flatMap(
+        ({ student, clip }) =>
+          roll.byId.get(student)?.clips.find(({ ref }) => ref === clip)?.file ??
+          [],
+      )
 }
 
-/** 今の問題の声を鳴らし、次の 2 問を先に読む。 */
+/** 今の問題の声を鳴らし、残りの声と次の 2 問を先に読む。 */
 const present = ({ questions, at }: Round) => {
   // 同じ声を前に鳴らせなくても、この問題では初めから試す
   resetVoice()
-  const file = voiceFileOf(questions[at])
+  const [file, ...others] = voiceFilesOf(questions[at])
   if (!file) {
     return
   }
   void playVoice(file, VOICE_DELAY)
   const next = questions.slice(at + 1, at + 3)
-  void prepareVoices(next.flatMap((question) => voiceFileOf(question) ?? []))
+  void prepareVoices([...others, ...next.flatMap(voiceFilesOf)])
   for (const question of next) {
-    const ids = question.kind === 'choice' ? question.options : []
+    const ids =
+      question.kind === 'choice'
+        ? question.options
+        : question.kind === 'match'
+          ? question.cards
+          : []
     ids.forEach((id) => (new Image().src = studentImageUrl(id)))
   }
 }
@@ -175,7 +188,9 @@ const settle = (round: Round, answer: Reply): Round => {
   const answered = answerWith(round, answer)
   // 回を先に書く。間で落ちても、続きから開いて同じ問題を二重に数えない
   keep(answered)
-  recordAnswers(judge(round.questions[round.at], answer))
+  if (!challengeOf(round)?.trial) {
+    recordAnswers(judge(round.questions[round.at], answer))
+  }
   return answered
 }
 
@@ -185,7 +200,13 @@ const advance = (round: Round) => {
   window.scrollTo(0, 0)
   if (phaseOf(moved) === 'asking') {
     present(moved)
-  } else if (isPerfect(moved)) {
+    return
+  }
+  const { source } = moved
+  if (source.kind === 'challenge' && !source.trial) {
+    noteScore(source.code, scoreOf(moved))
+  }
+  if (isPerfect(moved)) {
     void playVoice(PERFECT_VOICE, VOICE_DELAY)
   } else {
     resetVoice()
@@ -272,6 +293,33 @@ export const startQuiz = (): boolean => {
   return begin({ kind: 'normal', kinds }, draw(plan))
 }
 
+/** 挑戦状を、今の目録で組んで始める。 */
+export const startChallenge = (
+  challenge: Challenge,
+  source: Pick<ChallengeSource, 'code' | 'trial'>,
+): boolean => {
+  const roll = rollStore.get()
+  if (typeof roll === 'string') {
+    return false
+  }
+  const { questions } = planChallenge(challenge, roll.students, Math.random)
+  return begin(
+    { kind: 'challenge', title: challenge.title, ...source },
+    questions,
+  )
+}
+
+/** 同じ挑戦状を、もう一度始める。 */
+export const retryChallenge = async ({
+  code,
+  trial,
+}: ChallengeSource): Promise<void> => {
+  const decoded = await decodeChallenge(code)
+  if (typeof decoded === 'object') {
+    startChallenge(decoded.challenge, { code, trial })
+  }
+}
+
 const modeOf = (question: Question): Mode =>
   question.kind !== 'input' ? 'choice' : question.hints ? 'input' : 'blind'
 
@@ -292,7 +340,7 @@ export const retryMissed = (round: Round): boolean => {
   const kinds = [...new Set(appeared.map(({ kind }) => kind))]
   const targets = studentsOf(missedStudents(round))
   return begin(
-    { kind: 'retry', kinds },
+    { kind: 'retry', kinds, of: challengeOf(round) },
     draw({
       mode: modeOf(round.questions[0]),
       pool: roll.voiced.filter(({ kind }) => kinds.includes(kind)),

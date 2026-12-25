@@ -1,0 +1,61 @@
+@layer ui {
+  .row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    min-height: 64px;
+    padding: 6px 0;
+    color: var(--ba-ink);
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .row:active {
+    filter: brightness(0.96);
+  }
+
+  .number {
+    min-width: 24px;
+    font-size: var(--ba-fs-sm);
+    text-align: center;
+  }
+
+  .image {
+    --image-r: var(--ba-r-tag);
+
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 42px;
+    aspect-ratio: 200 / 226;
+    border-radius: var(--ba-r-tag);
+    background: var(--ba-tray);
+    color: var(--ba-text-sub);
+    font-size: var(--ba-fs-lg);
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--ba-fs-sm);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .note {
+    display: block;
+    margin-top: 2px;
+    color: var(--ba-text-sub);
+    font-size: var(--ba-fs-body);
+  }
+
+  .problem {
+    color: var(--ba-ng);
+  }
+
+  .arrow {
+    flex: none;
+    color: var(--ba-blue);
+  }
+}

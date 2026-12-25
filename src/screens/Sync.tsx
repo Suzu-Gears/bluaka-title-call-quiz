@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 
 import { formatPassphrase } from '@/core/passphrase'
-import { copyText, offerToSave } from '@/platform/passwords'
+import { offerToSave } from '@/platform/passwords'
+import { copyText } from '@/platform/share'
 import {
   deleteCloud,
   issuePassphrase,

@@ -1,0 +1,18 @@
+@layer screen {
+  .picker {
+    display: grid;
+    gap: 12px;
+  }
+
+  /* 端末の幅が 360px あれば、札に 6 字が入る幅で 3 列になるよう、余白を詰める */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+    gap: 8px 4px;
+    align-items: start;
+    margin-inline: -8px;
+    padding: 6px 4px;
+    border-radius: var(--ba-r-tag);
+    background: var(--ba-tray);
+  }
+}

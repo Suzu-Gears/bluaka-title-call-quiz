@@ -1,9 +1,11 @@
+import { Challenges } from '@/screens/Challenges'
 import { Loading } from '@/screens/Loading'
+import { Maker } from '@/screens/Maker'
 import { Quiz } from '@/screens/Quiz'
 import { Settings } from '@/screens/Settings'
 import { Setup } from '@/screens/Setup'
 import { Students } from '@/screens/Students'
-import { TabPage } from '@/screens/TabPage'
+import { isTab, TabPage } from '@/screens/TabPage'
 import { useHeadingFocus } from '@/screens/useHeadingFocus'
 import { rollStore } from '@/state/catalog'
 import { placeStore, type Screen } from '@/state/nav'
@@ -14,6 +16,8 @@ import { ToastProvider } from '@/ui/Toast'
 const SCREENS: Record<Screen, () => JSX.Element | null> = {
   students: Students,
   setup: Setup,
+  challenges: Challenges,
+  maker: Maker,
   quiz: Quiz,
   settings: Settings,
 }
@@ -28,7 +32,7 @@ export const App = () => {
       <Background />
       {typeof roll === 'string' ? (
         <Loading failed={roll === 'failed'} />
-      ) : screen === 'students' || screen === 'setup' ? (
+      ) : isTab(screen) ? (
         <TabPage tab={screen}>
           <Current />
         </TabPage>

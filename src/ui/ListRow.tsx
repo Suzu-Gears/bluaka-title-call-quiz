@@ -3,6 +3,8 @@ import { ChevronIcon } from './icons'
 
 type Props = {
   title: string
+  /** 題の下に小さく添える字 */
+  note?: string
   /** 右に出す数字 */
   count?: string | number
 } & (
@@ -11,10 +13,13 @@ type Props = {
 )
 
 /** 別の画面への入口になる行。 */
-export const ListRow = ({ title, count, ...action }: Props) => {
+export const ListRow = ({ title, note, count, ...action }: Props) => {
   const content = (
     <>
-      <span className={css.title}>{title}</span>
+      <span className={css.title}>
+        {title}
+        {note && <span className={css.note}>{note}</span>}
+      </span>
       {count !== undefined && <span className={css.count}>{count}</span>}
       <ChevronIcon className={css.arrow} />
     </>

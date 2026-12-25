@@ -31,8 +31,8 @@ const LOAD_TIMEOUT = 8000
 const START_TIMEOUT = 3000
 /** これより早く読めたときは、読み込み中の印を出さない。ちらつくだけなので。 */
 const LOADING_DELAY = 300
-/** 読んだ声を持っておく数。4 択の 1 問と、先読みの 2 問が入る。 */
-const KEPT_VOICES = 12
+/** 読んだ声を持っておく数。6 人の組み合わせの 1 問と、先読みの 2 問が入る。 */
+const KEPT_VOICES = 18
 
 const SILENT =
   'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA'

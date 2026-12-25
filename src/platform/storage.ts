@@ -10,7 +10,17 @@ const PREFIX = 'bluaka-title-call-quiz/'
 /** 2.x が使っていたキー。読むだけで、記録を消すとき以外は消さない。 */
 const OLD_PREFIX = 'bluaka-title-call-quiz2.'
 
-type Key = 'records' | 'settings' | 'round' | 'firsts' | 'catalog' | 'sync'
+type Key =
+  | 'records'
+  | 'settings'
+  | 'round'
+  | 'firsts'
+  | 'catalog'
+  | 'sync'
+  /** 届いた挑戦状。 */
+  | 'received'
+  /** 作ったクイズ。書きかけも含む。 */
+  | 'made'
 type OldKey =
   | 'proficiency.v1'
   /** 同期やファイルの読み込みで、記録を合わせた日時。 */
@@ -19,6 +29,7 @@ type OldKey =
   /** 自分の GAS に保存していた人の、その URL。 */
   | 'syncEndpoint.v1'
   | 'ui-settings.v1'
+  | 'quiz-draft.v1'
 
 const unsaved = new Map<string, string>()
 

@@ -4,16 +4,25 @@ import { createStore } from '@/store'
 
 /**
  * 画面の移動。ブラウザの履歴に載せるので、端末の「戻る」がそのまま効く。
- * 挑戦状のリンクと混ざらないよう、URL は変えない。
+ * 挑戦状のリンクと混ざらないよう、画面ごとの URL は作らない。
  */
 
-const SCREENS = ['students', 'setup', 'quiz', 'settings'] as const
+const SCREENS = [
+  'students',
+  'setup',
+  'challenges',
+  'maker',
+  'quiz',
+  'settings',
+] as const
 export type Screen = (typeof SCREENS)[number]
 
 interface Place {
   screen: Screen
   /** この画面を開いた画面。直接開いたときは無い。 */
   from?: Screen
+  /** maker で作っているクイズの id。 */
+  quiz?: string
 }
 
 /** 起動したときの画面。 */
@@ -30,8 +39,8 @@ export const placeStore = createStore<Place>(read())
 
 window.addEventListener('popstate', () => placeStore.set(read()))
 
-export const go = (screen: Screen): void => {
-  const place: Place = { screen, from: placeStore.get().screen }
+export const go = (screen: Screen, quiz?: string): void => {
+  const place: Place = { screen, from: placeStore.get().screen, quiz }
   history.pushState(place, '')
   placeStore.set(place)
   window.scrollTo(0, 0)
@@ -51,4 +60,11 @@ export const back = (): void => {
   } else {
     replace('students')
   }
+}
+
+/** リンクで開かれた。読み直しても同じリンクを開かないよう、# から後ろを消す。 */
+export const enterByLink = (screen: Screen): void => {
+  const place: Place = { screen }
+  history.replaceState(place, '', location.pathname + location.search)
+  placeStore.set(place)
 }

@@ -28,7 +28,7 @@
     --part-gutter: 12px;
   }
 
-  .part[aria-label='結果'] {
+  .part:is([aria-label='結果'], [aria-label='クイズを作る']) {
     --part-gutter: 16px;
   }
 

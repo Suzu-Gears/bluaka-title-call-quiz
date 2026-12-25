@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 
 import { appUpdater } from '@/lib/appUpdate'
 import { resetVoice, stopVoice, unlockOnFirstPress } from '@/platform/voice'
+import { openPending, takeLink } from '@/state/arrival'
 import {
   adoptWaiting,
   openSavedCatalog,
@@ -32,6 +33,7 @@ rollStore.subscribe(() => {
     openRecords(roll.names)
     openRound()
     startSync()
+    openPending()
   }
 })
 
@@ -47,6 +49,9 @@ placeStore.subscribe(() => {
   }
   adoptWaiting()
 })
+
+takeLink()
+window.addEventListener('hashchange', takeLink)
 
 openSavedCatalog()
 void refreshCatalog(isInQuiz)
