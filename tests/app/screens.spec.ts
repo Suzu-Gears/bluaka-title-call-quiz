@@ -121,6 +121,7 @@ test('新しい版の記録があるときは、答えても表示の数が変�
   await start(page)
   await press(page, 'スキップ')
   await press(page, '戻る')
+  await press(page, '中断する')
   await expect(progress).toHaveAttribute('aria-valuenow', '1')
 })
 

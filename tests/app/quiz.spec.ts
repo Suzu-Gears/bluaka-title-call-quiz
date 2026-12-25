@@ -103,6 +103,7 @@ test('二度押しの2回目は、次の画面の操作にならない', async (
   expect(await countAnswers(page)).toBe(2)
 
   await press(page, '戻る')
+  await press(page, '中断する')
   await twice('つづける')
   await expect(message(page)).toHaveText('このタイトルコールは誰？')
   expect(await countAnswers(page)).toBe(2)
@@ -157,12 +158,16 @@ test('聴き比べている間は、その生徒の名前と声優を出す', as
   await expect(message(page)).not.toContainText('正解！')
 })
 
-test('出題中に準備へ戻っても、途中のクイズを続けられる', async ({ page }) => {
+test('出題中に戻ると確かめ、中断しても続きから再開できる', async ({ page }) => {
   await openApp(page, { settings: { count: 2 } })
   await start(page)
   await press(page, 'スキップ')
   await goNext(page)
   await press(page, '戻る')
+  await press(page, 'キャンセル')
+  await expect(page.getByRole('banner')).toContainText('2 / 2')
+  await press(page, '戻る')
+  await press(page, '中断する')
   await press(page, 'つづける')
   await expect(page.getByRole('banner')).toContainText('2 / 2')
 })
@@ -407,6 +412,7 @@ test.describe('つづきから', () => {
     await page.reload()
     await expect(page.getByRole('banner')).toContainText('2 / 3')
     await press(page, '戻る')
+    await press(page, '中断する')
     await press(page, 'つづける')
     expect(await answerOf(page)).toBe(second)
     expect(await countAnswers(page)).toBe(1)
@@ -477,6 +483,7 @@ test.describe('つづきから', () => {
     await start(page)
     const name = await answerOf(page)
     await press(page, '戻る')
+    await press(page, '中断する')
     await page.getByLabel('通常').click()
     await page.getByLabel('別衣装').click()
     await press(page, 'つづける')
