@@ -4,24 +4,4 @@
     margin-inline: -8px;
     padding-top: 16px;
   }
-
-  .player {
-    display: grid;
-    gap: 8px;
-    flex: 0 1 440px;
-    /* 長い名前は、欄を押し広げずに折り返す */
-    min-width: 0;
-    margin-inline: auto;
-  }
-
-  .achievement {
-    color: var(--ba-ink);
-    font-size: var(--ba-fs-body);
-    text-align: center;
-  }
-
-  /* 名前の途中で折り返さない */
-  .mixed {
-    display: inline-block;
-  }
 }

@@ -14,11 +14,6 @@
     color: var(--ba-ink);
   }
 
-  .button:disabled {
-    background: var(--ba-off);
-    color: var(--ba-off-ink);
-  }
-
   .button:focus-visible {
     outline-offset: 5px;
   }

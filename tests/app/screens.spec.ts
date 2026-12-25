@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 
 import {
-  answerOf,
   catalog,
   choices,
   countAnswers,
@@ -105,16 +104,26 @@ test('新しい版の記録があるときは、答えても表示の数が変�
   await expect(progress).toHaveAttribute('aria-valuenow', '1')
 })
 
-test('生徒名簿: 今の声優の声から聴かせ、初代と聴き比べられる', async ({
+test('生徒名簿: 今の声優の声から聴かせ、初代の声に切り替えられる', async ({
   page,
 }) => {
   await openApp(page)
   await press(page, /生徒名簿/)
   await page.getByRole('textbox').fill('ちぇりの')
-  await press(page, 'チェリノ')
-  await expect(message(page)).toHaveText('チェリノ CV.矢野妃菜喜')
-  await page.getByRole('radio', { name: '初代' }).click()
-  await expect(message(page)).toHaveText('チェリノ CV.丹下桜')
+  const heard = page.waitForRequest(/cherino_title\.g2/)
+  await press(page, 'チェリノ CV.矢野妃菜喜')
+  await heard
+  const first = page.waitForRequest(/cherino_title\.g1/)
+  await press(page, '現行 チェリノの声を切り替える')
+  await first
+  // 検索で一度消えても、カードを押しても、選んだ声のまま
+  await page.getByRole('textbox').fill('アル')
+  await page.getByRole('textbox').fill('ちぇりの')
+  await press(page, 'チェリノ CV.丹下桜')
+  await press(page, '初代 チェリノの声を切り替える')
+  await expect(
+    page.getByRole('button', { name: 'チェリノ CV.矢野妃菜喜' }),
+  ).toBeVisible()
 })
 
 test('生徒名簿: 形態が2つある生徒は、絵ごとに声を聴ける', async ({ page }) => {
@@ -135,20 +144,29 @@ test('生徒名簿: 形態が2つある生徒は、絵ごとに声を聴ける',
   expect(files[1]).toContain('/10144/')
 })
 
-test('生徒名簿: 成績と、取り違えた生徒を見せる', async ({ page }) => {
-  await openApp(page, { settings: { count: 1 } })
-  await start(page)
-  const name = await answerOf(page)
-  const wrong = choices(page).filter({ hasNotText: name }).first()
-  const picked = (await wrong.textContent())!
-  await wrong.click()
-  await press(page, '戻る')
-  await press(page, '戻る')
+test('生徒名簿: 声が鳴らないときと、まだ無いときは知らせる', async ({
+  page,
+}) => {
+  const [failing, silent] = catalog.students
+  await openApp(page)
+  await page.route('**/audio/**', (route) => route.abort())
+  await page.route('**/data/catalog.json', (route) =>
+    route.fulfill({
+      json: {
+        ...catalog,
+        students: catalog.students.map((student) =>
+          student === silent ? { ...student, clips: [] } : student,
+        ),
+      },
+    }),
+  )
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
   await press(page, /生徒名簿/)
-  await page.getByRole('textbox').fill(name)
-  await page.getByRole('button', { name, exact: true }).click()
-  await expect(page.getByText('正解 0・不正解 1 / 苦手')).toBeVisible()
-  await expect(page.getByText(`取り違えた生徒: ${picked}`)).toBeVisible()
+  await press(page, `${failing.name} CV.${failing.cv}`)
+  await expect(page.getByText('音声を再生できません')).toBeVisible()
+  await press(page, `${silent.name} CV.${silent.cv}`)
+  await expect(page.getByText(`${silent.name}の音声は準備中です`)).toBeVisible()
 })
 
 test('目録を読み直せたら、フォーカスが見出しに移る', async ({ page }) => {
@@ -216,43 +234,6 @@ test.describe('音声と画像の保存', () => {
       page.getByRole('button', { name: '全部保存する' }),
     ).toBeEnabled()
   })
-})
-
-test('生徒名簿: 取り違えた生徒の名前が長くても、下の欄が画面に収まる', async ({
-  page,
-}) => {
-  const [student, ...mixed] = catalog.students
-    .filter(({ clips }) => clips.length > 0)
-    .sort((a, b) => b.name.length - a.name.length)
-  const last = mixed
-    .slice(0, 2)
-    .map(({ id }, i) => ({ at: 2 - i, ok: false, picked: id }))
-  await openApp(page, {
-    saved: {
-      'bluaka-title-call-quiz/records': {
-        device: 'a',
-        records: {
-          v: 2,
-          epoch: 0,
-          sheets: {
-            a: { [student.id]: { correct: 0, wrong: 2, named: 0, last } },
-          },
-        },
-      },
-    },
-  })
-  await press(page, /生徒名簿/)
-  await page.getByRole('textbox').fill(student.name)
-  await page.getByRole('button').filter({ hasText: student.name }).click()
-  const mixedUp = page.getByText('取り違えた生徒: ')
-  for (const width of [320, 375, 1280]) {
-    await page.setViewportSize({ width, height: 700 })
-    for (const part of [mixedUp, message(page)]) {
-      const { x, width: wide } = (await part.boundingBox())!
-      expect(x).toBeGreaterThanOrEqual(0)
-      expect(x + wide).toBeLessThanOrEqual(width)
-    }
-  }
 })
 
 test('設定: 初期化すると、記録も旧版の記録も消える', async ({ page }) => {
@@ -339,7 +320,6 @@ test.describe('画面の収まり', () => {
     await check('設定')
     await press(page, '戻る')
     await press(page, /生徒名簿/)
-    await press(page, 'アル')
     await check('生徒名簿')
     await press(page, '戻る')
     await start(page)

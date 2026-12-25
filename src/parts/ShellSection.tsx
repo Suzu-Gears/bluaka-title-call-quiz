@@ -78,9 +78,6 @@ const ShellSection = () => (
         <VoicePlayer status="failed" onClick={() => {}}>
           音声を再生できません
         </VoicePlayer>
-        <VoicePlayer status="disabled" onClick={() => {}}>
-          まだ音声がありません
-        </VoicePlayer>
       </Group>
       <Bars />
       <Windows />

@@ -320,7 +320,7 @@ test.describe('声の再生', () => {
         return `${width}×${height}`
       }),
     )
-    expect(sizes).toEqual(Array(4).fill('343×84'))
+    expect(sizes).toEqual(Array(3).fill('343×84'))
   })
 
   for (const [width, height] of [
@@ -352,7 +352,9 @@ test.describe('声の再生', () => {
   }
 })
 
-test('動きを減らす設定では、波形・棒・ウィンドウが動かない', async ({ page }) => {
+test('動きを減らす設定では、波形・棒・ウィンドウが動かない', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await button(page, '短いウィンドウ').click()
   const running = await page.evaluate(() => document.getAnimations().length)
