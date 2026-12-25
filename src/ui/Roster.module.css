@@ -1,12 +1,14 @@
 @layer ui {
   .roster {
+    /* 角の丸みは枠だけで付ける。帯も丸めると、画面の上に着いたとき角が残る。
+       hidden だと、帯が上に残らなくなる */
+    overflow: clip;
     border: 1px solid var(--ba-list-line);
     border-radius: var(--ba-r-tag);
     background: var(--ba-list-frame);
   }
 
   .top {
-    border-radius: 3px 3px 0 0;
     background: var(--ba-list-frame);
   }
 
@@ -14,7 +16,6 @@
     margin-bottom: 8px;
     padding: 8px;
     border-bottom: 1px solid #5d8ba4;
-    border-radius: inherit;
     background: var(--ba-list-head);
   }
 
