@@ -1,8 +1,7 @@
 import { expect, it } from 'vitest'
 
-import { normalizeQuizAnswer } from '@/lib/quizProgress'
-
 import { names, studentNamed, students } from '../../tests/fixtures'
+import { normalizeQuizAnswer } from '../../tests/fixtures/v2'
 import type { Student } from './catalog'
 import { indexNames } from './names'
 

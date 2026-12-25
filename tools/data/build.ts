@@ -2,7 +2,6 @@ import { mkdir, readdir, rm, rmdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 import type { Catalog } from '@/core/catalog'
-import { FINAL_DATA_SCHEMA_VERSION, type FinalData } from '@/lib/interfaces'
 
 import { complete, openAdded } from './added'
 import { compose, filesToServe } from './compose'
@@ -74,11 +73,7 @@ export const build = async (
   const students = compose(ledger, overrides)
   const catalog: Catalog = { schema: 1, builtAt, students }
   await write(join(publicDir, 'data/catalog.json'), JSON.stringify(catalog))
-  const final: FinalData = {
-    schemaVersion: FINAL_DATA_SCHEMA_VERSION,
-    builtAt,
-    entries: toEntries(students),
-  }
+  const final = { schemaVersion: 2, builtAt, entries: toEntries(students) }
   await write(
     join(publicDir, 'data/final.json'),
     JSON.stringify(final, null, 2),

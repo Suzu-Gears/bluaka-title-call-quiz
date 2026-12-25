@@ -41,8 +41,8 @@ describe('フォント', () => {
   // 足りないときは tools/build-fonts.py を実行する
   it('UI で使う漢字は、最初に読むフォントに入っている', () => {
     const missing = new Set(
-      ['src/ui', 'src/core', 'src/screens']
-        .flatMap((dir) => [...sourceText(dir)])
+      ['core', 'platform', 'screens', 'state', 'ui']
+        .flatMap((dir) => [...sourceText(`src/${dir}`)])
         .filter((char) => isKanji(char) && !inCore(char)),
     )
     expect([...missing].join('')).toBe('')

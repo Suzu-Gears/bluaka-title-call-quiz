@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import type { FinalData } from '@/lib/interfaces'
+import type { Catalog } from '@/core/catalog'
 
 /** ヒナのタイトルコールの波形。 */
 export const SAMPLE_LEVELS = [
@@ -21,15 +21,15 @@ export type SampleStudent = {
 export const useSampleStudents = (): SampleStudent[] => {
   const [students, setStudents] = useState<SampleStudent[]>([])
   useEffect(() => {
-    void fetch('/data/final.json')
-      .then((response) => response.json() as Promise<FinalData>)
-      .then(({ entries }) =>
+    void fetch('/data/catalog.json')
+      .then((response) => response.json() as Promise<Catalog>)
+      .then((catalog) =>
         setStudents(
-          entries.map((entry) => ({
-            id: entry.PrimaryId,
-            name: entry.Name,
-            cv: entry.CharacterVoice,
-            image: `/image/${entry.PrimaryId}.webp`,
+          catalog.students.map(({ id, name, cv }) => ({
+            id,
+            name,
+            cv,
+            image: `/image/${id}.webp`,
           })),
         ),
       )

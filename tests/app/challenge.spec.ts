@@ -30,7 +30,7 @@ const idOf = (name: string) =>
 const [aru, hina, mika] = ['アル', 'ヒナ', 'ミカ'].map(idOf)
 
 const linkOf = async (q: ChallengeQuestion[], rest: Partial<Challenge> = {}) =>
-  `/app.html#c=${await encodeChallenge({ title: '似た声', ...rest, q })}`
+  `/#c=${await encodeChallenge({ title: '似た声', ...rest, q })}`
 
 /** 開いているアプリで、挑戦状のリンクを開く。 */
 const follow = async (page: Page, link: string) => {
@@ -107,7 +107,7 @@ test('起動するときのリンクでも開く。2.x で作った URL も開�
   ].entries()) {
     // # だけが違う URL への移動では読み直されないので、間に別のページをはさむ
     await page.goto('about:blank')
-    await page.goto(`/app.html#${url.split('#')[1]}`)
+    await page.goto(`/#${url.split('#')[1]}`)
     await expect(dialog(page)).toContainText('問')
     await press(page, 'あとで')
     await expect(dialog(page)).toHaveCount(0)

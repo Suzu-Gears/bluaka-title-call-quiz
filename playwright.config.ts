@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 /**
- * 部品一覧(parts.html)と、作り直した画面(app.html)を、実際のブラウザで
+ * 部品一覧(parts.html)と、アプリの画面(index.html)を、実際のブラウザで
  * 確かめる試験。
  * 端末に入っている Chrome を使うので、ブラウザの取得は要らない。
  */

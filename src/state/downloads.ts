@@ -1,8 +1,4 @@
-import {
-  downloadAllAssets,
-  fetchCacheManifest,
-  readLocalCacheStatus,
-} from '@/lib/assetCache'
+import { measureSavings, saveFiles } from '@/platform/assetCache'
 
 import { createStore } from '@/store'
 
@@ -31,20 +27,16 @@ const patch = (next: Partial<Download>) =>
 
 let abort: AbortController | undefined
 
-/** 端末にどれだけあるかを調べ、全部の一覧を返す。 */
 const measure = async () => {
-  const manifest = await fetchCacheManifest()
-  if (!manifest) {
+  const savings = await measureSavings()
+  if (!savings) {
     patch({ note: UNKNOWN })
     return null
   }
-  const { cachedBytes } = await readLocalCacheStatus(manifest)
+  const { saved, total } = savings
   const { note } = downloadStore.get()
-  patch({
-    size: { saved: cachedBytes, total: manifest.totalSize },
-    note: note === UNKNOWN ? '' : note,
-  })
-  return manifest
+  patch({ size: { saved, total }, note: note === UNKNOWN ? '' : note })
+  return savings
 }
 
 /** 設定を開いたときに呼ぶ。保存の途中なら、進み具合がもう出ている。 */
@@ -69,28 +61,23 @@ export const startDownload = async (): Promise<void> => {
     return
   }
   patch({ running: true, note: '' })
-  abort = new AbortController()
+  const { signal } = (abort = new AbortController())
   try {
-    const manifest = await measure()
-    if (!manifest) {
+    const savings = await measure()
+    if (!savings) {
       return
     }
-    const { aborted, failedCount } = await downloadAllAssets(
-      manifest,
-      ({ doneBytes, totalBytes }) =>
-        patch({
-          size: {
-            saved: manifest.totalSize - totalBytes + doneBytes,
-            total: manifest.totalSize,
-          },
-        }),
-      abort.signal,
+    const { saved, total, missing } = savings
+    const failed = await saveFiles(
+      missing,
+      (bytes) => patch({ size: { saved: saved + bytes, total } }),
+      signal,
     )
     patch({
-      note: aborted
+      note: signal.aborted
         ? '途中で止めました。次は続きから保存します'
-        : failedCount > 0
-          ? `${failedCount}件を保存できませんでした。もう一度お試しください`
+        : failed > 0
+          ? `${failed}件を保存できませんでした。もう一度お試しください`
           : '全部保存しました',
     })
     await measure()

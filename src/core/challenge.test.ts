@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { decodeSharedQuizPayload } from '@/lib/quizShare'
-
 import { seeded, students } from '../../tests/fixtures'
 import urls from '../../tests/fixtures/challenges.json'
+import { decodeSharedQuizPayload } from '../../tests/fixtures/v2'
 import {
   challengeUrl,
   decodeChallenge,

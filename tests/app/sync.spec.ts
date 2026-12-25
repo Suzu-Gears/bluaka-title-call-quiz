@@ -325,7 +325,7 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
 })
 
 test('パスワードに保存した後も、合言葉を見て控えられる', async ({ page }) => {
-  await page.goto('/app.html')
+  await page.goto('/')
   const passphrase = await issue(page)
   await press(page, '合言葉')
   await press(page, 'パスワードに保存')

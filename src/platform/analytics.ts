@@ -3,7 +3,7 @@
  * 設定されているときだけ読み込む。未設定ならなにもしない。
  */
 export function setupAnalytics(): void {
-  const trackingId = import.meta.env?.VITE_GA_TRACKING_ID?.trim()
+  const trackingId = import.meta.env.VITE_GA_TRACKING_ID?.trim()
   if (!trackingId) {
     return
   }
