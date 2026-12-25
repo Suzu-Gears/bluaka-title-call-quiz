@@ -1,4 +1,8 @@
 @layer ui {
+  .card {
+    position: relative;
+  }
+
   /* 影は、切り抜く台紙の外側に付ける */
   .photo {
     display: block;
@@ -45,6 +49,45 @@
       calc((100cqi - 4px) / (var(--length) + 1.6))
     );
     line-height: 1;
+  }
+
+  /* 押せる範囲は 44px 角。見た目は、写真の右上の小さな札 */
+  .version {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: start;
+    justify-content: end;
+    min-width: 44px;
+    height: 44px;
+    padding: 7px;
+  }
+
+  .version:focus-visible {
+    outline: none;
+  }
+
+  .versionLabel {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    padding: 0 6px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 11px;
+    background: var(--ba-photo-band);
+    color: var(--ba-on-dark);
+    font-size: var(--ba-fs-body);
+    line-height: 20px;
+  }
+
+  .version:focus-visible .versionLabel {
+    outline: 3px solid var(--ba-focus);
+    outline-offset: 1px;
+  }
+
+  .version svg {
+    color: var(--ba-cyan);
   }
 
   .caption {

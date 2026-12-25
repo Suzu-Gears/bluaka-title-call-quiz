@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 
 import cards from './cards.module.css'
 import { cx } from './cx'
+import { SwapIcon } from './icons'
 import css from './RosterCard.module.css'
 import shared from './shared.module.css'
 import { StudentImage } from './StudentImage'
@@ -13,9 +14,11 @@ type Props = {
   image: string
   /** 声優。ゲームがレベルを書く帯に出す */
   cv: string
-  /** 下の欄で声を聴いている生徒 */
+  /** 最後に声を聴いた生徒 */
   current?: boolean
   onClick: () => void
+  /** 声が複数あるときに渡す。今の声の呼び名と、別の声に替える操作 */
+  version?: { label: string; onSwitch: () => void }
 }
 
 /** 生徒名簿の 1 枚。ノートに貼った写真の見立て。 */
@@ -25,30 +28,46 @@ export const RosterCard = ({
   cv,
   current = false,
   onClick,
+  version,
 }: Props) => (
-  <button
-    type="button"
-    className={cx(shared.press, cards.captioned, current && css.current)}
-    aria-current={current || undefined}
-    onClick={onClick}
-  >
-    <span className={css.photo}>
-      <span className={css.paper}>
-        <StudentImage src={image} />
-        {/* 押すと下の欄で読み上げるので、一覧では読み上げない */}
-        <span
-          className={css.cv}
-          style={{ '--length': textLength(cv) } as CSSProperties}
-          aria-hidden
-        >
-          <span>CV.{cv}</span>
+  <div className={css.card}>
+    <button
+      type="button"
+      className={cx(shared.press, cards.captioned, current && css.current)}
+      // 絵の上の帯が名前より先にあるので、読み上げの順を直す
+      aria-label={`${name} CV.${cv}`}
+      aria-current={current || undefined}
+      onClick={onClick}
+    >
+      <span className={css.photo}>
+        <span className={css.paper}>
+          <StudentImage src={image} />
+          <span
+            className={css.cv}
+            style={{ '--length': textLength(cv) } as CSSProperties}
+          >
+            <span>CV.{cv}</span>
+          </span>
         </span>
       </span>
-    </span>
-    <span className={cx(cards.caption, css.caption)}>
-      <span className={css.marker}>
-        <StudentName name={name} fit={7} fitNarrow={6} />
+      <span className={cx(cards.caption, css.caption)}>
+        <span className={css.marker}>
+          <StudentName name={name} fit={7} fitNarrow={6} />
+        </span>
       </span>
-    </span>
-  </button>
+    </button>
+    {version && (
+      <button
+        type="button"
+        className={css.version}
+        aria-label={`${version.label} ${name}の声を切り替える`}
+        onClick={version.onSwitch}
+      >
+        <span className={css.versionLabel}>
+          {version.label}
+          <SwapIcon />
+        </span>
+      </button>
+    )}
+  </div>
 )

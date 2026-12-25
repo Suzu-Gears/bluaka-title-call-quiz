@@ -3,19 +3,18 @@ import { PlayIcon, RetryIcon, StopIcon } from './icons'
 import css from './PlayButton.module.css'
 import shared from './shared.module.css'
 
-export type PlayStatus = 'idle' | 'loading' | 'playing' | 'failed' | 'disabled'
+export type PlayStatus = 'idle' | 'loading' | 'playing' | 'failed'
 
 const FACES = {
   idle: { label: '再生', Icon: PlayIcon },
   loading: { label: '読み込み中', Icon: PlayIcon },
   playing: { label: '停止', Icon: StopIcon },
   failed: { label: 'もう一度再生', Icon: RetryIcon },
-  disabled: { label: '再生', Icon: PlayIcon },
 } as const
 
 type Props = {
   status: PlayStatus
-  /** 読み込み中と、押せないときは呼ばない */
+  /** 読み込み中は呼ばない */
   onClick: () => void
 }
 
@@ -30,7 +29,6 @@ export const PlayButton = ({ status, onClick }: Props) => {
       aria-busy={loading}
       // disabled にすると、読み込みのたびにフォーカスが外れる
       aria-disabled={loading}
-      disabled={status === 'disabled'}
       onClick={loading ? undefined : onClick}
     >
       {loading && (

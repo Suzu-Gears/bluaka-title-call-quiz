@@ -63,6 +63,12 @@ export const RetryIcon = (props: IconProps) => (
   </svg>
 )
 
+export const SwapIcon = (props: IconProps) => (
+  <svg viewBox="0 0 14 12" width="14" strokeWidth="1.7" {...line} {...props}>
+    <path d="M1 3.5h12M10.5 1 13 3.5 10.5 6M13 8.5H1M3.5 6 1 8.5 3.5 11" />
+  </svg>
+)
+
 export const SearchIcon = (props: IconProps) => (
   <svg viewBox="0 0 22 22" width="22" strokeWidth="3" {...line} {...props}>
     <circle cx="9" cy="9" r="6.5" />
