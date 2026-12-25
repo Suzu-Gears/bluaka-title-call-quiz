@@ -43,14 +43,14 @@
   }
 
   /* 拡大表示で 2 つが入らないときは、縦に並べる */
-  .share {
+  .buttons {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
     justify-content: center;
   }
 
-  .share > * {
+  .buttons > * {
     flex: 1 1 130px;
     max-width: 200px;
   }

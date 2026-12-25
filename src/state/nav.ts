@@ -62,6 +62,15 @@ export const back = (): void => {
   }
 }
 
+/** 戻り先を決めて離れる。そこから来たときは、履歴も 1 つ戻す。 */
+export const leaveTo = (screen: Screen): void => {
+  if (placeStore.get().from === screen) {
+    history.back()
+  } else {
+    replace(screen)
+  }
+}
+
 /** リンクで開かれた。読み直しても同じリンクを開かないよう、# から後ろを消す。 */
 export const enterByLink = (screen: Screen): void => {
   const place: Place = { screen }
