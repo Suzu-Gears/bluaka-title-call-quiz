@@ -265,7 +265,12 @@ const ShareButtons = ({ round }: { round: Round }) => {
       const cells = answersOf(round, byId).map(({ student, clip, picked }) => ({
         name: student.name,
         image: studentImageUrl(clip.image),
-        correct: student === picked,
+        mine:
+          student === picked
+            ? undefined
+            : picked
+              ? { name: picked.name, image: studentImageUrl(picked.id) }
+              : { name: 'スキップ' },
       }))
       return drawResult(score, cells)
     }
