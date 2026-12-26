@@ -74,7 +74,7 @@ describe('2.x で作った URL', () => {
     },
   )
 
-  it('3.0 で作った URL も、2.1 で同じ中身で開く', async () => {
+  it('今の版で作った URL も、2.1 で同じ中身で開く', async () => {
     const challenge = await open(urls['v2 f5f34e1'])
     const code = await encodeChallenge(challenge)
     expect(await decodeSharedQuizPayload(code)).toEqual({ v: 2, ...challenge })

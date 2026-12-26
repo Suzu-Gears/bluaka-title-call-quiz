@@ -23,7 +23,7 @@ const toLegacyCount = (value: unknown): number => {
 /**
  * 旧記録には時刻が無いので、「何回目の不正解の後の、何回目の正解か」を時刻の
  * 代わりにする。不正解の多い写しほど新しいとみなすことになり、2.1 の合わせ方と
- * 一致する。本物の時刻よりずっと小さいので、3.0 での回答は必ず後になる。
+ * 一致する。本物の時刻よりずっと小さいので、新しい回答は必ず後になる。
  */
 const toTally = (entry: Record<string, unknown>): Tally => {
   const correct = toLegacyCount(entry.correct)
