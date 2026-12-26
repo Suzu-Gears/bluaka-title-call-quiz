@@ -1,12 +1,7 @@
 import { useState, type ReactNode } from 'react'
 
-import {
-  CHALLENGE_LIMITS,
-  challengeUrl,
-  decodeChallenge,
-} from '@/core/challenge'
+import { challengeUrl, decodeChallenge } from '@/core/challenge'
 import { draftOf } from '@/core/draft'
-import { sample } from '@/core/random'
 import {
   challengeOf,
   missedStudents,
@@ -20,12 +15,11 @@ import { studentImageUrl } from '@/platform/assets'
 import stampUrl from '@/platform/perfect-stamp.webp'
 import { pageUrl } from '@/platform/share'
 import { drawInvitation, drawResult } from '@/platform/shareImage'
-import { newId } from '@/platform/storage'
 import { voiceStore } from '@/platform/voice'
 import type { Roll } from '@/state/catalog'
-import { saveMade } from '@/state/challenges'
-import { go, leaveTo, placeStore } from '@/state/nav'
+import { leaveTo, placeStore } from '@/state/nav'
 import {
+  isJustMoved,
   isPerfect,
   PERFECT_VOICE,
   planFor,
@@ -44,7 +38,6 @@ import { MissedList } from '@/ui/MissedList'
 import { ResultCard } from '@/ui/ResultCard'
 import { ResultGrid } from '@/ui/ResultGrid'
 import { SectionHead } from '@/ui/SectionHead'
-import { useToast } from '@/ui/Toast'
 
 import { summaryOf, titleOf } from './labels'
 import { Page } from './Page'
@@ -52,7 +45,8 @@ import { RecordNotice } from './RecordNotice'
 import css from './Result.module.css'
 import { useRoll } from './roll'
 import { HASHTAG, ShareWindow } from './ShareWindow'
-import { useListen } from './useListen'
+import { useEditCopy } from './useEditCopy'
+import { useHear, useListen } from './useListen'
 
 const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className={css.panel}>
@@ -109,6 +103,7 @@ export const Result = ({ round }: { round: Round }) => {
   const settings = useStore(settingsStore)
   const { from } = useStore(placeStore)
   const listen = useListen()
+  const hear = useHear()
   const { correct, total } = scoreOf(round)
   const silent = round.questions.length - total
   const perfect = isPerfect(round)
@@ -137,18 +132,12 @@ export const Result = ({ round }: { round: Round }) => {
       return <ResultCard name="スキップ" result="wrong" />
     }
     const { id, name, clips } = picked
-    const hear = () => {
-      const clip = sample(clips, Math.random)
-      if (clip) {
-        void listen(clip.file)
-      }
-    }
     return (
       <ResultCard
         name={name}
         image={studentImageUrl(id)}
         result="wrong"
-        onClick={clips.length > 0 ? hear : undefined}
+        onClick={clips.length > 0 ? () => hear(clips) : undefined}
       />
     )
   }
@@ -233,7 +222,8 @@ export const Result = ({ round }: { round: Round }) => {
           <>
             <Button
               variant={canContinue ? 'secondary' : 'primary'}
-              onClick={() => leaveTo('setup')}
+              // 前の画面では、同じ場所に「前回の結果」がある
+              onClick={() => !isJustMoved() && leaveTo('setup')}
             >
               出題を選び直す
             </Button>
@@ -252,7 +242,7 @@ export const Result = ({ round }: { round: Round }) => {
 /** 結果を渡すボタンと、遊んだ問題を挑戦状にするボタン。 */
 const ShareButtons = ({ round }: { round: Round }) => {
   const { byId } = useRoll()
-  const showToast = useToast()
+  const editCopy = useEditCopy()
   const [sharing, setSharing] = useState(false)
   const { questions, source } = round
   const { correct, total } = scoreOf(round)
@@ -305,15 +295,6 @@ const ShareButtons = ({ round }: { round: Round }) => {
     .filter(Boolean)
     .join('\n')
 
-  const makeChallenge = () => {
-    const id = newId()
-    saveMade({ id, ...draftOf(questions, byId) })
-    go('maker', id)
-    if (questions.length > CHALLENGE_LIMITS.questions) {
-      showToast(`先頭の${CHALLENGE_LIMITS.questions}問を入れました`)
-    }
-  }
-
   return (
     <>
       <div className={css.buttons}>
@@ -321,7 +302,10 @@ const ShareButtons = ({ round }: { round: Round }) => {
           結果を共有
         </Button>
         {!challenge && (
-          <Button variant="plain" onClick={makeChallenge}>
+          <Button
+            variant="plain"
+            onClick={() => editCopy(draftOf(questions, byId), questions.length)}
+          >
             挑戦状にする
           </Button>
         )}

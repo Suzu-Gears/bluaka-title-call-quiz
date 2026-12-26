@@ -494,13 +494,18 @@ test.describe('画面の収まり', () => {
     [375, 812, 50, 34],
     [375, 667, 20, 0],
     [375, 629, 0, 0],
+    [375, 553, 0, 0],
   ]) {
-    for (const count of [10, 30]) {
-      test(`4択は縦のスクロール無しで入る ${width}×${height} ${count}問`, async ({
+    for (const settings of [
+      { count: 10 },
+      { count: 30 },
+      { count: 30, showRate: true },
+    ]) {
+      test(`4択は縦のスクロール無しで入る ${width}×${height} ${JSON.stringify(settings)}`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height })
-        await openApp(page, { settings: { count } })
+        await openApp(page, { settings })
         await page.addStyleTag({
           content: `:root { --sat: ${sat}px !important; --sab: ${sab}px !important }`,
         })

@@ -49,6 +49,58 @@ test('4択: 1回遊んで、結果まで進む', async ({ page }) => {
   expect(await countAnswers(page)).toBe(3)
 })
 
+test('設定で選ぶと、答えた後に正答率が出る。カードは動かない', async ({
+  page,
+}) => {
+  await openApp(page, { settings: { count: 2 } })
+  await start(page)
+  const rate = page.getByText(/の正答率/)
+  await hit(page)
+  await expect(message(page)).toContainText('正解！')
+  await expect(rate).toHaveCount(0)
+  await press(page, '設定')
+  await page.getByLabel('答えた後に正答率を表示').check()
+  await press(page, '戻る')
+  await expect(rate).toHaveText(`${await answerOf(page)}の正答率 100%（1 / 1）`)
+  await goNext(page)
+  await expect(rate).toHaveCount(0)
+  const before = await choices(page).last().boundingBox()
+  await press(page, 'スキップ')
+  await expect(rate).toHaveText(`${await answerOf(page)}の正答率 0%（0 / 1）`)
+  expect(await choices(page).last().boundingBox()).toEqual(before)
+})
+
+test('準備の画面から、前回の結果をもう一度見られる', async ({ page }) => {
+  await openApp(page, { settings: { count: 1 } })
+  await press(page, 'クイズ')
+  const last = page.getByRole('button', { name: '前回の結果' })
+  await expect(page.getByRole('button', { name: 'クイズ開始' })).toBeVisible()
+  await expect(last).toHaveCount(0)
+  await press(page, 'クイズ開始')
+  await settle(page)
+  await press(page, 'スキップ')
+  const name = await answerOf(page)
+  await goNext(page, '結果を見る')
+  await press(page, '出題を選び直す')
+  await page.reload()
+  // 二度押しの 2 回目は、同じ場所の「出題を選び直す」を押したことにならない
+  await last.dblclick()
+  await settle(page)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('リザルト')
+  await expect(
+    page.getByRole('button', { name: judged('正解', name) }),
+  ).toBeVisible()
+  expect(await countAnswers(page)).toBe(1)
+
+  // 次の回を始めたら、つづきのボタンに替わる
+  await press(page, '出題を選び直す')
+  await press(page, 'クイズ開始')
+  await press(page, '戻る')
+  await press(page, '中断する')
+  await expect(page.getByRole('button', { name: 'つづける' })).toBeVisible()
+  await expect(last).toHaveCount(0)
+})
+
 test('選ぶ前は、波形で答えの手がかりを見せない', async ({ page }) => {
   await openApp(page, { settings: { count: 1 } })
   await start(page)
@@ -192,6 +244,15 @@ test('満点なら、ココナのはなまるが出る', async ({ page }) => {
   const stamp = page.getByRole('button', { name: /100点満点、花丸です！/ })
   await expect(stamp).toBeVisible()
   await expect(stamp).toHaveClass(/fresh/)
+  // 印が一番大きいときも、横にはみ出さない
+  const overflow = await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      animation.pause()
+      animation.currentTime = 0
+    }
+    return document.documentElement.scrollWidth - innerWidth
+  })
+  expect(overflow).toBeLessThanOrEqual(0)
   await expect(page.getByRole('button', { name: /人を復習/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     '任務',

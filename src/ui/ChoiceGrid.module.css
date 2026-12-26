@@ -11,7 +11,13 @@
     --tall: 0.86;
     --by-width: calc((100vw - 2 * var(--ba-gutter) - 12px) / 2 - var(--pad));
     --by-height: calc(
-      ((100dvh - var(--sat) - var(--sab) - var(--others)) / 2 - var(--below)) /
+      (
+          (
+              100dvh - var(--sat) - var(--sab) - var(--others) -
+                var(--choice-foot, 0px)
+            ) /
+            2 - var(--below)
+        ) /
         var(--tall)
     );
     --image-w: clamp(96px, min(var(--by-width), var(--by-height)), 240px);

@@ -1,0 +1,22 @@
+@layer ui {
+  .button {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  .disc {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--ba-cyan);
+    box-shadow: 0 0 0 2px var(--ba-white);
+    color: var(--ba-ink);
+  }
+}

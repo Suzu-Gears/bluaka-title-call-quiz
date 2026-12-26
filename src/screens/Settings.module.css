@@ -17,6 +17,17 @@
     box-shadow: var(--ba-sh-rim);
   }
 
+  .checks {
+    padding: 4px 12px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+  }
+
+  /* 拡大表示で、画面の幅を広げない */
+  .checks > * {
+    white-space: normal;
+  }
+
   .facts > :last-child {
     border-bottom: 0;
   }

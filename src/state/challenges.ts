@@ -132,6 +132,13 @@ export const saveMade = (quiz: Made): void => {
   )
 }
 
+/** 一覧に足して、その id を返す。 */
+export const addMade = (draft: Draft): string => {
+  const id = newId()
+  saveMade({ id, ...draft })
+  return id
+}
+
 /** 消す。返した関数を呼ぶと、元に戻る。 */
 export const removeMade = (id: string): (() => void) => {
   const [rest, putBack] = takeOut(madeStore.get(), (quiz) => quiz.id === id)

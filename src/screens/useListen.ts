@@ -1,3 +1,5 @@
+import type { Clip } from '@/core/catalog'
+import { sample } from '@/core/random'
 import { playVoice, voiceStore } from '@/platform/voice'
 import { useToast } from '@/ui/Toast'
 
@@ -9,6 +11,17 @@ export const useListen = () => {
     const voice = voiceStore.get()
     if (voice.file === file && voice.status === 'failed') {
       showToast('音声を再生できません', { failed: true })
+    }
+  }
+}
+
+/** 渡した声の、どれか 1 つを鳴らす。 */
+export const useHear = () => {
+  const listen = useListen()
+  return (clips: readonly Clip[]): void => {
+    const clip = sample(clips, Math.random)
+    if (clip) {
+      void listen(clip.file)
     }
   }
 }

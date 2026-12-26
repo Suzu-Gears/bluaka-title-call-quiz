@@ -23,15 +23,18 @@ import { totalsStore } from '@/state/records'
 import {
   addRecords,
   exportRecords,
-  readRecordsFile,
+  readRecords,
   type LoadedRecords,
 } from '@/state/recordsFile'
+import { changeSettings, settingsStore } from '@/state/settings'
 import { linkStore, startFromZero } from '@/state/sync'
 import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
+import { CheckBox } from '@/ui/CheckBox'
 import { FactRow } from '@/ui/FactRow'
 import { ProgressBar } from '@/ui/ProgressBar'
 import { SectionHead } from '@/ui/SectionHead'
+import { TextField } from '@/ui/TextField'
 import { useToast } from '@/ui/Toast'
 import { Window } from '@/ui/Window'
 
@@ -46,6 +49,7 @@ export const Settings = () => (
     <div className={css.settings}>
       <Records />
       <Sync />
+      <QuizOptions />
       <Version />
       {appUpdater.isPwa && <Downloads />}
       <Repair />
@@ -88,27 +92,13 @@ const Records = () => {
 const RecordsFile = () => {
   const { names } = useRoll()
   const showToast = useToast()
-  const inputRef = useRef<HTMLInputElement>(null)
   const [confirming, setConfirming] = useState(false)
-  /** 読んだファイルの記録。合わせてよいか、確かめている間だけある。 */
+  const [loading, setLoading] = useState(false)
+  /** 読んだ記録。合わせてよいか、確かめている間だけある。 */
   const [loaded, setLoaded] = useState<LoadedRecords>()
   const { passphrase } = useStore(linkStore)
   const close = () => setConfirming(false)
   const closeLoaded = () => setLoaded(undefined)
-
-  const load = async ({ target }: ChangeEvent<HTMLInputElement>) => {
-    const file = target.files?.[0]
-    // 同じファイルを続けて選んでも、もう一度読めるようにする
-    target.value = ''
-    if (file) {
-      const result = await readRecordsFile(file, names)
-      if (typeof result === 'string') {
-        showToast(result, { failed: true })
-      } else {
-        setLoaded(result)
-      }
-    }
-  }
 
   const add = ({ records, count }: LoadedRecords) => {
     closeLoaded()
@@ -125,21 +115,13 @@ const RecordsFile = () => {
         <Button variant="plain" onClick={exportRecords}>
           書き出す
         </Button>
-        <Button variant="plain" onClick={() => inputRef.current?.click()}>
+        <Button variant="plain" onClick={() => setLoading(true)}>
           読み込む
         </Button>
         <Button variant="plain" onClick={() => setConfirming(true)}>
           0に戻す
         </Button>
       </div>
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".json,application/json"
-        aria-label="記録のファイル"
-        hidden
-        onChange={(event) => void load(event)}
-      />
       <Window
         open={confirming}
         title="記録を0に戻す"
@@ -170,6 +152,15 @@ const RecordsFile = () => {
           元に戻せません。
         </p>
       </Window>
+      {loading && (
+        <LoadWindow
+          onLoad={(records) => {
+            setLoading(false)
+            setLoaded(records)
+          }}
+          onClose={() => setLoading(false)}
+        />
+      )}
       {loaded && (
         <Window
           open
@@ -201,6 +192,84 @@ const RecordsFile = () => {
   )
 }
 
+/** 書き出したファイルか、2.x でコピーした文字から読む。 */
+const LoadWindow = ({
+  onLoad,
+  onClose,
+}: {
+  onLoad: (records: LoadedRecords) => void
+  onClose: () => void
+}) => {
+  const { names } = useRoll()
+  const showToast = useToast()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [text, setText] = useState('')
+  const [error, setError] = useState<string>()
+
+  const loadFile = async ({ target }: ChangeEvent<HTMLInputElement>) => {
+    const text = await target.files?.[0]?.text().catch(() => '')
+    // 同じファイルを続けて選んでも、もう一度読めるようにする
+    target.value = ''
+    if (text !== undefined) {
+      const result = readRecords(text, names)
+      if (typeof result === 'string') {
+        showToast(result, { failed: true })
+      } else {
+        onLoad(result)
+      }
+    }
+  }
+
+  const loadText = () => {
+    const result = readRecords(text, names)
+    if (typeof result === 'string') {
+      setError(result)
+    } else {
+      onLoad(result)
+    }
+  }
+
+  return (
+    <Window
+      open
+      title="記録の読み込み"
+      onClose={onClose}
+      actions={
+        <Button
+          variant="secondary"
+          disabled={text.trim() === ''}
+          onClick={loadText}
+        >
+          読み込む
+        </Button>
+      }
+    >
+      <div className={css.window}>
+        <Button variant="plain" onClick={() => inputRef.current?.click()}>
+          ファイルを選ぶ
+        </Button>
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".json,application/json"
+          aria-label="記録のファイル"
+          hidden
+          onChange={(event) => void loadFile(event)}
+        />
+        <TextField
+          label="コピーした記録を貼り付ける"
+          value={text}
+          onChange={(value) => {
+            setText(value)
+            setError(undefined)
+          }}
+          error={error}
+        />
+      </div>
+    </Window>
+  )
+}
+
 const watchNetwork = (listener: () => void) => {
   window.addEventListener('online', listener)
   window.addEventListener('offline', listener)
@@ -208,6 +277,22 @@ const watchNetwork = (listener: () => void) => {
     window.removeEventListener('online', listener)
     window.removeEventListener('offline', listener)
   }
+}
+
+const QuizOptions = () => {
+  const { showRate } = useStore(settingsStore)
+  return (
+    <section className={css.section}>
+      <SectionHead>クイズ</SectionHead>
+      <div className={css.checks}>
+        <CheckBox
+          label="答えた後に正答率を表示"
+          checked={showRate}
+          onChange={(showRate) => changeSettings({ showRate })}
+        />
+      </div>
+    </section>
+  )
 }
 
 const Version = () => {

@@ -320,6 +320,66 @@ test('1問ずつの編集: 誤答、順番、複製、削除と元に戻す', as
   await expect(page.getByRole('button', { name: /無題/ })).toBeVisible()
 })
 
+test('まとめて追加: 検索した生徒を全員選べる。選ばずに声を聴ける', async ({
+  page,
+}) => {
+  await openTab(page)
+  await press(page, 'クイズを作る')
+  await press(page, '生徒をまとめて追加')
+  const window = dialog(page)
+  const all = window.getByRole('button', { name: /^表示中の/ })
+  const done = window.getByRole('button', { name: /^決定/ })
+  await expect(all).toHaveCount(0)
+  await pickStudent(page, 'アル')
+
+  const swimsuits = catalog.students.filter(
+    ({ name, clips }) => name.includes('水着') && clips.length > 0,
+  )
+  await window.getByRole('textbox').fill('水着')
+  await expect(all).toHaveText(`表示中の${swimsuits.length}人を選ぶ`)
+  const voice = page.waitForRequest('**/audio/**')
+  await press(page, `${swimsuits[0].name}の声を聴く`)
+  await voice
+  await expect(done).toHaveText('決定（1人）')
+  await all.click()
+  await expect(done).toHaveText(`決定（${swimsuits.length + 1}人）`)
+  await expect(all).toHaveText(`表示中の${swimsuits.length}人を外す`)
+  await all.click()
+  await expect(done).toHaveText('決定（1人）')
+  await all.click()
+  await done.click()
+  expect((await readSaved(page, 'made'))[0].q).toMatchObject([
+    { a: aru },
+    ...swimsuits.map(() => ({ t: 'c', r: 3 })),
+  ])
+})
+
+test('届いた挑戦状を編集すると写しができ、元の挑戦状は変わらない', async ({
+  page,
+}) => {
+  await openApp(page)
+  const q: ChallengeQuestion[] = [
+    { t: 'c', a: aru, o: [hina], r: 2 },
+    { t: 'm', e: [aru, mika] },
+    { t: 'i', a: 99999, lu: true },
+  ]
+  const link = await linkOf(q, { author: '先生', shuffle: true })
+  await follow(page, link)
+  await press(page, '編集する')
+  await expect(page.getByLabel('タイトル')).toHaveValue('似た声')
+  await expect(page.getByLabel('作者')).toHaveValue('先生')
+  await page.getByLabel('タイトル').fill('写し')
+  const [made] = await readSaved(page, 'made')
+  expect(made).toMatchObject({ title: '写し', shuffle: true, q })
+  await press(page, '戻る')
+  await expect(page.getByRole('button', { name: /写し/ })).toBeVisible()
+  await page.getByRole('button', { name: /似た声/ }).click()
+  await expect(dialog(page)).toContainText('作者 先生')
+  expect(await readSaved(page, 'received')).toMatchObject([
+    { title: '似た声', count: 3, code: link.split('c=')[1] },
+  ])
+})
+
 test('2.x の書きかけを引き継ぐ。消したら戻ってこない', async ({ page }) => {
   await openApp(page, {
     saved: {
