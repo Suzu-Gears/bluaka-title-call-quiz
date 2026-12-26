@@ -170,7 +170,7 @@ test('合言葉の作り直しは、返事が届かなくても、次の同期�
   await press(a, '合言葉')
   await press(a, '作り直す')
   await press(a, '作り直す')
-  await expect(a.getByText('つながったら作り直します')).toBeVisible()
+  await expect(a.getByText('オンラインになったら作り直します')).toBeVisible()
   await a.unroute('**/api/sync/rotate')
   await syncNow(a)
   await press(a, '合言葉')
@@ -178,7 +178,7 @@ test('合言葉の作り直しは、返事が届かなくても、次の同期�
   expect(fresh).not.toBe(old)
 
   await press(b, '今すぐ同期')
-  await expect(b.getByText('ほかの端末で作り直されました')).toBeVisible()
+  await expect(b.getByText('ほかの端末で合言葉が変更されました')).toBeVisible()
   expect(await countAnswers(b)).toBe(2)
   await enter(b, fresh)
   await expect(b.getByText('同期を始めました')).toBeVisible()
@@ -312,8 +312,8 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
   await confirm.getByRole('button', { name: 'キャンセル' }).click()
   await expect(confirm).toHaveCount(0)
   expect(await countAnswers(b)).toBe(3)
-  await load(buffer, '1人の記録を、今の記録に合わせます')
-  await load(buffer, '1人の記録を、今の記録に合わせます')
+  await load(buffer, '1人の記録を今の記録に追加しますか？')
+  await load(buffer, '1人の記録を今の記録に追加しますか？')
   expect(await countAnswers(b)).toBe(5)
 
   // 2.x で書き出したファイル
@@ -324,10 +324,13 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
       いない生徒: { correct: 1, attempts: 1 },
     },
   }
-  await load(Buffer.from(JSON.stringify(old)), '名前の分からない1人は除きます')
+  await load(
+    Buffer.from(JSON.stringify(old)),
+    '名前が一致しない1人は追加されません',
+  )
   expect(await countAnswers(b)).toBe(6)
   await choose(Buffer.from('{}'))
-  await expect(b.getByText('記録のファイルとして読めません')).toBeVisible()
+  await expect(b.getByText('記録のファイルを読み込めません')).toBeVisible()
   expect(await countAnswers(b)).toBe(6)
 })
 

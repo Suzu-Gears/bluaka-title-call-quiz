@@ -29,10 +29,9 @@ import { InviteWindow } from './ShareWindow'
 type Opened = Exclude<Arrival, string>
 
 const FAILURES = {
-  broken:
-    'この挑戦状は壊れています。URLが途中で切れていないか確かめてください。',
-  newer: '新しい版で作られた挑戦状です。アプリを更新すると開けます。',
-  empty: 'この挑戦状には、今のデータで出題できる生徒がいません。',
+  broken: '挑戦状を開けません。URLが途中で切れていないか確認してください。',
+  newer: 'アプリを更新すると開けます。',
+  empty: 'この挑戦状には出題できる生徒がいません。',
 }
 
 /** 挑戦状のタブ。届いたものと、作ったもの。 */
@@ -159,11 +158,10 @@ const ArrivalWindow = ({
   const round = useStore(roundStore)
   const { author, desc, q } = challenge
   const notes = [
-    missing > 0 && `${missing}問は、今のデータに無い生徒の問題なので出ません。`,
-    replaced > 0 &&
-      `${replaced}問は、今のデータに無い生徒や音声を、ほかのものに替えて出します。`,
-    unreadable > 0 && `${unreadable}問は、壊れていて読めません。`,
-    isUnfinished(round) && '始めると、途中のクイズは終わりになります。',
+    missing > 0 && `${missing}問は生徒のデータがないため出題されません。`,
+    replaced > 0 && `${replaced}問は一部の生徒や音声を差し替えて出題します。`,
+    unreadable > 0 && `${unreadable}問は読み込めません。`,
+    isUnfinished(round) && '途中のクイズは終了します。',
   ].filter(Boolean)
   return (
     <Window

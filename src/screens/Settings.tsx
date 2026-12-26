@@ -71,7 +71,7 @@ const Records = () => {
           value={`${count((m) => m !== 'none')} / ${voiced.length}人`}
         />
         <FactRow
-          label="名前の入力で正解した生徒"
+          label="名前入力で正解した生徒"
           value={`${count((m) => m === 'mastered')} / ${voiced.length}人`}
         />
         <FactRow label="答えた数" value={`${total.toLocaleString()}問`} />
@@ -164,8 +164,10 @@ const RecordsFile = () => {
       >
         <p>
           {passphrase
-            ? '同期しているすべての端末の記録を消します。元には戻せません。'
-            : '記録を全部消します。設定は残ります。元には戻せません。'}
+            ? '同期中のすべての端末の記録を消しますか？'
+            : '記録をすべて消しますか？'}
+          <br />
+          元に戻せません。
         </p>
       </Window>
       {loaded && (
@@ -185,12 +187,13 @@ const RecordsFile = () => {
           }
         >
           <p>
-            {loaded.count}人の記録を、
-            {passphrase ? '同期しているすべての端末の' : '今の'}
-            記録に合わせます。元には戻せません。
+            {loaded.count}人の記録を今の記録に追加しますか？
+            <br />
+            {passphrase && '同期中の端末にも追加されます。'}
+            元に戻せません。
           </p>
           {loaded.unknown > 0 && (
-            <p>名前の分からない{loaded.unknown}人は除きます。</p>
+            <p>名前が一致しない{loaded.unknown}人は追加されません。</p>
           )}
         </Window>
       )}
@@ -233,8 +236,8 @@ const Version = () => {
               latest
                 ? formatVersionLabel(latest.appVersion, latest.version)
                 : checked
-                  ? '確かめられません'
-                  : '確かめています'
+                  ? '確認できません'
+                  : '確認中'
             }
           />
         )}
@@ -250,7 +253,7 @@ const Version = () => {
             disabled={checking || applying}
             onClick={() => void appUpdater.check({ showResult: true })}
           >
-            更新を確かめる
+            更新を確認
           </Button>
           {available && (
             <Button
@@ -265,7 +268,7 @@ const Version = () => {
         </div>
       ) : (
         <p className={css.note}>
-          ホーム画面に追加すると、音声と画像を端末に保存して、通信なしで遊べます。
+          ホーム画面に追加するとオフラインでも遊べます。
         </p>
       )}
       {note && (
@@ -291,8 +294,8 @@ const Downloads = () => {
       {(size || !note) && (
         <p className={css.note}>
           {size
-            ? `${formatBytes(size.saved)} / ${formatBytes(size.total)}。Wi-Fiでの保存をおすすめします。`
-            : '確かめています'}
+            ? `${formatBytes(size.saved)} / ${formatBytes(size.total)}（Wi-Fi推奨）`
+            : '確認中'}
         </p>
       )}
       <div className={css.buttons}>
@@ -368,9 +371,7 @@ const Repair = () => {
   return (
     <section className={css.section}>
       <SectionHead>困ったとき</SectionHead>
-      <p className={css.note}>
-        表示や音声がおかしいときは、キャッシュを消してください。記録は消えません。
-      </p>
+      <p className={css.note}>キャッシュを消しても記録は残ります。</p>
       <div className={css.buttons}>
         <Button
           variant="plain"
@@ -407,8 +408,9 @@ const Repair = () => {
         }
       >
         <p>
-          この端末にある記録と設定、挑戦状、作ったクイズを全部消して、始めの状態に戻します。元には戻せません。
-          {passphrase && 'クラウドの記録は残ります。'}
+          記録・設定・クイズをすべて消しますか？
+          <br />
+          元に戻せません。{passphrase && 'クラウドの記録は残ります。'}
         </p>
       </Window>
     </section>

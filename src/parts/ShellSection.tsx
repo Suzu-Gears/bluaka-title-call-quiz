@@ -233,7 +233,7 @@ const Toasts = () => {
           variant="plain"
           onClick={() =>
             showToast(
-              '音声を読み込めませんでした。通信の状態を確かめてください。',
+              '音声を読み込めませんでした。通信状況を確認してください。',
               { failed: true },
             )
           }

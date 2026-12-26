@@ -2,7 +2,7 @@ import { measureSavings, saveFiles } from '@/platform/assetCache'
 
 import { createStore } from '@/store'
 
-const UNKNOWN = '保存の状況が分かりません。通信を確かめてください'
+const UNKNOWN = '保存状況を確認できません。通信状況を確認してください'
 
 /**
  * 音声と画像を全部保存して、通信なしで遊べるようにする。
@@ -75,7 +75,7 @@ export const startDownload = async (): Promise<void> => {
     )
     patch({
       note: signal.aborted
-        ? '途中で止めました。次は続きから保存します'
+        ? '中断しました。次は続きから保存します'
         : failed > 0
           ? `${failed}件を保存できませんでした。もう一度お試しください`
           : '全部保存しました',

@@ -376,7 +376,7 @@ test.describe('音声と画像の保存', () => {
       online ? route.fulfill({ json: LIST }) : route.abort(),
     )
     await press(page, '設定')
-    const unknown = page.getByText('保存の状況が分かりません')
+    const unknown = page.getByText('保存状況を確認できません')
     await expect(unknown).toBeVisible()
     online = true
     await press(page, '戻る')
@@ -428,7 +428,7 @@ test('設定: 通信できないときは、アプリを開けなくならない
   await press(page, '設定')
   await expect(page.getByText('オンライン')).toBeVisible()
   await context.setOffline(true)
-  await expect(page.getByText('オフライン')).toBeVisible()
+  await expect(page.getByText('オフライン', { exact: true })).toBeVisible()
   await press(page, 'この端末を初期化')
   await press(page, '初期化する')
   await expect(page.getByText('通信できないときは消せません')).toBeVisible()
