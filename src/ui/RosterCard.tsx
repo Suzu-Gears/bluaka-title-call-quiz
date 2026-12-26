@@ -14,6 +14,8 @@ type Props = {
   image: string
   /** 声優。ゲームがレベルを書く帯に出す */
   cv: string
+  /** 声がまだ無い生徒。名前の横に 🔇 を付ける */
+  mute?: boolean
   /** 最後に声を聴いた生徒 */
   current?: boolean
   onClick: () => void
@@ -26,6 +28,7 @@ export const RosterCard = ({
   name,
   image,
   cv,
+  mute = false,
   current = false,
   onClick,
   version,
@@ -35,7 +38,7 @@ export const RosterCard = ({
       type="button"
       className={cx(shared.press, cards.captioned, current && css.current)}
       // 絵の上の帯が名前より先にあるので、読み上げの順を直す
-      aria-label={`${name} CV.${cv}`}
+      aria-label={`${name} CV.${cv}${mute ? ' 音声なし' : ''}`}
       aria-current={current || undefined}
       onClick={onClick}
     >
@@ -52,8 +55,14 @@ export const RosterCard = ({
       </span>
       <span className={cx(cards.caption, css.caption)}>
         <span className={css.marker}>
-          <StudentName name={name} fit={7} fitNarrow={6} />
+          {/* 🔇 の分だけ、1 行に入る字数が減る */}
+          <StudentName
+            name={name}
+            fit={mute ? 6 : 7}
+            fitNarrow={mute ? 5 : 6}
+          />
         </span>
+        {mute && <span className={css.mute}>🔇</span>}
       </span>
     </button>
     {version && (

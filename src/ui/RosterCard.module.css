@@ -109,6 +109,11 @@
     box-decoration-break: clone;
   }
 
+  .mute {
+    margin-left: 0.2em;
+    line-height: 1;
+  }
+
   /* 幅 320px の画面では 7 字が 1 行に入らない。ここを入れ物にすると、
      StudentName の fitNarrow が効く */
   @media (max-width: 340px) {

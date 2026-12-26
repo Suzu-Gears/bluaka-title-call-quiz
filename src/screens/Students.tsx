@@ -166,6 +166,7 @@ const Entry = ({ student, image, current, heard, onListen }: EntryProps) => {
       name={student.name}
       image={studentImageUrl(image)}
       cv={clip?.cv ?? student.cv}
+      mute={!clip}
       current={current}
       onClick={() => {
         if (clip) {
