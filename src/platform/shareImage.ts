@@ -83,7 +83,8 @@ const write = (
   const fits = (value: string) => pen.measureText(value).width <= width
   const setSize = (px: number) => (pen.font = `${px}px ${FONT}`)
   setSize(size)
-  for (let px = size; px > min && !fits(text); px -= 2) {
+  for (let px = size; px > min && !fits(text); ) {
+    px -= 2
     setSize(px)
   }
   let shown = text
@@ -276,7 +277,8 @@ export const drawResult = async (
       x: left + IMAGE_WIDTH / 2,
       y: y + IMAGE_HEIGHT + 28,
       size: 26,
-      min: 17,
+      // 「カリン（バニーガール）」が、省かずに入る大きさ
+      min: 16,
       width: CELL_WIDTH - 8,
     })
   })

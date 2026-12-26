@@ -100,10 +100,10 @@ export const NameAnswer = ({
         onSubmit={submit}
         candidates={
           hints
-            ? listed.suggest(text).map(({ id, name }) => ({
+            ? listed.suggest(text).map(({ id, name, images }) => ({
                 id,
                 name,
-                image: studentImageUrl(id),
+                images: images.map(studentImageUrl),
               }))
             : undefined
         }

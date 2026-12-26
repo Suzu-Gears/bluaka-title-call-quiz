@@ -22,6 +22,7 @@ import { pageUrl } from '@/platform/share'
 import { drawInvitation, drawResult } from '@/platform/shareImage'
 import { newId } from '@/platform/storage'
 import { voiceStore } from '@/platform/voice'
+import type { Roll } from '@/state/catalog'
 import { saveMade } from '@/state/challenges'
 import { go, leaveTo, placeStore } from '@/state/nav'
 import {
@@ -82,21 +83,9 @@ const PerfectStamp = ({ onClick }: { onClick: () => void }) => {
   )
 }
 
-export const Result = ({ round }: { round: Round }) => {
-  const { byId, voiced } = useRoll()
-  const totals = useStore(totalsStore)
-  const settings = useStore(settingsStore)
-  const { from } = useStore(placeStore)
-  const listen = useListen()
-  const { correct, total } = scoreOf(round)
-  const silent = round.questions.length - total
-  const perfect = isPerfect(round)
-  const missed = missedStudents(round).length
-  const challenge = challengeOf(round)
-  // 「まだ」や「苦手」の生徒が尽きたら、黙ってほかの出し方に変えずに選び直す
-  const canContinue = planFor(voiced, totals, settings).count > 0
-
-  const answered = round.questions.flatMap((question, key) => {
+/** 鳴った問題の答え。組み合わせの問題では、声ごとに分ける。 */
+const answersOf = (round: Round, byId: Roll['byId']) =>
+  round.questions.flatMap((question, key) => {
     const reply = round.replies[key]
     const result = resultOf(question, reply)
     if (result === 'silent') {
@@ -112,11 +101,28 @@ export const Result = ({ round }: { round: Round }) => {
         : []
     })
   })
+type Answer = ReturnType<typeof answersOf>[number]
+
+export const Result = ({ round }: { round: Round }) => {
+  const { byId, voiced } = useRoll()
+  const totals = useStore(totalsStore)
+  const settings = useStore(settingsStore)
+  const { from } = useStore(placeStore)
+  const listen = useListen()
+  const { correct, total } = scoreOf(round)
+  const silent = round.questions.length - total
+  const perfect = isPerfect(round)
+  const missed = missedStudents(round).length
+  const challenge = challengeOf(round)
+  // 「まだ」や「苦手」の生徒が尽きたら、黙ってほかの出し方に変えずに選び直す
+  const canContinue = planFor(voiced, totals, settings).count > 0
+
+  const answered = answersOf(round, byId)
   // 組み合わせの問題で間違えたときは、取り違えた生徒だけを並べる
   const wrong = answered.filter(({ student, picked }) => student !== picked)
   const right = answered.filter(({ result }) => result === 'correct')
 
-  const correctCard = ({ key, student, clip }: (typeof answered)[number]) => (
+  const correctCard = ({ key, student, clip }: Answer) => (
     <ResultCard
       key={key}
       name={student.name}
@@ -126,7 +132,7 @@ export const Result = ({ round }: { round: Round }) => {
     />
   )
 
-  const mineCard = ({ picked }: (typeof answered)[number]) => {
+  const mineCard = ({ picked }: Answer) => {
     if (!picked) {
       return <ResultCard name="スキップ" result="wrong" />
     }
@@ -248,7 +254,7 @@ const ShareButtons = ({ round }: { round: Round }) => {
   const { byId } = useRoll()
   const showToast = useToast()
   const [sharing, setSharing] = useState(false)
-  const { questions, replies, source } = round
+  const { questions, source } = round
   const { correct, total } = scoreOf(round)
   if (total === 0) {
     return null
@@ -266,17 +272,11 @@ const ShareButtons = ({ round }: { round: Round }) => {
 
   const draw = async () => {
     if (!challenge) {
-      const cells = questions.flatMap((question, i) => {
-        const result = resultOf(question, replies[i])
-        const picks = replies[i].kind === 'pick' ? replies[i].students : []
-        return result === 'silent'
-          ? []
-          : voicesOf(question).map(({ student }, i) => ({
-              name: byId.get(student)?.name ?? '',
-              image: studentImageUrl(student),
-              correct: picks[i] === student,
-            }))
-      })
+      const cells = answersOf(round, byId).map(({ student, clip, picked }) => ({
+        name: student.name,
+        image: studentImageUrl(clip.image),
+        correct: student === picked,
+      }))
       return drawResult(score, cells)
     }
     const decoded = await decodeChallenge(challenge.code)
@@ -315,15 +315,17 @@ const ShareButtons = ({ round }: { round: Round }) => {
   }
 
   return (
-    <div className={css.buttons}>
-      <Button variant="plain" onClick={() => setSharing(true)}>
-        結果を共有
-      </Button>
-      {!challenge && (
-        <Button variant="plain" onClick={makeChallenge}>
-          挑戦状にする
+    <>
+      <div className={css.buttons}>
+        <Button variant="plain" onClick={() => setSharing(true)}>
+          結果を共有
         </Button>
-      )}
+        {!challenge && (
+          <Button variant="plain" onClick={makeChallenge}>
+            挑戦状にする
+          </Button>
+        )}
+      </div>
       {sharing && (
         <ShareWindow
           title="結果を共有"
@@ -333,6 +335,6 @@ const ShareButtons = ({ round }: { round: Round }) => {
           onClose={() => setSharing(false)}
         />
       )}
-    </div>
+    </>
   )
 }

@@ -216,7 +216,9 @@ const Fields = () => {
   const [bareName, setBareName] = useState('')
   const [answer, setAnswer] = useState('なし')
   const candidates = name
-    ? students.filter((student) => student.name.includes(toKatakana(name)))
+    ? students
+        .filter((student) => student.name.includes(toKatakana(name)))
+        .map(({ id, name, image }) => ({ id, name, images: [image] }))
     : []
   return (
     <Group title="TextField と NameField">
