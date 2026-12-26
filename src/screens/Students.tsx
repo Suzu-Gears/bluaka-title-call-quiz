@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import {
   sortByName,
@@ -14,7 +14,7 @@ import {
   type Settings,
   type Sort,
 } from '@/state/settings'
-import { useStore } from '@/store'
+import { createStore, useStore } from '@/store'
 import { Roster } from '@/ui/Roster'
 import { RosterCard } from '@/ui/RosterCard'
 import { RosterTools } from '@/ui/RosterTools'
@@ -49,21 +49,32 @@ const clipsOf = ({ clips }: Student, image: number): Clip[] => {
   return own.length > 0 ? own : clips
 }
 
+/* ほかの画面へ行って戻っても残すもの */
+
+/** 検索欄の字。閉じている間は undefined。 */
+const queryStore = createStore<string | undefined>(undefined)
+/** 絵ごとに、最後に聴いた声。 */
+const heardStore = createStore<Readonly<Record<number, string>>>({})
+
 /** 生徒の一覧。押すと、その生徒のタイトルコールが鳴る。 */
 export const Students = () => {
   const { students, names } = useRoll()
   const settings = useStore(settingsStore)
   const { sort, descending, listedKinds } = settings
-  /** 検索欄の字。閉じている間は undefined。 */
-  const [query, setQuery] = useState<string>()
+  const query = useStore(queryStore)
+  const heard = useStore(heardStore)
   const [filtering, setFiltering] = useState(false)
   /** フィルターのウィンドウで選びかけの種類。 */
   const [draft, setDraft] = useState<StudentKind[]>([])
   /** 最後に聴いた絵。 */
   const [current, setCurrent] = useState<number>()
   const sounding = useSyncExternalStore(voiceStore.subscribe, isSounding)
-  /** 絵ごとに、最後に聴いた声。絞り込みで消えたカードが戻っても、覚えておく。 */
-  const [heard, setHeard] = useState<Record<number, string>>({})
+
+  // どこかを押したら、鳴っている声を止める。カードなら、その後で鳴らす
+  useEffect(() => {
+    document.addEventListener('click', stopVoice, true)
+    return () => document.removeEventListener('click', stopVoice, true)
+  }, [])
 
   // 全部選んだときも、絞り込んでいないのと同じ
   const filtered =
@@ -81,7 +92,9 @@ export const Students = () => {
             <RosterTools
               searching={query !== undefined}
               // 見えない条件で絞られたままにしないよう、閉じたら字も消す
-              onSearch={() => setQuery(query === undefined ? '' : undefined)}
+              onSearch={() =>
+                queryStore.set(query === undefined ? '' : undefined)
+              }
               filtered={filtered}
               onFilter={() => {
                 setDraft(filtered ? listedKinds : [])
@@ -101,7 +114,7 @@ export const Students = () => {
                 search
                 placeholder="生徒の名前を入力してください"
                 value={query}
-                onChange={setQuery}
+                onChange={queryStore.set}
               />
             )
           }
@@ -115,7 +128,7 @@ export const Students = () => {
                 heard={heard[image]}
                 onListen={({ ref }) => {
                   setCurrent(image)
-                  setHeard((heard) => ({ ...heard, [image]: ref }))
+                  heardStore.set({ ...heard, [image]: ref })
                 }}
               />
             )),
@@ -173,8 +186,6 @@ const Entry = ({ student, image, playing, heard, onListen }: EntryProps) => {
         if (clip) {
           hear(clip)
         } else {
-          // 前に押した生徒の声が、この生徒の声に聞こえないようにする
-          stopVoice()
           showToast(`${student.name}の音声は準備中です`)
         }
       }}
