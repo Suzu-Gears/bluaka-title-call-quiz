@@ -4,9 +4,9 @@
  * 出題する側が糾弾する筋なので、始めるのは出題中だけ。生徒リストを眺めているだけの
  * 人に絡んでも意味がない。始まったセリフは、出題を離れても最後まで流す。
  *
- * パソコンの Chrome 系では、開いた瞬間に始め、閉じたら黙り、開き直したら後半だけを
+ * パソコンの Chrome 系では、開いた瞬間に始め、閉じたら黙り、開き直したら続きから
  * 流す。ほかのブラウザでは、開いたことを確かめる方法が無いので、出題に入ったときに
- * 一度だけ流す。ブラウザは開く前のログも取っておくので、後から開いても読める。
+ * 流す。ブラウザは開く前のログも取っておくので、後から開いても読める。
  */
 
 const VOICE = 'color:#1f446d;font-weight:bold;font-size:13px'
@@ -26,7 +26,7 @@ const waitForText = (text: string): number =>
 
 type Line = [text: string, style: string]
 
-const OPENING: Line[] = [
+const LINES: Line[] = [
   ['なんだソレは！？', VOICE],
   ['……ンンッ？', VOICE],
   ['いったい……。', VOICE],
@@ -41,9 +41,6 @@ const OPENING: Line[] = [
     'そんなのナシだろ……開発者ツールなんて……\nゲームでこれは、ズルだろう……？はあ……？？',
     VOICE,
   ],
-]
-
-const ROARING: Line[] = [
   ['こんなの、チートだ……。', VOICE],
   ['チートだ、チート！', SHOUT],
   ['チートだァァァァァッ！', ROAR],
@@ -52,19 +49,21 @@ const ROARING: Line[] = [
   ['分かったかッ！？', SHOUT],
 ]
 
+let nextLine = 0
 let speech: ReturnType<typeof setTimeout> | undefined
 
-const hush = () => clearTimeout(speech)
-
-/** 順に流す。前のセリフの途中なら、そちらは止める。 */
-const say = ([line, ...rest]: readonly Line[]) => {
-  hush()
+/** 前に止めた所の続きから、順に流す。最後まで流したら、もう流さない。 */
+const speak = () => {
+  const line = LINES[nextLine]
   if (line) {
+    nextLine++
     const [text, style] = line
     console.log(`%c${text}`, style)
-    speech = setTimeout(() => say(rest), waitForText(text))
+    speech = setTimeout(speak, waitForText(text))
   }
 }
+
+const hush = () => clearTimeout(speech)
 
 /**
  * 開発者ツールが開いているか。エラーをコンソールに出すと、Chrome は記録のために
@@ -84,20 +83,12 @@ const isInspected = (): boolean => {
   return reads > 1
 }
 
-let hasSpoken = false
-
-/** 2 度目からは、後半だけを流す。 */
-const heckle = () => {
-  say(hasSpoken ? ROARING : [...OPENING, ...ROARING])
-  hasSpoken = true
-}
-
 let isOpen = false
 
 const toggle = () => {
   isOpen = !isOpen
   if (isOpen) {
-    heckle()
+    speak()
   } else {
     hush()
   }
@@ -142,8 +133,8 @@ const CAN_TELL =
 /** 出題に入ったときと、離れたときに呼ぶ。 */
 export const heckleInspectors = (inQuiz: boolean): void => {
   if (!CAN_TELL) {
-    if (inQuiz && !hasSpoken) {
-      heckle()
+    if (inQuiz && nextLine === 0) {
+      speak()
     }
   } else if (inQuiz) {
     CUES.forEach((cue) => window.addEventListener(cue, startLooking))
