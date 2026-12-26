@@ -1,3 +1,5 @@
+import { splitStudentName } from '@/core/studentName'
+
 import { assetUrl } from './assets'
 import stampUrl from './perfect-stamp.webp'
 
@@ -15,6 +17,8 @@ const PAGE = '#f3fcfd'
 const WHITE = '#fff'
 const OK = '#3f9f16'
 const NG = '#cb1a24'
+/** 間違えた問題の、2 枚の下に敷く板。 */
+const PAIR = '#dceaf2'
 
 const loadImage = async (url: string): Promise<HTMLImageElement | null> => {
   const image = new Image()
@@ -171,10 +175,15 @@ export const drawInvitation = async (
   return toFile(pen)
 }
 
-export interface ResultCell {
+interface Card {
   name: string
-  image: string
-  correct: boolean
+  /** スキップしたときは無い。絵の代わりに「？」を描く */
+  image?: string
+}
+
+export interface ResultCell extends Card {
+  /** 間違えたときの、自分の答え */
+  mine?: Card
 }
 
 const COLUMNS = 6
@@ -184,6 +193,13 @@ const CELL_WIDTH = 184
 const CELL_HEIGHT = 262
 const IMAGE_WIDTH = 160
 const IMAGE_HEIGHT = (IMAGE_WIDTH * 226) / 200
+/** 「正解」と「自分の答え」を書く高さ。 */
+const LABEL_HEIGHT = 44
+const NAME_LINE = 26
+
+/** 1 行では字が小さくなる衣装名は、画面と同じ所で 2 行に折る。 */
+const linesOf = (name: string) =>
+  name.length > 8 ? splitStudentName(name) : [name]
 
 const drawMark = (pen: Pen, x: number, y: number, correct: boolean) => {
   pen.beginPath()
@@ -205,31 +221,100 @@ const drawMark = (pen: Pen, x: number, y: number, correct: boolean) => {
   pen.stroke()
 }
 
-/** ふつうのクイズの結果。出た生徒と正誤を並べる。 */
+/** 生徒 1 人の写真、名前、○×。x は真ん中、y は写真の上の端。 */
+const drawCard = (
+  pen: Pen,
+  name: string,
+  image: HTMLImageElement | null | undefined,
+  { x, y, correct }: { x: number; y: number; correct: boolean },
+) => {
+  const left = x - IMAGE_WIDTH / 2
+  pen.beginPath()
+  pen.roundRect(left, y, IMAGE_WIDTH, IMAGE_HEIGHT, 8)
+  pen.fillStyle = WHITE
+  pen.fill()
+  if (image) {
+    pen.save()
+    pen.clip()
+    pen.drawImage(image, left, y, IMAGE_WIDTH, IMAGE_HEIGHT)
+    pen.restore()
+  }
+  pen.lineWidth = 6
+  pen.strokeStyle = correct ? '#cbff01' : NG
+  pen.stroke()
+  if (!image) {
+    write(pen, '？', { x, y: y + IMAGE_HEIGHT / 2, size: 72, color: SUB })
+  }
+  drawMark(pen, left + IMAGE_WIDTH - 6, y + 8, correct)
+  linesOf(name).forEach((line, i) =>
+    write(pen, line, {
+      x,
+      y: y + IMAGE_HEIGHT + 28 + i * NAME_LINE,
+      size: 26,
+      min: 16,
+      width: CELL_WIDTH - 8,
+    }),
+  )
+}
+
+/** 間違えた問題は、正解と自分の答えの 2 枚になる。 */
+const cardsOf = (cell: ResultCell): Card[] =>
+  cell.mine ? [cell, cell.mine] : [cell]
+
+/** 出題順のまま、入る分ずつの行に分ける。 */
+const toRows = (cells: readonly ResultCell[]) => {
+  const rows: ResultCell[][] = []
+  let free = 0
+  for (const cell of cells) {
+    const span = cardsOf(cell).length
+    if (span > free) {
+      rows.push([])
+      free = COLUMNS
+    }
+    rows[rows.length - 1].push(cell)
+    free -= span
+  }
+  return rows.map((row) => {
+    const cards = row.flatMap(cardsOf)
+    const label = cards.length > row.length ? LABEL_HEIGHT : 0
+    const folded = cards.some(({ name }) => linesOf(name).length > 1)
+    return {
+      cells: row,
+      width: cards.length * CELL_WIDTH,
+      label,
+      height: label + CELL_HEIGHT + (folded ? NAME_LINE : 0),
+    }
+  })
+}
+
+/** ふつうのクイズの結果。出た生徒を並べ、間違えた問題には自分の答えも添える。 */
 export const drawResult = async (
   score: ScoreLine,
   cells: readonly ResultCell[],
 ): Promise<File | null> => {
   const shown = cells.slice(0, CELLS_MAX)
-  const [logo, stamp, images] = await Promise.all([
+  const cards = shown.flatMap(cardsOf)
+  const names = cards.map(({ name }) => name).join('')
+  const [logo, stamp, loaded] = await Promise.all([
     loadLogo(),
     score.perfect ? loadImage(stampUrl) : null,
     Promise.all(
-      shown.map(
+      cards.map(
         async ({ image }) =>
-          (await loadImage(image)) ??
-          (await loadImage(assetUrl('default-student-image.webp'))),
+          image &&
+          ((await loadImage(image)) ??
+            (await loadImage(assetUrl('default-student-image.webp')))),
       ),
     ),
-    loadFonts(
-      `QUIZ CLEAR0123456789/%…ほか問${shown.map(({ name }) => name).join('')}`,
-    ),
+    loadFonts(`QUIZ CLEAR0123456789/%…ほか問正解自分の答え？${names}`),
   ])
+  const images = new Map(cards.map((card, i) => [card, loaded[i] || null]))
+  const rows = toRows(shown)
   const top = 344
   const rest = cells.length - shown.length
   const height =
     top +
-    Math.ceil(shown.length / COLUMNS) * CELL_HEIGHT +
+    rows.reduce((sum, row) => sum + row.height, 0) +
     (rest > 0 ? 50 : 0) +
     80
   const pen = createPen(height)
@@ -249,39 +334,40 @@ export const drawResult = async (
     pen.drawImage(stamp, 973, 150, 154, 154)
   }
 
-  shown.forEach(({ name, correct }, i) => {
-    const row = Math.floor(i / COLUMNS)
-    // 最後の行も真ん中にそろえる
-    const inRow = Math.min(COLUMNS, shown.length - row * COLUMNS)
-    const left =
-      (WIDTH - inRow * CELL_WIDTH) / 2 +
-      (i % COLUMNS) * CELL_WIDTH +
-      (CELL_WIDTH - IMAGE_WIDTH) / 2
-    const y = top + row * CELL_HEIGHT
-    const image = images[i]
-    pen.beginPath()
-    pen.roundRect(left, y, IMAGE_WIDTH, IMAGE_HEIGHT, 8)
-    pen.fillStyle = WHITE
-    pen.fill()
-    if (image) {
-      pen.save()
-      pen.clip()
-      pen.drawImage(image, left, y, IMAGE_WIDTH, IMAGE_HEIGHT)
-      pen.restore()
+  let y = top
+  for (const row of rows) {
+    const cardTop = y + row.label
+    // 6 枚に足りない行は、真ん中にそろえる
+    let left = (WIDTH - row.width) / 2
+    for (const cell of row.cells) {
+      const { name, mine } = cell
+      const x = left + CELL_WIDTH / 2
+      if (mine) {
+        // 板の端から離すため、2 枚を内側へ寄せる
+        const [a, b] = [x + 4, x + CELL_WIDTH - 4]
+        pen.beginPath()
+        pen.roundRect(left + 4, y, CELL_WIDTH * 2 - 8, row.height - 24, 14)
+        pen.fillStyle = PAIR
+        pen.fill()
+        write(pen, '正解', { x: a, y: y + 22, size: 24 })
+        write(pen, '自分の答え', { x: b, y: y + 22, size: 24 })
+        drawCard(pen, name, images.get(cell), {
+          x: a,
+          y: cardTop,
+          correct: true,
+        })
+        drawCard(pen, mine.name, images.get(mine), {
+          x: b,
+          y: cardTop,
+          correct: false,
+        })
+      } else {
+        drawCard(pen, name, images.get(cell), { x, y: cardTop, correct: true })
+      }
+      left += cardsOf(cell).length * CELL_WIDTH
     }
-    pen.lineWidth = 6
-    pen.strokeStyle = correct ? '#cbff01' : NG
-    pen.stroke()
-    drawMark(pen, left + IMAGE_WIDTH - 6, y + 8, correct)
-    write(pen, name, {
-      x: left + IMAGE_WIDTH / 2,
-      y: y + IMAGE_HEIGHT + 28,
-      size: 26,
-      // 「カリン（バニーガール）」が、省かずに入る大きさ
-      min: 16,
-      width: CELL_WIDTH - 8,
-    })
-  })
+    y += row.height
+  }
   if (rest > 0) {
     write(pen, `ほか${rest}問`, { y: height - 100, size: 30 })
   }
