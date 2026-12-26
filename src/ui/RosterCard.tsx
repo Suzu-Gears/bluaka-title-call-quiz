@@ -16,8 +16,7 @@ type Props = {
   cv: string
   /** 声がまだ無い生徒。名前の横に 🔇 を付ける */
   mute?: boolean
-  /** 最後に声を聴いた生徒 */
-  current?: boolean
+  playing?: boolean
   onClick: () => void
   /** 声が複数あるときに渡す。今の声の呼び名と、別の声に替える操作 */
   version?: { label: string; onSwitch: () => void }
@@ -29,17 +28,17 @@ export const RosterCard = ({
   image,
   cv,
   mute = false,
-  current = false,
+  playing = false,
   onClick,
   version,
 }: Props) => (
   <div className={css.card}>
     <button
       type="button"
-      className={cx(shared.press, cards.captioned, current && css.current)}
+      className={cx(shared.press, cards.captioned, playing && css.playing)}
       // 絵の上の帯が名前より先にあるので、読み上げの順を直す
       aria-label={`${name} CV.${cv}${mute ? ' 音声なし' : ''}`}
-      aria-current={current || undefined}
+      aria-current={playing || undefined}
       onClick={onClick}
     >
       <span className={css.photo}>

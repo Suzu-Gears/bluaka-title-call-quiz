@@ -226,7 +226,7 @@ const RosterView = ({ students }: { students: SampleStudent[] }) => {
             <RosterCard
               key={student.id}
               {...student}
-              current={student.id === playing}
+              playing={student.id === playing}
               onClick={() => setPlaying(student.id)}
             />
           ))}

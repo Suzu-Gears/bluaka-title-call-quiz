@@ -270,6 +270,24 @@ test('生徒リスト: 検索欄を閉じると、検索も終わる', async ({ 
   await expect(cards).toHaveCount(all)
 })
 
+test('生徒リスト: 押した瞬間に枠が付き、鳴り終わったら消える', async ({
+  page,
+}) => {
+  const [{ name, cv }] = catalog.students
+  await openApp(page)
+  let deliver = () => {}
+  const delivered = new Promise<void>((resolve) => (deliver = resolve))
+  await page.route('**/audio/**', async (route) => {
+    await delivered
+    await route.fallback()
+  })
+  const card = page.getByRole('button', { name: `${name} CV.${cv}` })
+  await card.click()
+  await expect(card).toHaveAttribute('aria-current', 'true')
+  deliver()
+  await expect(card).not.toHaveAttribute('aria-current')
+})
+
 test('生徒リスト: 声が鳴らないときと、まだ無いときは知らせる', async ({
   page,
 }) => {
