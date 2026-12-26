@@ -11,7 +11,7 @@ export const Loading = ({ failed }: Props) => (
   <main className={css.main}>
     {failed ? (
       <>
-        <p role="alert">データを読み込めません。通信を確かめてください</p>
+        <p role="alert">データを読み込めません。通信状況を確認してください</p>
         <Button
           variant="secondary"
           onClick={() => void refreshCatalog(() => false)}

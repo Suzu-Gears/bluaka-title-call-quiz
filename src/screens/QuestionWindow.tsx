@@ -138,7 +138,7 @@ export const QuestionWindow = ({
                   disabled={question.o.length + question.r >= wrongs}
                   onClick={() => onChange({ ...question, r: question.r + 1 })}
                 >
-                  おまかせを足す
+                  おまかせを追加
                 </Button>
               </div>
             </>

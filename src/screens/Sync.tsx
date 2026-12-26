@@ -27,25 +27,24 @@ import { Window } from '@/ui/Window'
 import css from './Settings.module.css'
 
 const STATUS: Partial<Record<SyncStatus, string>> = {
-  failed: '通信できません。つながったら同期します。',
-  busy: '混み合っています。しばらくしてから同期します。',
+  failed: '通信できませんでした。あとで自動的に同期します。',
+  busy: '混み合っています。あとで自動的に同期します。',
   unknown: 'この合言葉の記録が見つかりません。',
-  newer: '新しい版の記録があります。アプリを更新すると同期できます。',
+  newer: 'アプリを更新すると同期できます。',
 }
 
 const ENDED = {
-  moved:
-    '合言葉が、ほかの端末で作り直されました。新しい合言葉を入れてください。',
+  moved: 'ほかの端末で合言葉が変更されました。新しい合言葉を入れてください。',
   deleted: 'クラウドの記録は消されました。この端末の記録は残っています。',
 }
 
 const JOIN_ERRORS: Record<string, string> = {
   malformed: '合言葉は16文字です',
-  moved: 'この合言葉は、作り直されて使えなくなっています',
+  moved: 'この合言葉は変更されています',
   deleted: 'この合言葉の記録は消されています',
   unknown: 'この合言葉の記録は見つかりません',
-  newer: 'アプリを更新してから入れてください',
-  busy: 'しばらくしてから、もう一度試してください',
+  newer: 'アプリを更新してください',
+  busy: '時間をおいて試してください',
   failed: '通信できませんでした',
 }
 
@@ -75,7 +74,7 @@ export const Sync = () => {
             label="最後の同期"
             value={
               status === 'syncing'
-                ? '同期しています'
+                ? '同期中'
                 : lastSyncAt
                   ? timeOf(lastSyncAt)
                   : '—'
@@ -84,7 +83,7 @@ export const Sync = () => {
         </dl>
       )}
       {!passphrase && !ended && (
-        <p className={css.note}>合言葉で、ほかの端末と記録を合わせます。</p>
+        <p className={css.note}>ほかの端末と記録を同期できます。</p>
       )}
       <p role="status" className={css.note} hidden={!note}>
         {note}
@@ -171,7 +170,7 @@ const JoinWindow = ({ onClose }: WindowProps) => {
       onClose={onClose}
       actions={
         <Button variant="secondary" type="submit" form="join" disabled={busy}>
-          {busy ? '確かめています' : '同期を始める'}
+          {busy ? '確認中' : '同期を始める'}
         </Button>
       }
     >
@@ -212,7 +211,9 @@ const PassphraseWindow = ({
     <Window open title="合言葉" onClose={onClose}>
       <div className={css.window}>
         <p>
-          ほかの端末でこの合言葉を入れると、記録がつながります。パスワードと同じように、人に見せないでください。
+          ほかの端末で入れると記録が同期されます。
+          <br />
+          他人には教えないでください。
         </p>
         {saved ? (
           <SecretField plain label="合言葉" value={shown} />
@@ -265,7 +266,7 @@ const RotateWindow = ({
       showToast('合言葉を作り直しました')
       onDone()
     } else {
-      showToast('つながったら作り直します', { failed: true })
+      showToast('オンラインになったら作り直します', { failed: true })
       onClose()
     }
   }
@@ -291,7 +292,9 @@ const RotateWindow = ({
       }
     >
       <p>
-        今の合言葉は使えなくなります。ほかの端末には、新しい合言葉を入れ直してください。
+        今の合言葉は使えなくなります。
+        <br />
+        ほかの端末でも入れ直してください。
       </p>
     </Window>
   )
@@ -310,7 +313,7 @@ const QuitWindow = ({ onClose }: WindowProps) => {
       showToast('同期をやめました')
       onClose()
     } else {
-      showToast('通信できず、消せませんでした', { failed: true })
+      showToast('通信できないため消せませんでした', { failed: true })
     }
   }
 
@@ -336,7 +339,9 @@ const QuitWindow = ({ onClose }: WindowProps) => {
     >
       <div className={css.window}>
         <p>
-          この端末の記録は残ります。もう一度つなぐときのために、合言葉を控えておいてください。
+          この端末の記録は残ります。
+          <br />
+          再開するには合言葉が必要です。
         </p>
         <CheckBox
           label="クラウドの記録も消す"
@@ -344,7 +349,11 @@ const QuitWindow = ({ onClose }: WindowProps) => {
           onChange={setDeletes}
         />
         {deletes && (
-          <p>ほかの端末の同期も止まります。消した記録は、元に戻せません。</p>
+          <p>
+            ほかの端末の同期も止まります。
+            <br />
+            元に戻せません。
+          </p>
         )}
       </div>
     </Window>

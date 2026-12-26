@@ -41,13 +41,13 @@ export interface LoadedRecords {
   unknown: number
 }
 
-const BROKEN = '記録のファイルとして読めません'
+const BROKEN = '記録のファイルを読み込めません'
 
 const parse = (raw: unknown, names: NameIndex): LoadedRecords | string => {
   if (isObject(raw) && isObject(raw.records)) {
     const records = parseRecords(raw.records)
     return records === 'newer'
-      ? '新しい版の記録です。アプリを更新してください'
+      ? 'アプリを更新してから読み込んでください'
       : records === 'broken'
         ? BROKEN
         : { records, count: totalsOf(records).size, unknown: 0 }
@@ -70,7 +70,7 @@ export const readRecordsFile = async (
   try {
     const loaded = parse(JSON.parse(await file.text()), names)
     return typeof loaded === 'object' && loaded.count === 0
-      ? '記録が入っていないファイルです'
+      ? 'ファイルに記録がありません'
       : loaded
   } catch {
     return BROKEN

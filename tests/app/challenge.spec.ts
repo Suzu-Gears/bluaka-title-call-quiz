@@ -133,7 +133,7 @@ test('投稿の文ごと貼り付けて開ける。開けない理由は分け�
   await press(page, 'あとで')
 
   await paste(`https://x.test${link.slice(0, -12)}`)
-  await expect(dialog(page)).toContainText('壊れています')
+  await expect(dialog(page)).toContainText('途中で切れていないか')
   await dialog(page).getByRole('button', { name: '閉じる' }).last().click()
   await paste('https://x.test/#c=2.abcdef')
   await expect(dialog(page)).toContainText('アプリを更新すると')
@@ -153,8 +153,8 @@ test('出せない問題と、替えて出す問題を伝える', async ({ page 
       { t: 'i', a: aru },
     ]),
   )
-  await expect(dialog(page)).toContainText('1問は、今のデータに無い生徒の問題')
-  await expect(dialog(page)).toContainText('1問は、今のデータに無い生徒や音声')
+  await expect(dialog(page)).toContainText('1問は生徒のデータがないため')
+  await expect(dialog(page)).toContainText('1問は一部の生徒や音声を差し替えて')
   await press(page, '一覧から消す')
   expect(await readSaved(page, 'received')).toHaveLength(0)
   await press(page, '元に戻す')
@@ -241,7 +241,7 @@ test('クイズを作って遊び、URL で渡せる。試し遊びは記録に�
   await openTab(page)
   await press(page, 'クイズを作る')
   await press(page, '共有する')
-  await expect(page.getByText('問題を足してください')).toBeVisible()
+  await expect(page.getByText('問題を追加してください')).toBeVisible()
   await page.getByLabel('タイトル').fill('便利屋')
 
   await press(page, '＋4択')
@@ -300,7 +300,7 @@ test('1問ずつの編集: 誤答、順番、複製、削除と元に戻す', as
   await press(page, '決定（1人）')
   // おまかせの 1 枠が、選んだ生徒に替わる
   expect(await question(0)).toMatchObject({ a: aru, o: [mika], r: 2 })
-  await press(page, 'おまかせを足す')
+  await press(page, 'おまかせを追加')
   await press(page, 'ミカを外す')
   expect(await question(0)).toMatchObject({ a: aru, o: [], r: 3 })
   await press(page, '下へ')

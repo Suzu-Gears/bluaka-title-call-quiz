@@ -54,12 +54,12 @@ const problemOf = (
     return studyTargets.length === 0
       ? '未正解か苦手を選んでください'
       : studyTargets.length === 2
-        ? '全員に正解していて、苦手な生徒もいません'
+        ? '未正解の生徒も苦手な生徒もいません'
         : studyTargets[0] === 'weak'
           ? '苦手な生徒はいません'
           : '全員に正解しています'
   }
-  return '4択には、4人以上の生徒が要ります'
+  return '4択には4人以上の生徒が必要です'
 }
 
 /** クイズのタブ。どんなクイズにするかを選んで始める。 */
@@ -80,7 +80,7 @@ export const Setup = () => {
       <div className={css.form}>
         <RecordNotice />
         {unfinished && removed > 0 && (
-          <p>今のデータに無い生徒の{removed}問は、途中のクイズから外しました</p>
+          <p>データがない生徒の{removed}問を途中のクイズから外しました</p>
         )}
         <SectionHead>難易度</SectionHead>
         <Segment

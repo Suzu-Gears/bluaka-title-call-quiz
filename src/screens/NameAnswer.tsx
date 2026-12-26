@@ -72,7 +72,7 @@ export const NameAnswer = ({
 
   const submit = () => {
     if (text.trim() === '') {
-      setError('生徒の名前を入れてください')
+      setError('生徒の名前を入力してください')
       return
     }
     // 判定は全員から探す。候補に無い生徒を答えても、いないとは言わない

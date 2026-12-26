@@ -42,7 +42,7 @@ import { StudentPicker } from './StudentPicker'
 
 const PROBLEMS: Record<DraftProblem, string> = {
   answer: '正解を選んでください',
-  wrongs: '誤答を足してください',
+  wrongs: '誤答を追加してください',
   pairs: '生徒を2人以上選んでください',
 }
 
@@ -122,7 +122,7 @@ export const Maker = () => {
       showToast(
         problem
           ? `${at + 1}問目の${PROBLEMS[problem]}`
-          : '問題を足してください',
+          : '問題を追加してください',
         { failed: true },
       )
       return
@@ -348,7 +348,7 @@ export const Maker = () => {
             </>
           }
         >
-          <p>始めると、途中のクイズは終わりになります。</p>
+          <p>途中のクイズは終了します。</p>
         </Window>
       )}
       {sharing && (
