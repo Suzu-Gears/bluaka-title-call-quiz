@@ -19,7 +19,7 @@ import { openRecords } from '@/state/records'
 import { startSync } from '@/state/sync'
 
 import { App } from './App'
-import { setupConsoleEasterEgg } from './consoleEasterEgg'
+import { heckleInspectors } from './consoleEasterEgg'
 
 /** 裏に回ってからこの時間（ms）が過ぎて戻ったら、新しい目録を探す。 */
 const RECHECK_AFTER = 60 * 60 * 1000
@@ -40,8 +40,8 @@ rollStore.subscribe(() => {
 })
 
 placeStore.subscribe(() => {
+  heckleInspectors(isInQuiz())
   if (isInQuiz()) {
-    setupConsoleEasterEgg()
     return
   }
   if (placeStore.get().screen === 'settings') {
@@ -52,6 +52,8 @@ placeStore.subscribe(() => {
   }
   adoptWaiting()
 })
+// 出題中に読み直したとき
+heckleInspectors(isInQuiz())
 
 takeLink()
 window.addEventListener('hashchange', takeLink)
