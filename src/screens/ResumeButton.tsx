@@ -14,8 +14,8 @@ export const ResumeButton = ({ children = 'つづける', ...props }: Props) => 
   <Button
     {...props}
     onClick={() => {
-      go('quiz')
       resumeQuiz()
+      go('quiz')
     }}
   >
     {children}

@@ -17,18 +17,14 @@ import { pageUrl } from '@/platform/share'
 import { drawInvitation, drawResult } from '@/platform/shareImage'
 import { voiceStore } from '@/platform/voice'
 import type { Roll } from '@/state/catalog'
-import { leaveTo, placeStore } from '@/state/nav'
+import { placeStore } from '@/state/nav'
 import {
-  isJustMoved,
   isPerfect,
+  leaveResult,
   PERFECT_VOICE,
-  planFor,
   retryChallenge,
   retryMissed,
-  startQuiz,
 } from '@/state/quiz'
-import { totalsStore } from '@/state/records'
-import { settingsStore } from '@/state/settings'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
@@ -98,9 +94,7 @@ const answersOf = (round: Round, byId: Roll['byId']) =>
 type Answer = ReturnType<typeof answersOf>[number]
 
 export const Result = ({ round }: { round: Round }) => {
-  const { byId, voiced } = useRoll()
-  const totals = useStore(totalsStore)
-  const settings = useStore(settingsStore)
+  const { byId } = useRoll()
   const { from } = useStore(placeStore)
   const listen = useListen()
   const hear = useHear()
@@ -109,8 +103,6 @@ export const Result = ({ round }: { round: Round }) => {
   const perfect = isPerfect(round)
   const missed = missedStudents(round).length
   const challenge = challengeOf(round)
-  // 「まだ」や「苦手」の生徒が尽きたら、黙ってほかの出し方に変えずに選び直す
-  const canContinue = planFor(voiced, totals, settings).count > 0
 
   const answered = answersOf(round, byId)
   // 組み合わせの問題で間違えたときは、取り違えた生徒だけを並べる
@@ -209,29 +201,26 @@ export const Result = ({ round }: { round: Round }) => {
               もう一度
             </Button>
             {challenge.trial && from === 'maker' ? (
-              <Button variant="primary" onClick={() => leaveTo('maker')}>
-                編集へ戻る
+              <Button variant="primary" onClick={() => leaveResult('maker')}>
+                編集に戻る
               </Button>
             ) : (
-              <Button variant="primary" onClick={() => leaveTo('challenges')}>
-                一覧へ戻る
+              <Button
+                variant="primary"
+                onClick={() => leaveResult('challenges')}
+              >
+                一覧に戻る
               </Button>
             )}
           </>
         ) : (
           <>
-            <Button
-              variant={canContinue ? 'secondary' : 'primary'}
-              // 前の画面では、同じ場所に「前回の結果」がある
-              onClick={() => !isJustMoved() && leaveTo('setup')}
-            >
-              出題を選び直す
+            <Button variant="secondary" onClick={() => leaveResult('students')}>
+              リストに戻る
             </Button>
-            {canContinue && (
-              <Button variant="primary" onClick={startQuiz}>
-                次のクイズへ
-              </Button>
-            )}
+            <Button variant="primary" onClick={() => leaveResult('setup')}>
+              クイズ選択に戻る
+            </Button>
           </>
         )}
       </ActionBar>

@@ -35,6 +35,7 @@ import { createStore } from '@/store'
 import { rollStore } from './catalog'
 import { noteScore } from './challenges'
 import { nextVoiceOf, readDraft } from './draft'
+import { leaveTo, type Screen } from './nav'
 import { recordAnswers, totalsStore } from './records'
 import { settingsStore, type Settings } from './settings'
 
@@ -149,7 +150,7 @@ export const openRound = (): void => {
   roundStore.set(saved?.round ?? null)
 }
 
-/** 回が最後に動いた時刻。 */
+/** 回が最後に動いたか、結果の画面を離れた時刻。 */
 let movedAt = -Infinity
 
 const keep = (round: Round) => {
@@ -162,8 +163,8 @@ const keep = (round: Round) => {
 /* ---- 進める ---- */
 
 /**
- * 問題が替わった直後か、答えた直後か。同じ場所のボタンが別の操作に替わるので、
- * 二度押しの 2 回目を無視するのに使う。
+ * 問題が替わったか、答えたか、結果の画面を離れた直後か。同じ場所のボタンが
+ * 別の操作に替わるので、二度押しの 2 回目を無視するのに使う。
  */
 export const isJustMoved = (): boolean =>
   performance.now() - movedAt < DOUBLE_PRESS
@@ -355,6 +356,14 @@ export const retryMissed = (round: Round): boolean => {
   )
 }
 
+/** 結果の画面を離れる。二度押しの 2 回目で、次のクイズを始めない。 */
+export const leaveResult = (screen: Screen): void => {
+  if (!isJustMoved()) {
+    movedAt = performance.now()
+    leaveTo(screen)
+  }
+}
+
 /** 途中の回か。 */
 export const isUnfinished = (round: Round | null): round is Round =>
   round !== null && phaseOf(round) !== 'finished'
@@ -363,6 +372,7 @@ export const isUnfinished = (round: Round | null): round is Round =>
 export const resumeQuiz = (): void => {
   const round = roundStore.get()
   movedAt = performance.now()
+  window.scrollTo(0, 0)
   if (round && phaseOf(round) === 'asking') {
     const draft = readDraft(round)
     present(round, Array.isArray(draft) ? nextVoiceOf(draft) : 0)

@@ -81,11 +81,12 @@ test('リンクから開いて遊び、前回の点が一覧に残る', async ({
   await expect(page.getByText('50%')).toBeVisible()
   expect(await countAnswers(page)).toBe(2)
 
-  await press(page, '一覧へ戻る')
+  await press(page, '一覧に戻る')
   await expect(page.getByRole('button', { name: /似た声/ })).toContainText(
     '1 / 2',
   )
   await page.goForward()
+  await settle(page)
   await press(page, 'もう一度')
   await expect(message(page)).toHaveText('このタイトルコールは誰？')
   await press(page, '戻る')
@@ -422,7 +423,7 @@ test('遊んだクイズを挑戦状にすると、同じ選択肢で出る', as
   await settle(page)
   await hit(page)
   await goNext(page, '結果を見る')
-  await press(page, '編集へ戻る')
+  await press(page, '編集に戻る')
   await expect(page.getByLabel('タイトル')).toBeVisible()
   await press(page, '戻る')
   await expect(

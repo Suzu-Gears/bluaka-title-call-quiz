@@ -81,9 +81,9 @@ test('準備の画面から、前回の結果をもう一度見られる', async
   await press(page, 'スキップ')
   const name = await answerOf(page)
   await goNext(page, '結果を見る')
-  await press(page, '出題を選び直す')
+  await press(page, 'クイズ選択に戻る')
   await page.reload()
-  // 二度押しの 2 回目は、同じ場所の「出題を選び直す」を押したことにならない
+  // 二度押しの 2 回目は、同じ場所の「リストに戻る」を押したことにならない
   await last.dblclick()
   await settle(page)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('リザルト')
@@ -93,7 +93,12 @@ test('準備の画面から、前回の結果をもう一度見られる', async
   expect(await countAnswers(page)).toBe(1)
 
   // 次の回を始めたら、つづきのボタンに替わる
-  await press(page, '出題を選び直す')
+  await press(page, 'リストに戻る')
+  await expect(
+    page.getByRole('button', { name: '生徒リスト' }),
+  ).toHaveAttribute('aria-current', 'page')
+  await press(page, 'クイズ')
+  await settle(page)
   await press(page, 'クイズ開始')
   await press(page, '戻る')
   await press(page, '中断する')
@@ -150,7 +155,10 @@ test('二度押しの2回目は、次の画面の操作にならない', async (
   await twice('結果を見る')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('リザルト')
   await settle(page)
-  await twice('次のクイズへ')
+  await twice('クイズ選択に戻る')
+  await settle(page)
+  await expect(page.getByRole('button', { name: '前回の結果' })).toBeVisible()
+  await press(page, 'クイズ開始')
   await expect(message(page)).toHaveText('このタイトルコールは誰？')
   expect(await countAnswers(page)).toBe(2)
 
@@ -338,28 +346,43 @@ test('間違えた生徒だけで、もう一度始められる', async ({ page 
   expect(await answerOf(page)).toBe(first)
 })
 
-test('出せる生徒が尽きたら、黙ってランダムに変えず、準備へ戻る', async ({
+test('何回遊んでリストに戻っても、端末の「戻る」の履歴が増えない', async ({
   page,
 }) => {
+  await openApp(page, { settings: { count: 1 } })
+  const lengths: number[] = []
+  for (let i = 0; i < 2; i++) {
+    await start(page)
+    await press(page, 'スキップ')
+    await goNext(page, '結果を見る')
+    await press(page, 'リストに戻る')
+    await expect(
+      page.getByRole('button', { name: '生徒リスト' }),
+    ).toHaveAttribute('aria-current', 'page')
+    await settle(page)
+    lengths.push(await page.evaluate(() => history.length))
+  }
+  expect(lengths[1]).toBe(lengths[0])
+})
+
+test('出せる生徒が尽きても、黙ってランダムに変えない', async ({ page }) => {
   await openApp(page, { settings: { count: 1 } })
   await start(page)
   await press(page, 'スキップ')
   await goNext(page, '結果を見る')
-  await press(page, '出題を選び直す')
+  await press(page, 'クイズ選択に戻る')
   await page.getByRole('radio', { name: '学習' }).click()
   await page.getByLabel('未正解').uncheck()
 
   // 苦手は、2 回続けて正解すると外れる
-  for (const last of [false, true]) {
-    await press(page, last ? '次のクイズへ' : 'クイズ開始')
+  for (let i = 0; i < 2; i++) {
+    await settle(page)
+    await press(page, 'クイズ開始')
     await settle(page)
     await hit(page)
     await goNext(page, '結果を見る')
+    await press(page, 'クイズ選択に戻る')
   }
-  await expect(page.getByRole('button', { name: '次のクイズへ' })).toHaveCount(
-    0,
-  )
-  await press(page, '出題を選び直す')
   await expect(page.getByText('苦手な生徒はいません')).toBeVisible()
   await expect(page.getByRole('button', { name: 'クイズ開始' })).toBeDisabled()
 })

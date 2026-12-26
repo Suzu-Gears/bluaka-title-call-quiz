@@ -20,7 +20,12 @@ import { challengeOf } from '@/core/round'
 import { studentImageUrl } from '@/platform/assets'
 import { madeStore, removeMade, saveMade, type Made } from '@/state/challenges'
 import { back, go, placeStore, replace } from '@/state/nav'
-import { isUnfinished, roundStore, startChallenge } from '@/state/quiz'
+import {
+  isJustMoved,
+  isUnfinished,
+  roundStore,
+  startChallenge,
+} from '@/state/quiz'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
@@ -256,7 +261,8 @@ export const Maker = () => {
         </Button>
         <Button
           variant="primary"
-          onClick={async () => setSharing(await prepare())}
+          // 結果の画面では、同じ場所に「編集に戻る」がある
+          onClick={async () => !isJustMoved() && setSharing(await prepare())}
         >
           共有する
         </Button>

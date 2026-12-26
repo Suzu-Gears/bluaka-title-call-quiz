@@ -37,7 +37,18 @@ const read = (): Place => {
 
 export const placeStore = createStore<Place>(read())
 
-window.addEventListener('popstate', () => placeStore.set(read()))
+/** 履歴を戻した後に開く画面。戻った先と違えば、そこを置き換える。 */
+let leavingTo: Screen | undefined
+
+window.addEventListener('popstate', () => {
+  const place = read()
+  const screen = leavingTo ?? place.screen
+  leavingTo = undefined
+  placeStore.set(place)
+  if (screen !== place.screen) {
+    replace(screen)
+  }
+})
 
 export const go = (screen: Screen, quiz?: string): void => {
   const place: Place = { screen, from: placeStore.get().screen, quiz }
@@ -62,9 +73,13 @@ export const back = (): void => {
   }
 }
 
-/** 戻り先を決めて離れる。そこから来たときは、履歴も 1 つ戻す。 */
+/**
+ * 行き先を決めて離れる。違う画面から来たときも、履歴は 1 つ戻す。戻さないと、
+ * 遊ぶたびに履歴が増えて、端末の「戻る」でアプリを出られなくなる。
+ */
 export const leaveTo = (screen: Screen): void => {
-  if (placeStore.get().from === screen) {
+  if (placeStore.get().from) {
+    leavingTo = screen
     history.back()
   } else {
     replace(screen)
