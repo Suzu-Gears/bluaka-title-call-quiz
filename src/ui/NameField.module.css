@@ -58,4 +58,15 @@
     flex: none;
     width: 50px;
   }
+
+  .image + .image {
+    margin-left: -8px;
+  }
+
+  /* 大きく拡大したときは、名前の場所を空ける */
+  @media (max-width: 299px) {
+    .image + .image {
+      display: none;
+    }
+  }
 }

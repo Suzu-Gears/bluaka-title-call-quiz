@@ -5,7 +5,12 @@ import { SlantedImage } from './SlantedImage'
 import { StudentName } from './StudentName'
 import { TextField, type TextFieldProps } from './TextField'
 
-type Candidate = { id: number; name: string; image: string }
+type Candidate = {
+  id: number
+  name: string
+  /** 形態が 2 つある生徒は、絵も 2 枚ある */
+  images: readonly string[]
+}
 
 type Props = Pick<
   TextFieldProps,
@@ -133,9 +138,11 @@ export const NameField = ({
               className={css.option}
               onClick={() => select(candidate)}
             >
-              <span className={css.image}>
-                <SlantedImage src={candidate.image} />
-              </span>
+              {candidate.images.map((image) => (
+                <span key={image} className={css.image}>
+                  <SlantedImage src={image} />
+                </span>
+              ))}
               <span className={css.name}>
                 <StudentName name={candidate.name} fit={8} fitNarrow={5} />
               </span>
