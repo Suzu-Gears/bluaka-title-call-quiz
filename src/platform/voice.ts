@@ -44,6 +44,12 @@ interface Voice {
 
 export const voiceStore = createStore<VoiceState>(NOTHING)
 
+/** 押されてから、鳴り終わるまで。 */
+export const isSounding = (): boolean => {
+  const { status } = voiceStore.get()
+  return status === 'loading' || status === 'playing'
+}
+
 const update = (patch: Partial<VoiceState>) =>
   voiceStore.set({ ...voiceStore.get(), ...patch })
 

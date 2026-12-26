@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 import {
   sortByName,
@@ -7,7 +7,7 @@ import {
   type StudentKind,
 } from '@/core/catalog'
 import { studentImageUrl } from '@/platform/assets'
-import { stopVoice } from '@/platform/voice'
+import { isSounding, stopVoice, voiceStore } from '@/platform/voice'
 import {
   changeSettings,
   settingsStore,
@@ -61,6 +61,7 @@ export const Students = () => {
   const [draft, setDraft] = useState<StudentKind[]>([])
   /** 最後に聴いた絵。 */
   const [current, setCurrent] = useState<number>()
+  const sounding = useSyncExternalStore(voiceStore.subscribe, isSounding)
   /** 絵ごとに、最後に聴いた声。絞り込みで消えたカードが戻っても、覚えておく。 */
   const [heard, setHeard] = useState<Record<number, string>>({})
 
@@ -110,7 +111,7 @@ export const Students = () => {
                 key={image}
                 student={student}
                 image={image}
-                current={image === current}
+                playing={sounding && image === current}
                 heard={heard[image]}
                 onListen={({ ref }) => {
                   setCurrent(image)
@@ -139,13 +140,13 @@ type EntryProps = {
   student: Student
   /** 形態が 2 つある生徒は、絵も 2 枚ある。 */
   image: number
-  current: boolean
+  playing: boolean
   /** 前に聴いた声の ref。 */
   heard?: string
   onListen: (clip: Clip) => void
 }
 
-const Entry = ({ student, image, current, heard, onListen }: EntryProps) => {
+const Entry = ({ student, image, playing, heard, onListen }: EntryProps) => {
   const listen = useListen()
   const showToast = useToast()
   const clips = clipsOf(student, image)
@@ -167,7 +168,7 @@ const Entry = ({ student, image, current, heard, onListen }: EntryProps) => {
       image={studentImageUrl(image)}
       cv={clip?.cv ?? student.cv}
       mute={!clip}
-      current={current}
+      playing={playing}
       onClick={() => {
         if (clip) {
           hear(clip)
