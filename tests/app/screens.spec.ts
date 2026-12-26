@@ -290,7 +290,7 @@ test('生徒リスト: 声が鳴らないときと、まだ無いときは知ら
   await page.reload()
   await press(page, `${failing.name} CV.${failing.cv}`)
   await expect(page.getByText('音声を再生できません')).toBeVisible()
-  await press(page, `${silent.name} CV.${silent.cv}`)
+  await press(page, `${silent.name} CV.${silent.cv} 音声なし`)
   await expect(page.getByText(`${silent.name}の音声は準備中です`)).toBeVisible()
 })
 
