@@ -184,6 +184,16 @@ test('組み合わせ: 選び直せて、全員合えば正解', async ({ page }
   const [first, second, third] = await voicesOf(page)
   await card(page, second).click()
   await expect(message(page)).toHaveText('2番目の声は誰？')
+  // 設定を開いて戻っても、選んだ分は残る
+  await press(page, '設定')
+  await press(page, '戻る')
+  await expect(message(page)).toHaveText('2番目の声は誰？')
+  // 中断しても残り、まだ選んでいない声から続ける
+  await press(page, '戻る')
+  await press(page, '中断する')
+  await press(page, 'つづける')
+  await expect(message(page)).toHaveText('2番目の声は誰？')
+  await settle(page)
   // 外すと、その声に戻る
   await card(page, second).click()
   await expect(message(page)).toHaveText('1番目の声は誰？')

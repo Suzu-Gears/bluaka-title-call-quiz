@@ -320,6 +320,15 @@ test.describe('名前入力', () => {
     expect(await countAnswers(page)).toBe(1)
   })
 
+  test('設定を開いて戻っても、打ちかけの名前が残る', async ({ page }) => {
+    await openApp(page, { settings: { mode: 'input', count: 1 } })
+    await start(page)
+    await page.getByRole('combobox').fill('ヒ')
+    await press(page, '設定')
+    await press(page, '戻る')
+    await expect(page.getByRole('combobox')).toHaveValue('ヒ')
+  })
+
   test('候補を選ぶと欄に入り、Enter で答えて、Enter で次へ進む', async ({
     page,
   }) => {
