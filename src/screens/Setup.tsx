@@ -1,4 +1,5 @@
 import { needsStudy, type StudyTarget } from '@/core/records'
+import { challengeOf } from '@/core/round'
 import { go } from '@/state/nav'
 import {
   isUnfinished,
@@ -75,6 +76,8 @@ export const Setup = () => {
     plan.pool.filter(({ id }) => needsStudy(totals.get(id), target)).length
   const ready = plan.max > 0
   const unfinished = isUnfinished(round)
+  // 試し遊びの結果は、作る画面のためのもの
+  const finished = round && !unfinished && !challengeOf(round)?.trial
   return (
     <>
       <div className={css.form}>
@@ -147,6 +150,11 @@ export const Setup = () => {
       <ActionBar>
         {/* 出題中に戻ると、ここに出る。気付かずに始めると、途中の回が消える */}
         {unfinished && <ResumeButton variant="secondary" size="lg" />}
+        {finished && (
+          <ResumeButton variant="plain" size="lg">
+            前回の結果
+          </ResumeButton>
+        )}
         <Button
           variant="primary"
           size="lg"

@@ -12,7 +12,7 @@ import {
 import { legacyRecords, readLedger, updateLedger } from './records'
 import { syncNow } from './sync'
 
-/** 記録のファイル。2.x の版で書き出したものも読める。 */
+/** 記録の書き出しと読み込み。2.x の版で書き出したものも読める。 */
 
 export const exportRecords = (): void => {
   const now = new Date()
@@ -32,7 +32,7 @@ export const exportRecords = (): void => {
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
-/** ファイルから読んだ記録。 */
+/** 読み込んだ記録。 */
 export interface LoadedRecords {
   records: Records
   /** 記録のある生徒の数。 */
@@ -41,7 +41,7 @@ export interface LoadedRecords {
   unknown: number
 }
 
-const BROKEN = '記録のファイルを読み込めません'
+const BROKEN = '記録を読み込めません'
 
 const parse = (raw: unknown, names: NameIndex): LoadedRecords | string => {
   if (isObject(raw) && isObject(raw.records)) {
@@ -62,15 +62,15 @@ const parse = (raw: unknown, names: NameIndex): LoadedRecords | string => {
     : BROKEN
 }
 
-/** ファイルを読む。まだ合わせない。読めなければ、その理由を返す。 */
-export const readRecordsFile = async (
-  file: File,
+/** 書き出した文字を読む。まだ合わせない。読めなければ、その理由を返す。 */
+export const readRecords = (
+  text: string,
   names: NameIndex,
-): Promise<LoadedRecords | string> => {
+): LoadedRecords | string => {
   try {
-    const loaded = parse(JSON.parse(await file.text()), names)
+    const loaded = parse(JSON.parse(text), names)
     return typeof loaded === 'object' && loaded.count === 0
-      ? 'ファイルに記録がありません'
+      ? '記録が入っていません'
       : loaded
   } catch {
     return BROKEN
@@ -78,7 +78,7 @@ export const readRecordsFile = async (
 }
 
 /**
- * 今の記録に合わせる。同じファイルを何度読んでも、二重に数えない。
+ * 今の記録に合わせる。同じものを何度読んでも、二重に数えない。
  * 記録に手を付けられなければ false。
  */
 export const addRecords = (records: Records): boolean => {

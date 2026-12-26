@@ -1,5 +1,4 @@
 import type { Clip, Student, StudentId } from '@/core/catalog'
-import { sample } from '@/core/random'
 import type { Reply } from '@/core/round'
 import { studentImageUrl } from '@/platform/assets'
 import { isJustMoved } from '@/state/quiz'
@@ -7,7 +6,7 @@ import { ChoiceCard, type ChoiceState } from '@/ui/ChoiceCard'
 import { ChoiceGrid } from '@/ui/ChoiceGrid'
 
 import { useRoll } from './roll'
-import { useListen } from './useListen'
+import { useHear } from './useListen'
 
 export interface AnswerProps {
   /** 正解の生徒と、その声。 */
@@ -22,14 +21,9 @@ export interface AnswerProps {
 
 /** 答え合わせの後に、カードを押すと聴ける声。正解の生徒は、問題の声。 */
 export const useCompare = (correct: Student, clip: Clip) => {
-  const listen = useListen()
-  return (student: Student): void => {
-    const heard =
-      student.id === correct.id ? clip : sample(student.clips, Math.random)
-    if (heard) {
-      void listen(heard.file)
-    }
-  }
+  const hear = useHear()
+  return (student: Student): void =>
+    hear(student.id === correct.id ? [clip] : student.clips)
 }
 
 export const pickedOf = (answer?: Reply): StudentId | null | undefined =>

@@ -295,12 +295,14 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
   const buffer = readFileSync(await download.path())
   const b = await openDevice(3)
   await press(b, '設定')
-  const choose = (content: Buffer) =>
-    b.locator('input[type=file]').setInputFiles({
+  const choose = async (content: Buffer) => {
+    await press(b, '読み込む')
+    await b.locator('input[type=file]').setInputFiles({
       name: 'a.json',
       mimeType: 'application/json',
       buffer: content,
     })
+  }
   const confirm = b.getByRole('dialog', { name: '記録の読み込み' })
   const load = async (content: Buffer, question: string) => {
     await choose(content)
@@ -330,8 +332,25 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
   )
   expect(await countAnswers(b)).toBe(6)
   await choose(Buffer.from('{}'))
-  await expect(b.getByText('記録のファイルを読み込めません')).toBeVisible()
-  expect(await countAnswers(b)).toBe(6)
+  await expect(b.getByText('記録を読み込めません')).toBeVisible()
+
+  // 2.x の画面でコピーした文字。改行も入っている
+  const pasted = confirm.getByLabel('コピーした記録を貼り付ける')
+  await pasted.fill('アル')
+  await confirm.getByRole('button', { name: '読み込む' }).click()
+  await expect(pasted).toHaveAccessibleDescription('記録を読み込めません')
+  await pasted.fill(
+    JSON.stringify(
+      { proficiency: { ヒナ: { correct: 2, attempts: 2 } } },
+      null,
+      2,
+    ),
+  )
+  await confirm.getByRole('button', { name: '読み込む' }).click()
+  await expect(confirm).toContainText('1人の記録を今の記録に追加しますか？')
+  await confirm.getByRole('button', { name: '読み込む' }).click()
+  await expect(confirm).toHaveCount(0)
+  expect(await countAnswers(b)).toBe(8)
 })
 
 test('パスワードに保存した後も、合言葉を見て控えられる', async ({ page }) => {

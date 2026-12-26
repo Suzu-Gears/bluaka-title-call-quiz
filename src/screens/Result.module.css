@@ -62,6 +62,9 @@
     border-radius: var(--ba-r-md);
     background: var(--ba-win);
     box-shadow: var(--ba-sh-rim);
+    /* 満点の印は大きい形から縮む。はみ出すと、スマホでは画面ごと広がったままに
+       なり、下のボタンが画面の外へずれる */
+    overflow-x: clip;
   }
 
   .mission {

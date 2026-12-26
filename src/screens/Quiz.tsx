@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 
+import type { Student } from '@/core/catalog'
 import {
+  percentOf,
   phaseOf,
   resultOf,
   type Question,
@@ -10,9 +12,12 @@ import {
 import { playVoice, stopVoice, voiceStore } from '@/platform/voice'
 import { replace } from '@/state/nav'
 import { reply, roundStore } from '@/state/quiz'
+import { totalsStore } from '@/state/records'
+import { settingsStore } from '@/state/settings'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
+import { cx } from '@/ui/cx'
 import { VoicePlayer } from '@/ui/VoicePlayer'
 
 import { ChoiceAnswer } from './ChoiceAnswer'
@@ -58,12 +63,25 @@ type SingleProps = {
   question: Exclude<Question, { kind: 'match' }>
 }
 
-/** 1 人の声を当てる問題。4択か、名前の入力で答える。 */
+/** 正解の生徒の、これまでの正答率。 */
+const Rate = ({ student: { id, name } }: { student: Student }) => {
+  const { correct = 0, wrong = 0 } = useStore(totalsStore).get(id) ?? {}
+  const total = correct + wrong
+  return (
+    total > 0 && (
+      <>
+        {name}の正答率 {percentOf({ correct, total })}%（{correct} / {total}）
+      </>
+    )
+  )
+}
 
+/** 1 人の声を当てる問題。4択か、名前の入力で答える。 */
 const SingleQuestion = ({ round, question }: SingleProps) => {
   const roll = useRoll()
   const voice = useStore(voiceStore)
   const listen = useListen()
+  const { showRate } = useStore(settingsStore)
 
   const answer: Reply | undefined = round.replies[round.at]
   const student = roll.byId.get(question.voice.student)
@@ -105,7 +123,7 @@ const SingleQuestion = ({ round, question }: SingleProps) => {
     onReply: reply,
   }
   return (
-    <>
+    <div className={cx(showRate && css.withRate)}>
       <div className={css.voice}>
         <VoicePlayer
           status={voice.status}
@@ -125,6 +143,10 @@ const SingleQuestion = ({ round, question }: SingleProps) => {
           hints={question.hints}
           kinds={'kinds' in round.source ? round.source.kinds : undefined}
         />
+      )}
+      {/* 答える前から場所を空けて、カードを動かさない */}
+      {showRate && (
+        <p className={css.rate}>{answer && <Rate student={student} />}</p>
       )}
       <ActionBar>
         <Button variant="secondary" onClick={() => void play(clip.file)}>
@@ -151,6 +173,6 @@ const SingleQuestion = ({ round, question }: SingleProps) => {
           </Button>
         )}
       </ActionBar>
-    </>
+    </div>
   )
 }

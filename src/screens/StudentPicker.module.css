@@ -15,4 +15,9 @@
     border-radius: var(--ba-r-tag);
     background: var(--ba-tray);
   }
+
+  .card {
+    position: relative;
+    display: grid;
+  }
 }

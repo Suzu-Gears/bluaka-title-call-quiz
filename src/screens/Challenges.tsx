@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { findChallengeCode } from '@/core/challenge'
+import { parseDraft } from '@/core/draft'
 import { challengeOf } from '@/core/round'
 import { newId } from '@/platform/storage'
 import {
@@ -25,6 +26,7 @@ import css from './Challenges.module.css'
 import { summaryOf, titleOf } from './labels'
 import { ResumeButton } from './ResumeButton'
 import { InviteWindow } from './ShareWindow'
+import { useEditCopy } from './useEditCopy'
 
 type Opened = Exclude<Arrival, string>
 
@@ -155,6 +157,7 @@ const ArrivalWindow = ({
   onShare: () => void
 }) => {
   const showToast = useToast()
+  const editCopy = useEditCopy()
   const round = useStore(roundStore)
   const { author, desc, q } = challenge
   const notes = [
@@ -209,6 +212,15 @@ const ArrivalWindow = ({
         <div className={css.buttons}>
           <Button variant="plain" onClick={onShare}>
             共有する
+          </Button>
+          <Button
+            variant="plain"
+            onClick={() => {
+              closeArrival()
+              editCopy(parseDraft(challenge), q.length)
+            }}
+          >
+            編集する
           </Button>
           <Button
             variant="plain"

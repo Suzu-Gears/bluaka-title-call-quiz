@@ -3,12 +3,14 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { sortByName, type StudentId } from '@/core/catalog'
 import { studentImageUrl } from '@/platform/assets'
 import { Button } from '@/ui/Button'
+import { HearButton } from '@/ui/HearButton'
 import { PickCard } from '@/ui/PickCard'
 import { TextField } from '@/ui/TextField'
 import { Window } from '@/ui/Window'
 
 import { useRoll } from './roll'
 import css from './StudentPicker.module.css'
+import { useHear } from './useListen'
 
 type Props = {
   title: string
@@ -38,9 +40,18 @@ export const StudentPicker = ({
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<StudentId[]>([...value])
   const sorted = useMemo(() => sortByName(voiced), [voiced])
-  const shown = (names.search(query) ?? sorted).filter(
+  const found = names.search(query)
+  const shown = (found ?? sorted).filter(
     ({ id, clips }) => clips.length > 0 && id !== except,
   )
+  const rest = shown.map(({ id }) => id).filter((id) => !picked.includes(id))
+  const canPickAll =
+    max > 1 &&
+    found !== null &&
+    shown.length > 0 &&
+    picked.length + rest.length <= max
+
+  const hear = useHear()
 
   const press = (id: StudentId) => {
     if (max === 1) {
@@ -75,18 +86,34 @@ export const StudentPicker = ({
           value={query}
           onChange={setQuery}
         />
+        {canPickAll && (
+          <Button
+            variant="plain"
+            onClick={() =>
+              setPicked(
+                rest.length > 0
+                  ? [...picked, ...rest]
+                  : picked.filter((id) => !shown.some((s) => s.id === id)),
+              )
+            }
+          >
+            表示中の{shown.length}人を{rest.length > 0 ? '選ぶ' : '外す'}
+          </Button>
+        )}
         <div className={css.cards}>
-          {shown.map(({ id, name }) => {
+          {shown.map(({ id, name, clips }) => {
             const order = picked.indexOf(id) + 1 || undefined
             return (
-              <PickCard
-                key={id}
-                name={name}
-                image={studentImageUrl(id)}
-                order={order}
-                disabled={!order && picked.length >= max}
-                onClick={() => press(id)}
-              />
+              <div key={id} className={css.card}>
+                <PickCard
+                  name={name}
+                  image={studentImageUrl(id)}
+                  order={order}
+                  disabled={!order && picked.length >= max}
+                  onClick={() => press(id)}
+                />
+                <HearButton name={name} onClick={() => hear(clips)} />
+              </div>
             )
           })}
         </div>

@@ -11,4 +11,30 @@
   .voice {
     padding-bottom: 12px;
   }
+
+  /* カードの大きさの計算で、下に空ける高さ */
+  .withRate {
+    --choice-foot: 28px;
+  }
+
+  .rate {
+    min-height: 28px;
+    padding-top: 10px;
+    color: var(--ba-ink);
+    line-height: 18px;
+    text-align: center;
+  }
+
+  /* 低い画面では、下の余白 16px に重ねる */
+  @media (max-height: 700px) {
+    .withRate {
+      --choice-foot: 6px;
+    }
+
+    .rate {
+      min-height: 22px;
+      margin-bottom: -16px;
+      padding-top: 4px;
+    }
+  }
 }

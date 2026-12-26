@@ -3,7 +3,6 @@ import { useState } from 'react'
 import type { Student, StudentId } from '@/core/catalog'
 import { CHALLENGE_LIMITS } from '@/core/challenge'
 import type { DraftQuestion } from '@/core/draft'
-import { sample } from '@/core/random'
 import { studentImageUrl } from '@/platform/assets'
 import { Button } from '@/ui/Button'
 import { CheckBox } from '@/ui/CheckBox'
@@ -16,7 +15,7 @@ import { kindOf } from './labels'
 import css from './QuestionWindow.module.css'
 import { useRoll } from './roll'
 import { StudentPicker } from './StudentPicker'
-import { useListen } from './useListen'
+import { useHear } from './useListen'
 
 const ANY_VOICE = ''
 
@@ -233,13 +232,8 @@ const VoiceChoice = ({
   clip?: string
   onChange: (clip?: string) => void
 }) => {
-  const listen = useListen()
+  const hear = useHear()
   const chosen = clips.find(({ ref }) => ref === clip)
-  const hear = (clip = sample(clips, Math.random)) => {
-    if (clip) {
-      void listen(clip.file)
-    }
-  }
   return (
     <div className={css.voice}>
       {clips.length > 1 && (
@@ -255,13 +249,11 @@ const VoiceChoice = ({
           value={chosen?.ref ?? ANY_VOICE}
           onChange={(ref) => {
             onChange(ref || undefined)
-            if (ref) {
-              hear(clips.find((clip) => clip.ref === ref))
-            }
+            hear(clips.filter((clip) => clip.ref === ref))
           }}
         />
       )}
-      <Button variant="plain" onClick={() => hear(chosen)}>
+      <Button variant="plain" onClick={() => hear(chosen ? [chosen] : clips)}>
         声を聴く
       </Button>
     </div>

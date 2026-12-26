@@ -23,6 +23,8 @@ export interface Settings {
   descending: boolean
   /** 生徒リストに出す生徒。空なら、絞り込まずに全員を出す。 */
   listedKinds: StudentKind[]
+  /** 答え合わせで、正解の生徒の正答率を出す。 */
+  showRate: boolean
 }
 
 const MODES: readonly Mode[] = ['choice', 'input', 'blind']
@@ -40,6 +42,7 @@ const DEFAULTS: Settings = {
   sort: 'debut',
   descending: true,
   listedKinds: [],
+  showRate: false,
 }
 
 const pick = <T>(known: readonly T[], value: unknown, otherwise: T): T =>
@@ -68,6 +71,7 @@ const parse = (raw: Record<string, unknown>): Settings => ({
   sort: pick(SORTS, raw.sort, DEFAULTS.sort),
   descending: pick([true, false], raw.descending, DEFAULTS.descending),
   listedKinds: pickSome(KINDS, raw.listedKinds, DEFAULTS.listedKinds),
+  showRate: raw.showRate === true,
 })
 
 /** 2.x の設定を、今の形に読み替える。 */
