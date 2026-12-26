@@ -420,6 +420,47 @@ test('設定: 初期化すると、記録も旧版の記録も消える', async 
   expect(await readSaved(page, 'settings')).toBeNull()
 })
 
+test('設定: 通信できないときは、アプリを開けなくならないよう、何も消さない', async ({
+  page,
+  context,
+}) => {
+  await openApp(page, { settings: { count: 1 } })
+  await press(page, '設定')
+  await expect(page.getByText('オンライン')).toBeVisible()
+  await context.setOffline(true)
+  await expect(page.getByText('オフライン')).toBeVisible()
+  await press(page, 'この端末を初期化')
+  await press(page, '初期化する')
+  await expect(page.getByText('通信できないときは消せません')).toBeVisible()
+  expect(await readSaved(page, 'settings')).toMatchObject({ count: 1 })
+})
+
+test('設定: 初期化は、通信を待っている間にもやめられる', async ({ page }) => {
+  await openApp(page, { settings: { count: 1 } })
+  // 保存してある音声の代わり
+  const cacheName = 'bluaka-title-call-quiz-assets-v1'
+  await page.evaluate(
+    async (name) => (await caches.open(name)).put('/声', new Response('')),
+    cacheName,
+  )
+  let deliver = () => {}
+  const delivered = new Promise<void>((resolve) => (deliver = resolve))
+  await page.route('**/version.json*', async (route) => {
+    await delivered
+    await route.fallback()
+  })
+  await press(page, '設定')
+  await press(page, 'この端末を初期化')
+  await press(page, '初期化する')
+  await press(page, 'キャンセル')
+  const clear = page.getByRole('button', { name: 'キャッシュを消す' })
+  await expect(clear).toBeDisabled()
+  deliver()
+  await expect(clear).toBeEnabled()
+  expect(await readSaved(page, 'settings')).toMatchObject({ count: 1 })
+  expect(await page.evaluate((n) => caches.has(n), cacheName)).toBe(true)
+})
+
 test('保存できない端末では、そのことを伝え、最後まで遊べる', async ({
   page,
 }) => {
@@ -486,9 +527,19 @@ test.describe('画面の収まり', () => {
         expect(overflow, `${name} 幅 ${width}px`).toBeLessThanOrEqual(0)
       }
     }
+    const checkWindow = async (name: string) => {
+      for (const width of [320, 1024]) {
+        await page.setViewportSize({ width, height: 812 })
+        const box = await page.getByRole('dialog').boundingBox()
+        expect(box, `${name} 幅 ${width}px`).toMatchObject({ x: 0, width })
+      }
+    }
     await check('生徒リスト')
     await press(page, '設定')
     await check('設定')
+    await press(page, '0に戻す')
+    await checkWindow('0に戻す')
+    await press(page, 'キャンセル')
     await press(page, '戻る')
     await press(page, 'クイズ')
     await check('クイズのタブ')
@@ -498,5 +549,7 @@ test.describe('画面の収まり', () => {
     await settle(page)
     await press(page, '結果を見る')
     await check('結果')
+    await press(page, '結果を共有')
+    await checkWindow('結果を共有')
   })
 })

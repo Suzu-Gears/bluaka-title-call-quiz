@@ -1,9 +1,15 @@
 import { formatVersionLabel } from 'pwa-app-update'
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+} from 'react'
 
 import { masteryOf } from '@/core/records'
 import { percentOf } from '@/core/round'
-import { appUpdater } from '@/platform/appUpdate'
+import { appUpdater, clearCaches } from '@/platform/appUpdate'
 import { formatBytes } from '@/platform/assetCache'
 import { clearStorage } from '@/platform/storage'
 import {
@@ -14,7 +20,12 @@ import {
   stopDownload,
 } from '@/state/downloads'
 import { totalsStore } from '@/state/records'
-import { exportRecords, importRecords } from '@/state/recordsFile'
+import {
+  addRecords,
+  exportRecords,
+  readRecordsFile,
+  type LoadedRecords,
+} from '@/state/recordsFile'
 import { linkStore, startFromZero } from '@/state/sync'
 import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
@@ -79,30 +90,48 @@ const RecordsFile = () => {
   const showToast = useToast()
   const inputRef = useRef<HTMLInputElement>(null)
   const [confirming, setConfirming] = useState(false)
+  /** 読んだファイルの記録。合わせてよいか、確かめている間だけある。 */
+  const [loaded, setLoaded] = useState<LoadedRecords>()
   const { passphrase } = useStore(linkStore)
   const close = () => setConfirming(false)
+  const closeLoaded = () => setLoaded(undefined)
 
   const load = async ({ target }: ChangeEvent<HTMLInputElement>) => {
     const file = target.files?.[0]
     // 同じファイルを続けて選んでも、もう一度読めるようにする
     target.value = ''
     if (file) {
-      const { message, failed } = await importRecords(file, names)
-      showToast(message, { failed })
+      const result = await readRecordsFile(file, names)
+      if (typeof result === 'string') {
+        showToast(result, { failed: true })
+      } else {
+        setLoaded(result)
+      }
+    }
+  }
+
+  const add = ({ records, count }: LoadedRecords) => {
+    closeLoaded()
+    if (addRecords(records)) {
+      showToast(`${count}人の記録を読み込みました`)
+    } else {
+      showToast('アプリを更新してから読み込んでください', { failed: true })
     }
   }
 
   return (
-    <div className={css.buttons}>
-      <Button variant="plain" onClick={exportRecords}>
-        書き出す
-      </Button>
-      <Button variant="plain" onClick={() => inputRef.current?.click()}>
-        読み込む
-      </Button>
-      <Button variant="plain" onClick={() => setConfirming(true)}>
-        0に戻す
-      </Button>
+    <>
+      <div className={css.buttons}>
+        <Button variant="plain" onClick={exportRecords}>
+          書き出す
+        </Button>
+        <Button variant="plain" onClick={() => inputRef.current?.click()}>
+          読み込む
+        </Button>
+        <Button variant="plain" onClick={() => setConfirming(true)}>
+          0に戻す
+        </Button>
+      </div>
       <input
         ref={inputRef}
         type="file"
@@ -139,13 +168,49 @@ const RecordsFile = () => {
             : '記録を全部消します。設定は残ります。元には戻せません。'}
         </p>
       </Window>
-    </div>
+      {loaded && (
+        <Window
+          open
+          title="記録の読み込み"
+          onClose={closeLoaded}
+          actions={
+            <>
+              <Button variant="plain" size="md" onClick={closeLoaded}>
+                キャンセル
+              </Button>
+              <Button variant="secondary" onClick={() => add(loaded)}>
+                読み込む
+              </Button>
+            </>
+          }
+        >
+          <p>
+            {loaded.count}人の記録を、
+            {passphrase ? '同期しているすべての端末の' : '今の'}
+            記録に合わせます。元には戻せません。
+          </p>
+          {loaded.unknown > 0 && (
+            <p>名前の分からない{loaded.unknown}人は除きます。</p>
+          )}
+        </Window>
+      )}
+    </>
   )
+}
+
+const watchNetwork = (listener: () => void) => {
+  window.addEventListener('online', listener)
+  window.addEventListener('offline', listener)
+  return () => {
+    window.removeEventListener('online', listener)
+    window.removeEventListener('offline', listener)
+  }
 }
 
 const Version = () => {
   const { builtAt, students } = useRoll()
   const { latest, checked, available, checking, applying, note } = useUpdate()
+  const online = useSyncExternalStore(watchNetwork, () => navigator.onLine)
   const { isPwa } = appUpdater
   useEffect(() => {
     if (isPwa) {
@@ -156,6 +221,10 @@ const Version = () => {
     <section className={css.section}>
       <SectionHead>アプリとデータ</SectionHead>
       <dl className={css.facts}>
+        <FactRow
+          label="ネットワーク"
+          value={online ? 'オンライン' : 'オフライン'}
+        />
         <FactRow label="アプリの版" value={appUpdater.runningVersionLabel} />
         {isPwa && (
           <FactRow
@@ -256,22 +325,44 @@ const Repair = () => {
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const { passphrase } = useStore(linkStore)
-  const close = () => setConfirming(false)
+  /** 初期化をやめたか。通信を待っている間に、閉じたり離れたりしたらやめる。 */
+  const cancelled = useRef(false)
+  const cancel = () => {
+    cancelled.current = true
+  }
+  useEffect(() => cancel, [])
+  const close = () => {
+    cancel()
+    setConfirming(false)
+  }
 
-  const clearCaches = async () => {
+  /** 消せたら true。 */
+  const clear = async (isCancelled = () => false) => {
     setBusy(true)
-    await appUpdater.clearCaches()
-    recheckDownloads()
+    const cleared = await clearCaches(isCancelled)
     setBusy(false)
-    showToast('キャッシュを消しました')
+    if (cleared) {
+      recheckDownloads()
+    } else if (!isCancelled()) {
+      showToast('通信できないときは消せません', { failed: true })
+    }
+    return cleared
+  }
+
+  const clearOnly = async () => {
+    if (await clear()) {
+      showToast('キャッシュを消しました')
+    }
   }
 
   const reset = async () => {
-    setBusy(true)
-    clearStorage()
-    await appUpdater.clearCaches()
-    history.replaceState(null, '')
-    location.reload()
+    cancelled.current = false
+    const isCancelled = () => cancelled.current
+    if ((await clear(isCancelled)) && !isCancelled()) {
+      clearStorage()
+      history.replaceState(null, '')
+      location.reload()
+    }
   }
 
   return (
@@ -284,7 +375,7 @@ const Repair = () => {
         <Button
           variant="plain"
           disabled={busy}
-          onClick={() => void clearCaches()}
+          onClick={() => void clearOnly()}
         >
           キャッシュを消す
         </Button>

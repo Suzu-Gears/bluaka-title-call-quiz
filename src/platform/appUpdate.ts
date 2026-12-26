@@ -2,6 +2,8 @@ import { createAppUpdater } from 'pwa-app-update'
 
 import { appUpdateConfig } from '../../pwa-app-update.config'
 
+import { assetUrl } from './assets'
+
 /**
  * アプリの更新(pwa-app-update。ソルバー・tsuzuki・MediaKeyLogger と共通)。
  *
@@ -21,3 +23,32 @@ export const appUpdater = createAppUpdater({
   base: import.meta.env.BASE_URL,
   dev: import.meta.env.DEV,
 })
+
+/** サーバーに届くか。つながらない Wi-Fi でも、navigator.onLine は true になる。 */
+const isReachable = async (): Promise<boolean> => {
+  try {
+    const response = await fetch(assetUrl('version.json'), {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    })
+    // ログインを求める Wi-Fi は、代わりに HTML を返す
+    await response.json()
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+/**
+ * キャッシュを消して、アプリを取り直す。通信できないときに消すと、次から
+ * 開けなくなるので、何もせずに false を返す。確かめている間にやめたときも同じ。
+ */
+export const clearCaches = async (
+  isCancelled = () => false,
+): Promise<boolean> => {
+  if (!(await isReachable()) || isCancelled()) {
+    return false
+  }
+  await appUpdater.clearCaches()
+  return true
+}

@@ -295,16 +295,25 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
   const buffer = readFileSync(await download.path())
   const b = await openDevice(3)
   await press(b, '設定')
-  const load = async (content: Buffer, message: string) => {
-    await b.locator('input[type=file]').setInputFiles({
+  const choose = (content: Buffer) =>
+    b.locator('input[type=file]').setInputFiles({
       name: 'a.json',
       mimeType: 'application/json',
       buffer: content,
     })
-    await expect(b.getByText(message)).toBeVisible()
+  const confirm = b.getByRole('dialog', { name: '記録の読み込み' })
+  const load = async (content: Buffer, question: string) => {
+    await choose(content)
+    await expect(confirm).toContainText(question)
+    await confirm.getByRole('button', { name: '読み込む' }).click()
+    await expect(b.getByText('1人の記録を読み込みました')).toBeVisible()
   }
-  await load(buffer, '記録を読み込みました')
-  await load(buffer, '記録を読み込みました')
+  await choose(buffer)
+  await confirm.getByRole('button', { name: 'キャンセル' }).click()
+  await expect(confirm).toHaveCount(0)
+  expect(await countAnswers(b)).toBe(3)
+  await load(buffer, '1人の記録を、今の記録に合わせます')
+  await load(buffer, '1人の記録を、今の記録に合わせます')
   expect(await countAnswers(b)).toBe(5)
 
   // 2.x で書き出したファイル
@@ -315,12 +324,10 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
       いない生徒: { correct: 1, attempts: 1 },
     },
   }
-  await load(
-    Buffer.from(JSON.stringify(old)),
-    '名前の分からない1人は除きました',
-  )
+  await load(Buffer.from(JSON.stringify(old)), '名前の分からない1人は除きます')
   expect(await countAnswers(b)).toBe(6)
-  await load(Buffer.from('{}'), '記録のファイルとして読めません')
+  await choose(Buffer.from('{}'))
+  await expect(b.getByText('記録のファイルとして読めません')).toBeVisible()
   expect(await countAnswers(b)).toBe(6)
 })
 

@@ -5,6 +5,7 @@ import {
   joinRecords,
   LEGACY_SHEET_ID,
   parseRecords,
+  totalsOf,
   type Records,
 } from '@/core/records'
 
@@ -31,67 +32,63 @@ export const exportRecords = (): void => {
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
-interface Outcome {
-  message: string
-  failed?: boolean
+/** ファイルから読んだ記録。 */
+export interface LoadedRecords {
+  records: Records
+  /** 記録のある生徒の数。 */
+  count: number
+  /** 名前が分からず、除いた生徒の数。 */
+  unknown: number
 }
 
-const BROKEN: Outcome = {
-  message: '記録のファイルとして読めません',
-  failed: true,
-}
+const BROKEN = '記録のファイルとして読めません'
 
-const parse = (
-  text: string,
-  names: NameIndex,
-): { records: Records; unknown: number } | Outcome => {
-  let raw: unknown
-  try {
-    raw = JSON.parse(text)
-  } catch {
-    return BROKEN
-  }
+const parse = (raw: unknown, names: NameIndex): LoadedRecords | string => {
   if (isObject(raw) && isObject(raw.records)) {
     const records = parseRecords(raw.records)
     return records === 'newer'
-      ? {
-          message: '新しい版の記録です。アプリを更新してください',
-          failed: true,
-        }
+      ? '新しい版の記録です。アプリを更新してください'
       : records === 'broken'
         ? BROKEN
-        : { records, unknown: 0 }
+        : { records, count: totalsOf(records).size, unknown: 0 }
   }
   const legacy = readLegacy(raw, names.find)
   return legacy && Object.keys(legacy.sheet).length > 0
     ? {
         records: legacyRecords(LEGACY_SHEET_ID, legacy.sheet),
+        count: Object.keys(legacy.sheet).length,
         unknown: legacy.unknownNames.length,
       }
     : BROKEN
 }
 
-/** 今の記録に合わせる。同じファイルを何度読んでも、二重に数えない。 */
-export const importRecords = async (
+/** ファイルを読む。まだ合わせない。読めなければ、その理由を返す。 */
+export const readRecordsFile = async (
   file: File,
   names: NameIndex,
-): Promise<Outcome> => {
-  const parsed = parse(await file.text(), names)
-  if ('message' in parsed) {
-    return parsed
+): Promise<LoadedRecords | string> => {
+  try {
+    const loaded = parse(JSON.parse(await file.text()), names)
+    return typeof loaded === 'object' && loaded.count === 0
+      ? '記録が入っていないファイルです'
+      : loaded
+  } catch {
+    return BROKEN
   }
-  const { records, unknown } = parsed
+}
+
+/**
+ * 今の記録に合わせる。同じファイルを何度読んでも、二重に数えない。
+ * 記録に手を付けられなければ false。
+ */
+export const addRecords = (records: Records): boolean => {
   const updated = updateLedger((ledger) => ({
     ...ledger,
     records: joinRecords(ledger.records, records),
   }))
   if (!updated) {
-    return { message: 'アプリを更新してから読み込んでください', failed: true }
+    return false
   }
   void syncNow()
-  return {
-    message: unknown
-      ? `読み込みました。名前の分からない${unknown}人は除きました`
-      : '記録を読み込みました',
-  }
+  return true
 }
