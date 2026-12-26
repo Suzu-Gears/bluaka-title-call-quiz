@@ -11,6 +11,16 @@
       drop-shadow(0 0 1px rgba(0, 0, 0, 0.18));
   }
 
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .photo {
+      transition: transform var(--ba-t-press);
+    }
+
+    .card:hover .photo {
+      transform: scale(1.05);
+    }
+  }
+
   /* 右下の切れ込みは余白の 2 倍まで。それより大きいと画像に掛かる */
   .paper {
     --image-r: 2px;

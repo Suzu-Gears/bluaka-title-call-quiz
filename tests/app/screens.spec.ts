@@ -270,7 +270,30 @@ test('生徒リスト: 検索欄を閉じると、検索も終わる', async ({ 
   await expect(cards).toHaveCount(all)
 })
 
-test('生徒リスト: 押した瞬間に枠が付き、鳴り終わったら消える', async ({
+test('生徒リスト: ほかの画面から戻っても、検索と、選んだ声が残る', async ({
+  page,
+}) => {
+  await openApp(page)
+  await press(page, '検索')
+  await page.getByRole('textbox').fill('ちぇりの')
+  await press(page, '現行 チェリノの声を切り替える')
+  const cards = page.getByRole('button', { name: / CV\./ })
+  const names = await cards.allInnerTexts()
+  for (const [away, home] of [
+    ['クイズ', '生徒リスト'],
+    ['設定', '戻る'],
+  ]) {
+    await press(page, away)
+    await press(page, home)
+    await expect(page.getByRole('textbox')).toHaveValue('ちぇりの')
+    expect(await cards.allInnerTexts()).toEqual(names)
+    await expect(
+      page.getByRole('button', { name: 'チェリノ CV.丹下桜' }),
+    ).toBeVisible()
+  }
+})
+
+test('生徒リスト: 押した瞬間に枠が付き、鳴り終わるか、外を押すと消える', async ({
   page,
 }) => {
   const [{ name, cv }] = catalog.students
@@ -282,6 +305,10 @@ test('生徒リスト: 押した瞬間に枠が付き、鳴り終わったら消
     await route.fallback()
   })
   const card = page.getByRole('button', { name: `${name} CV.${cv}` })
+  await card.click()
+  await expect(card).toHaveAttribute('aria-current', 'true')
+  await page.mouse.click(4, 400)
+  await expect(card).not.toHaveAttribute('aria-current')
   await card.click()
   await expect(card).toHaveAttribute('aria-current', 'true')
   deliver()
