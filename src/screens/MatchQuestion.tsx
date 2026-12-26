@@ -4,6 +4,7 @@ import type { StudentId } from '@/core/catalog'
 import { resultOf, type Question, type Round } from '@/core/round'
 import { studentImageUrl } from '@/platform/assets'
 import { playVoice, stopVoice, voiceStore } from '@/platform/voice'
+import { nextVoiceOf } from '@/state/draft'
 import { isJustMoved, reply } from '@/state/quiz'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
@@ -16,6 +17,7 @@ import { VoicePlayer } from '@/ui/VoicePlayer'
 import css from './MatchQuestion.module.css'
 import { NextButton, PassButton } from './QuestionPage'
 import { creditOf, useRoll } from './roll'
+import { useDraft } from './useDraft'
 import { useListen } from './useListen'
 
 /** 生徒を選んでから、次の声が鳴るまでの間（ms）。選んだことが見える長さ。 */
@@ -28,9 +30,8 @@ export const MatchQuestion = ({ round, question }: Props) => {
   const { byId } = useRoll()
   const voice = useStore(voiceStore)
   const listen = useListen()
-  const [turn, setTurn] = useState(0)
   /** 声ごとに、選んだ生徒。 */
-  const [picks, setPicks] = useState<(StudentId | null)[]>(
+  const [picks, setPicks] = useDraft<(StudentId | null)[]>(
     question.voices.map(() => null),
   )
   /** 答え合わせの後に、聴き直しているか。それまでは正誤を出しておく。 */
@@ -42,17 +43,19 @@ export const MatchQuestion = ({ round, question }: Props) => {
     const clip = student?.clips.find((clip) => clip.ref === ref)
     return student && clip ? { student, clip } : []
   })
+  const playing = voices.findIndex(({ clip }) => clip.file === voice.file)
+  /** 何番目の声を聴いているか。 */
+  const turn = playing >= 0 ? playing : nextVoiceOf(picks)
   const { student, clip } = voices[turn] ?? {}
   if (!student || !clip || voices.length < question.voices.length) {
     return null
   }
 
-  const unheard = !answer && voice.file === clip.file && voice.heard === false
+  const unheard = !answer && voice.heard === false
   const complete = !picks.includes(null)
   const answered = answer?.kind === 'pick' ? answer.students : []
 
   const hear = (at: number, delay = 0) => {
-    setTurn(at)
     if (answer) {
       setComparing(true)
       void listen(voices[at].clip.file)

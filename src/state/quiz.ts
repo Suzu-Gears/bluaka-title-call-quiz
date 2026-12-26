@@ -34,6 +34,7 @@ import { playVoice, prepareVoices, resetVoice } from '@/platform/voice'
 import { createStore } from '@/store'
 import { rollStore } from './catalog'
 import { noteScore } from './challenges'
+import { nextVoiceOf, readDraft } from './draft'
 import { recordAnswers, totalsStore } from './records'
 import { settingsStore, type Settings } from './settings'
 
@@ -93,17 +94,21 @@ const voiceFilesOf = (question: Question): string[] => {
       )
 }
 
-/** 今の問題の声を鳴らし、残りの声と次の 2 問を先に読む。 */
-const present = ({ questions, at }: Round) => {
+/** 今の問題の first 番目の声を鳴らし、残りの声と次の 2 問を先に読む。 */
+const present = ({ questions, at }: Round, first = 0) => {
   // 同じ声を前に鳴らせなくても、この問題では初めから試す
   resetVoice()
-  const [file, ...others] = voiceFilesOf(questions[at])
+  const files = voiceFilesOf(questions[at])
+  const file = files[first]
   if (!file) {
     return
   }
   void playVoice(file, VOICE_DELAY)
   const next = questions.slice(at + 1, at + 3)
-  void prepareVoices([...others, ...next.flatMap(voiceFilesOf)])
+  void prepareVoices([
+    ...files.filter((other) => other !== file),
+    ...next.flatMap(voiceFilesOf),
+  ])
   for (const question of next) {
     const ids =
       question.kind === 'choice'
@@ -359,7 +364,8 @@ export const resumeQuiz = (): void => {
   const round = roundStore.get()
   movedAt = performance.now()
   if (round && phaseOf(round) === 'asking') {
-    present(round)
+    const draft = readDraft(round)
+    present(round, Array.isArray(draft) ? nextVoiceOf(draft) : 0)
   }
 }
 

@@ -15,6 +15,7 @@ import {
 } from './ChoiceAnswer'
 import css from './NameAnswer.module.css'
 import { useRoll } from './roll'
+import { useDraft } from './useDraft'
 
 type Props = AnswerProps & {
   /** 途中で候補を出すか */
@@ -35,7 +36,7 @@ export const NameAnswer = ({
 }: Props) => {
   const { byId, names, voiced } = useRoll()
   const compare = useCompare(correct, clip)
-  const [text, setText] = useState('')
+  const [text, setText] = useDraft<string>('')
   const [error, setError] = useState<string>()
   const listed = useMemo(
     () =>
