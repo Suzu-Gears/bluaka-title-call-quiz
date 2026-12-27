@@ -227,12 +227,12 @@ const ArrivalWindow = ({
             onClick={() => {
               const undo = forgetReceived(code)
               closeArrival()
-              showToast('一覧から消しました', {
+              showToast('一覧から削除しました', {
                 action: { label: '元に戻す', onClick: undo },
               })
             }}
           >
-            一覧から消す
+            一覧から削除
           </Button>
         </div>
       </div>

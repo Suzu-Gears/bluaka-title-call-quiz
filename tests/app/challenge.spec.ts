@@ -156,7 +156,7 @@ test('出せない問題と、替えて出す問題を伝える', async ({ page 
   )
   await expect(dialog(page)).toContainText('1問は生徒のデータがないため')
   await expect(dialog(page)).toContainText('1問は一部の生徒や音声を差し替えて')
-  await press(page, '一覧から消す')
+  await press(page, '一覧から削除')
   expect(await readSaved(page, 'received')).toHaveLength(0)
   await press(page, '元に戻す')
   expect(await readSaved(page, 'received')).toHaveLength(1)

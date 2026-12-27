@@ -18,6 +18,7 @@ import {
 import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
 import { CheckBox } from '@/ui/CheckBox'
+import { ConfirmWindow } from '@/ui/ConfirmWindow'
 import { FactRow } from '@/ui/FactRow'
 import { SecretField } from '@/ui/SecretField'
 import { SectionHead } from '@/ui/SectionHead'
@@ -35,13 +36,14 @@ const STATUS: Partial<Record<SyncStatus, string>> = {
 
 const ENDED = {
   moved: 'ほかの端末で合言葉が変更されました。新しい合言葉を入れてください。',
-  deleted: 'クラウドの記録は消されました。この端末の記録は残っています。',
+  deleted:
+    'クラウドの記録は削除されました。この端末の記録は削除されていません。',
 }
 
 const JOIN_ERRORS: Record<string, string> = {
   malformed: '合言葉は16文字です',
   moved: 'この合言葉は変更されています',
-  deleted: 'この合言葉の記録は消されています',
+  deleted: 'この合言葉の記録は削除されています',
   unknown: 'この合言葉の記録は見つかりません',
   newer: 'アプリを更新してください',
   busy: '時間をおいて試してください',
@@ -272,31 +274,19 @@ const RotateWindow = ({
   }
 
   return (
-    <Window
-      open
+    <ConfirmWindow
       title="合言葉を作り直す"
+      action="作り直す"
+      disabled={busy}
+      onConfirm={() => void rotate()}
       onClose={onClose}
-      actions={
-        <>
-          <Button variant="plain" size="md" onClick={onClose}>
-            キャンセル
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void rotate()}
-          >
-            作り直す
-          </Button>
-        </>
-      }
     >
       <p>
         今の合言葉は使えなくなります。
         <br />
         ほかの端末でも入れ直してください。
       </p>
-    </Window>
+    </ConfirmWindow>
   )
 }
 
@@ -313,49 +303,35 @@ const QuitWindow = ({ onClose }: WindowProps) => {
       showToast('同期をやめました')
       onClose()
     } else {
-      showToast('通信できないため消せませんでした', { failed: true })
+      showToast('通信できないため削除できませんでした', { failed: true })
     }
   }
 
   return (
-    <Window
-      open
+    <ConfirmWindow
       title="同期をやめる"
+      action="同期をやめる"
+      disabled={busy}
+      onConfirm={() => void quit()}
       onClose={onClose}
-      actions={
-        <>
-          <Button variant="plain" size="md" onClick={onClose}>
-            キャンセル
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void quit()}
-          >
-            同期をやめる
-          </Button>
-        </>
-      }
     >
-      <div className={css.window}>
+      <p>
+        この端末の記録は削除されません。
+        <br />
+        再開するには合言葉が必要です。
+      </p>
+      <CheckBox
+        label="クラウドの記録も削除"
+        checked={deletes}
+        onChange={setDeletes}
+      />
+      {deletes && (
         <p>
-          この端末の記録は残ります。
+          ほかの端末の同期も止まります。
           <br />
-          再開するには合言葉が必要です。
+          元に戻せません。
         </p>
-        <CheckBox
-          label="クラウドの記録も消す"
-          checked={deletes}
-          onChange={setDeletes}
-        />
-        {deletes && (
-          <p>
-            ほかの端末の同期も止まります。
-            <br />
-            元に戻せません。
-          </p>
-        )}
-      </div>
-    </Window>
+      )}
+    </ConfirmWindow>
   )
 }
