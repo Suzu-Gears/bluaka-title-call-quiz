@@ -1,0 +1,47 @@
+@layer ui {
+  .grid {
+    /* カード以外が使う高さ。上の帯 48、目盛り 26、声の板 84、
+       下の操作欄 76 と、すき間 */
+    --others: 268px;
+    /* 画像の下の札と余白。1 段につき */
+    --below: 69px;
+    /* カードの左右の余白 */
+    --pad: 18px;
+    /* 画像の、幅に対する高さ */
+    --tall: 0.86;
+    --by-width: calc((100vw - 2 * var(--ba-gutter) - 12px) / 2 - var(--pad));
+    --by-height: calc(
+      (
+          (
+              100dvh - var(--sat) - var(--sab) - var(--others) -
+                var(--choice-foot, 0px)
+            ) /
+            2 - var(--below)
+        ) /
+        var(--tall)
+    );
+    --image-w: clamp(96px, min(var(--by-width), var(--by-height)), 240px);
+
+    display: grid;
+    grid-template-columns: repeat(2, calc(var(--image-w) + var(--pad)));
+    gap: 12px;
+    justify-content: center;
+    align-items: start;
+    /* 印の z-index を外へ漏らさない */
+    isolation: isolate;
+  }
+
+  /* 拡大表示で 2 列が入らないとき。左の列が画面の外に切れるのを防ぐ */
+  @media (max-width: 259px) {
+    .grid {
+      grid-template-columns: calc(var(--image-w) + var(--pad));
+    }
+  }
+
+  /* 低い画面では、声の板が 58px になる */
+  @media (max-height: 700px) {
+    .grid {
+      --others: 242px;
+    }
+  }
+}

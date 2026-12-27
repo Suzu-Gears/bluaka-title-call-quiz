@@ -1,7 +1,7 @@
 {
   "name": "bluaka-title-call-quiz",
   "type": "module",
-  "version": "2.1.2",
+  "version": "3.0.0",
   "scripts": {
     "dev": "vite",
     "build": "npm run data:intake && npm run data:build && vite build",
@@ -12,17 +12,24 @@
     "data:update": "tsx tools/ingest/index.ts",
     "r2:backup": "tsx tools/data/backup.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx ./src/lib/test.ts && vitest run"
+    "test": "vitest run",
+    "test:ui": "playwright test"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.758.0",
-    "@fontsource/kosugi-maru": "^5.2.5",
+    "aomaru": "github:Suzu-Gears/aomaru#v0.1.0",
     "ffmpeg-static": "^5.3.0",
-    "fitty": "^2.4.2",
-    "pwa-app-update": "github:Suzu-Gears/pwa-app-update#v0.1.2"
+    "pwa-app-update": "github:Suzu-Gears/pwa-app-update#v0.1.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@fontsource/kosugi-maru": "^5.3.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.13.4",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
     "prettier": "^3.5.1",
     "prettier-plugin-organize-imports": "^4.1.0",
     "tsx": "^4.19.2",

@@ -1,0 +1,46 @@
+@layer ui {
+  .name {
+    line-break: strict;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+
+  /* 隣の名前とつながって見えないようにする余白。途中で折る名前には要らない */
+  .name:not(.wrap) {
+    padding-inline: var(--name-pad, 0);
+  }
+
+  .part {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  /* 全角の括弧は外側の半分が空いている。詰めて、見た目を中央に置く */
+  .paren {
+    margin-inline: -0.45em;
+  }
+
+  .wrap {
+    text-wrap: balance;
+    word-break: break-all;
+  }
+
+  .wrap .part {
+    display: var(--name-part, inline);
+    margin-inline: 0;
+    white-space: normal;
+  }
+
+  @container (max-width: 109px) {
+    .wrapNarrow {
+      text-wrap: balance;
+      word-break: break-all;
+    }
+
+    .wrapNarrow .part {
+      display: inline;
+      margin-inline: 0;
+      white-space: normal;
+    }
+  }
+}

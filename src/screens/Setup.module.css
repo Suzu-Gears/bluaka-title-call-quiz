@@ -1,0 +1,29 @@
+@layer screen {
+  .form {
+    display: grid;
+    gap: 10px;
+    padding-top: 16px;
+  }
+
+  .form > h2 ~ h2 {
+    margin-top: 6px;
+  }
+
+  .checks {
+    padding: 4px 12px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+  }
+
+  /* 数の欄と入れ替わっても、下がずれないようにする */
+  .problem {
+    display: grid;
+    place-items: center;
+    min-height: 52px;
+    padding: 6px 12px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+    color: var(--ba-ink);
+    text-align: center;
+  }
+}

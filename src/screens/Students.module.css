@@ -1,0 +1,7 @@
+@layer screen {
+  /* 一覧は、ほかの画面より端に寄せて広く使う */
+  .roster {
+    margin-inline: -8px;
+    padding-top: 16px;
+  }
+}

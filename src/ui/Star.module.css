@@ -1,0 +1,27 @@
+@layer ui {
+  .star,
+  .lit {
+    flex: none;
+  }
+
+  .star {
+    fill: var(--ba-star-off);
+    stroke: var(--ba-star-off-line);
+  }
+
+  .lit {
+    stroke: var(--ba-star-line);
+  }
+
+  .light {
+    stop-color: var(--ba-star-light);
+  }
+
+  .middle {
+    stop-color: var(--ba-star);
+  }
+
+  .deep {
+    stop-color: var(--ba-star-deep);
+  }
+}

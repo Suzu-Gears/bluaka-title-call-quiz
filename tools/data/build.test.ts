@@ -10,6 +10,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 
+import { parseCatalog } from '@/core/catalog'
+
 import { build } from './build'
 import { folderMedia, type Media } from './media'
 import { dataOf, student } from './testData'
@@ -17,6 +19,7 @@ import { dataOf, student } from './testData'
 const data = dataOf([student({ id: 10000 })])
 const VOICE = 'audio/10000/aru_title.g1.mp3'
 const IMAGE = 'image/10000.webp'
+const CATALOG = 'data/catalog.json'
 const FINAL = 'data/final.json'
 
 let root: string
@@ -48,6 +51,10 @@ it('音声、画像、final.json をそろえる', async () => {
   expect(JSON.parse(await read(FINAL))).toMatchObject({
     builtAt: '2026-12-23',
     entries: [{ Name: 'アル' }],
+  })
+  expect(parseCatalog(JSON.parse(await read(CATALOG)))).toMatchObject({
+    builtAt: '2026-12-23',
+    students: [{ name: 'アル' }],
   })
 })
 
@@ -86,6 +93,7 @@ it('目録に無い音声と画像を、空のフォルダごと消す。ほか�
     'audio/10000',
     VOICE,
     'data',
+    CATALOG,
     FINAL,
     'fonts',
     'fonts/a.woff2',
@@ -103,7 +111,7 @@ it('全員を停止すると、音声と画像が 1 つも残らない', async (
     publicDir,
     '',
   )
-  expect(await everything()).toEqual(['data', FINAL])
+  expect(await everything()).toEqual(['data', CATALOG, FINAL])
 })
 
 it('取った中身が一覧の MD5 と違えば、final.json を書かずに失敗する', async () => {

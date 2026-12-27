@@ -1,0 +1,13 @@
+@layer ui {
+  .head {
+    --face: var(--ba-navy-head);
+    --slant-h: 28px;
+    --slant-r: var(--ba-r-sm);
+
+    display: grid;
+    place-content: center;
+    height: var(--slant-h);
+    color: var(--ba-on-dark);
+    font-size: var(--ba-fs-sm);
+  }
+}

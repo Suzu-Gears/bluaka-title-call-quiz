@@ -1,0 +1,30 @@
+@layer screen {
+  .share {
+    display: grid;
+    gap: 12px;
+  }
+
+  .image {
+    display: grid;
+    place-items: center;
+    min-height: 120px;
+  }
+
+  /* 長い画像でも、下のボタンまで見えるようにする */
+  .image img {
+    max-width: 100%;
+    max-height: 46dvh;
+    border-radius: var(--ba-r-tag);
+    box-shadow: var(--ba-sh-rim);
+  }
+
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: 4px;
+  }
+
+  .buttons > :only-child {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,40 @@
+@layer screen {
+  /* 目盛りでも棒でも同じ高さにする。カードの大きさの計算に入っている */
+  .ticks {
+    display: grid;
+    align-items: center;
+    height: 26px;
+    /* 上の帯からはみ出す戻るボタンに、人数の字が触れないようにする */
+    padding-top: 6px;
+  }
+
+  .voice {
+    padding-bottom: 12px;
+  }
+
+  /* カードの大きさの計算で、下に空ける高さ */
+  .withRate {
+    --choice-foot: 28px;
+  }
+
+  .rate {
+    min-height: 28px;
+    padding-top: 10px;
+    color: var(--ba-ink);
+    line-height: 18px;
+    text-align: center;
+  }
+
+  /* 低い画面では、下の余白 16px に重ねる */
+  @media (max-height: 700px) {
+    .withRate {
+      --choice-foot: 6px;
+    }
+
+    .rate {
+      min-height: 22px;
+      margin-bottom: -16px;
+      padding-top: 4px;
+    }
+  }
+}

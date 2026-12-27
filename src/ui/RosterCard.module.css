@@ -1,0 +1,134 @@
+@layer ui {
+  .card {
+    position: relative;
+  }
+
+  /* 影は、切り抜く台紙の外側に付ける */
+  .photo {
+    display: block;
+    border-radius: 5px;
+    filter: drop-shadow(0 0 0.7px #aab2b6)
+      drop-shadow(0 0 1px rgba(0, 0, 0, 0.18));
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .photo {
+      transition: transform var(--ba-t-press);
+    }
+
+    .card:hover .photo {
+      transform: scale(1.05);
+    }
+  }
+
+  /* 右下の切れ込みは余白の 2 倍まで。それより大きいと画像に掛かる */
+  .paper {
+    --image-r: 2px;
+    position: relative;
+    display: block;
+    padding: 4px;
+    border-radius: 5px;
+    background: var(--paper, var(--ba-white));
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - 8px),
+      calc(100% - 8px) 100%,
+      0 100%
+    );
+  }
+
+  /* ゲームのレベルの帯と同じく、絵の下の 18.7% に重ねる */
+  .cv {
+    position: absolute;
+    inset: auto 4px 4px;
+    container-type: size;
+    display: grid;
+    place-items: center;
+    height: calc((100% - 8px) * 0.187);
+    border-radius: 0 0 2px 2px;
+    background: var(--ba-photo-band);
+    color: var(--ba-on-dark);
+    white-space: nowrap;
+  }
+
+  /* 「CV.」は 1.6 字分。長い名前は、1 行に入るまで字を小さくする */
+  .cv > span {
+    font-size: min(
+      var(--ba-fs-body),
+      calc((100cqi - 4px) / (var(--length) + 1.6))
+    );
+    line-height: 1;
+  }
+
+  /* 押せる範囲は 44px 角。見た目は、写真の右上の小さな札 */
+  .version {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: start;
+    justify-content: end;
+    min-width: 44px;
+    height: 44px;
+    padding: 7px;
+  }
+
+  .version:focus-visible {
+    outline: none;
+  }
+
+  .versionLabel {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    padding: 0 6px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 11px;
+    background: var(--ba-photo-band);
+    color: var(--ba-on-dark);
+    font-size: var(--ba-fs-body);
+    line-height: 20px;
+  }
+
+  .version:focus-visible .versionLabel {
+    outline: 3px solid var(--ba-focus);
+    outline-offset: 1px;
+  }
+
+  .version svg {
+    color: var(--ba-cyan);
+  }
+
+  .caption {
+    margin-top: 5px;
+    color: var(--caption-ink, var(--ba-text-sub));
+    line-height: 18px;
+  }
+
+  .playing {
+    --paper: var(--ba-cyan);
+    --caption-ink: var(--ba-ink);
+  }
+
+  /* 名前の下の黄色い線。折り返しても行ごとに引く */
+  .marker {
+    background: linear-gradient(var(--ba-yellow-name), var(--ba-yellow-name)) 0
+      100% / 100% 3px no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .mute {
+    margin-left: 0.2em;
+    line-height: 1;
+  }
+
+  /* 幅 320px の画面では 7 字が 1 行に入らない。ここを入れ物にすると、
+     StudentName の fitNarrow が効く */
+  @media (max-width: 340px) {
+    .caption {
+      container-type: inline-size;
+    }
+  }
+}

@@ -1,0 +1,129 @@
+@layer ui {
+  .roster {
+    /* 角の丸みは枠だけで付ける。帯も丸めると、画面の上に着いたとき角が残る。
+       hidden だと、帯が上に残らなくなる */
+    overflow: clip;
+    border: 1px solid var(--ba-list-line);
+    border-radius: var(--ba-r-tag);
+    background: var(--ba-list-frame);
+  }
+
+  .top {
+    background: var(--ba-list-frame);
+  }
+
+  .head {
+    margin-bottom: 8px;
+    padding: 8px;
+    border-bottom: 1px solid #5d8ba4;
+    background: var(--ba-list-head);
+  }
+
+  /* 白いページ。上端(.edge)と残り(.page)を上下につなげて、1 枚に見せる */
+  .paper {
+    position: relative;
+    margin-inline: 6px;
+    padding-inline: 7px;
+    /* ノートの点線の罫線。ゲームと同じく、カードの後ろに、カードの端から端まで
+       引く。横線の上に、紙の色の縦じまを重ねて点線にする */
+    background:
+      repeating-linear-gradient(
+          90deg,
+          transparent 0 3px,
+          var(--ba-page) 3px 5px
+        )
+        content-box,
+      linear-gradient(var(--ba-page-rule) 0.7px, transparent 0) 0
+        var(--rule-top, 0) / 100% 21px content-box,
+      var(--ba-page);
+  }
+
+  /* 端から 4px 内側の細い線 */
+  .paper::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid var(--ba-page-line);
+    pointer-events: none;
+  }
+
+  .edge {
+    --rule-top: 12px;
+
+    min-height: 8px;
+    border-radius: var(--ba-r-sm) var(--ba-r-sm) 0 0;
+  }
+
+  .edge::before {
+    bottom: 0;
+    border-bottom: 0;
+  }
+
+  /* 下を通るカードを、薄れさせて消す */
+  .edge::after {
+    content: '';
+    position: absolute;
+    inset: 100% 5px auto;
+    height: 12px;
+    background: linear-gradient(var(--ba-page), transparent);
+    pointer-events: none;
+  }
+
+  /* ゲームと同じく、短くして真ん中に置く。案内の文がちょうど入る幅 */
+  .search {
+    max-width: 276px;
+    margin-inline: auto;
+    padding-top: 5px;
+  }
+
+  /* 上の余白は、止まっているときにカードへ .edge::after が掛からない高さ */
+  .page {
+    display: grid;
+    /* 3 列以上。拡大表示などで、名前の 1 行に 6 字が入る 76px を
+       下回るときだけ減らす */
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(clamp(76px, (100% - 16px) / 3, 104px), 1fr)
+    );
+    gap: 12px 8px;
+    align-items: start;
+    margin-bottom: 6px;
+    padding-block: 12px;
+    border-radius: 0 0 var(--ba-r-sm) var(--ba-r-sm);
+  }
+
+  .page::before {
+    top: 0;
+    border-top: 0;
+  }
+
+  .empty {
+    grid-column: 1 / -1;
+    padding: 40px 8px;
+    color: var(--ba-ink);
+    text-align: center;
+  }
+
+  /* 横向きのスマートフォンでは、生徒が見える高さを優先して、上に残さない */
+  @media (height >= 480px) {
+    .top {
+      position: sticky;
+      top: calc(var(--ba-h-bar) + var(--sat));
+      z-index: 1;
+    }
+
+    /* Tab で移った先のカードが、帯の後ろに隠れないようにする。html の
+       scroll-padding だと、帯のボタンへ移るたびに一覧が流れてしまう */
+    html:has(.roster .top) {
+      scroll-padding-top: 0;
+    }
+
+    .page button {
+      scroll-margin-top: calc(var(--ba-h-bar) + var(--sat) + 98px);
+    }
+
+    .top:has(.search) + .page button {
+      scroll-margin-top: calc(var(--ba-h-bar) + var(--sat) + 139px);
+    }
+  }
+}

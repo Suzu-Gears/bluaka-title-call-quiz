@@ -1,0 +1,54 @@
+@layer ui {
+  .button {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--ba-cyan);
+    box-shadow:
+      0 0 0 3px var(--ba-white),
+      0 0 0 4px rgba(45, 69, 98, 0.2);
+    color: var(--ba-ink);
+  }
+
+  .button:focus-visible {
+    outline-offset: 5px;
+  }
+
+  /* 白い輪の上を回る */
+  .ring {
+    position: absolute;
+    inset: -3px;
+    fill: none;
+    stroke: var(--ba-blue);
+    stroke-width: 4;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* 止まった 1/4 の線は進み具合に見えるので、1 周の薄い線にする */
+  @media (prefers-reduced-motion: reduce) {
+    .ring {
+      opacity: 0.5;
+    }
+
+    .ring circle {
+      stroke-dasharray: none;
+    }
+  }
+
+  @media (max-height: 700px) {
+    .button {
+      width: 48px;
+      height: 48px;
+    }
+  }
+}

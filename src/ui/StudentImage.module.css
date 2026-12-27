@@ -1,0 +1,11 @@
+@layer ui {
+  .image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 200 / 226;
+    border-radius: var(--image-r, 0);
+    object-fit: contain;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}

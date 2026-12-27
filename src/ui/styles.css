@@ -1,0 +1,8 @@
+/* 入口で最初に読む。layer の順はここだけで決める */
+@layer reset, tokens, base, shared, ui, screen;
+
+@import './fonts/fonts.css';
+/* 英数字のフォント。収録していない文字は M PLUS にフォールバックする */
+@import 'aomaru/medium.css';
+@import './tokens.css';
+@import './base.css';

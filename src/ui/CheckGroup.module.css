@@ -1,0 +1,11 @@
+@layer ui {
+  /* 幅を等分し、字が入らなくなったら折り返す */
+  .group {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .group > * {
+    flex: 1 1 96px;
+  }
+}

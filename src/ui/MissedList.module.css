@@ -1,0 +1,32 @@
+@layer ui {
+  .list {
+    display: grid;
+    /* 幅 375px で 2 組、それより狭いと 1 組ずつになる */
+    grid-template-columns: repeat(auto-fill, minmax(min(157px, 100%), 1fr));
+    gap: 8px;
+  }
+
+  .pair {
+    --result-name-pad: 2px;
+    /* 2 人の名前が近いので、1 行に入らない衣装名は、名前の後で必ず折る。
+       途中で折ると「ヒフミ（レーアズサ（レー」と、つながって読める */
+    --name-part: inline-block;
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 88px));
+    gap: 10px;
+    justify-content: center;
+    /* 右は、角に載る○×の分だけ広く空ける */
+    padding: 6px 10px 8px 6px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-seg-off);
+  }
+
+  .label {
+    margin: 0 -4px 9px;
+    color: var(--ba-ink);
+    letter-spacing: -0.02em;
+    text-align: center;
+    white-space: nowrap;
+  }
+}

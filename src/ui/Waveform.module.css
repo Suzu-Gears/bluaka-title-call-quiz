@@ -1,0 +1,18 @@
+@layer ui {
+  .wave {
+    display: block;
+    width: 100%;
+    height: 42px;
+    fill: var(--ba-wave-rest);
+  }
+
+  .heard {
+    fill: var(--ba-wave);
+  }
+
+  @media (max-height: 700px) {
+    .wave {
+      height: 28px;
+    }
+  }
+}

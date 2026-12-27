@@ -1,0 +1,9 @@
+@layer screen {
+  .notice {
+    padding: 10px 14px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+    box-shadow: var(--ba-sh-rim);
+    color: var(--ba-ng);
+  }
+}

@@ -1,0 +1,17 @@
+@layer ui {
+  .row {
+    position: relative;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--ba-text-hint);
+  }
+
+  .done {
+    color: var(--ba-text);
+  }
+
+  .goal {
+    flex: 1;
+  }
+}
