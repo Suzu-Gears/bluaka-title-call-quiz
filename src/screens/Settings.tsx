@@ -31,6 +31,7 @@ import { linkStore, startFromZero } from '@/state/sync'
 import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
 import { CheckBox } from '@/ui/CheckBox'
+import { ConfirmWindow } from '@/ui/ConfirmWindow'
 import { FactRow } from '@/ui/FactRow'
 import { ProgressBar } from '@/ui/ProgressBar'
 import { SectionHead } from '@/ui/SectionHead'
@@ -122,36 +123,25 @@ const RecordsFile = () => {
           0に戻す
         </Button>
       </div>
-      <Window
+      <ConfirmWindow
         open={confirming}
         title="記録を0に戻す"
+        action="0に戻す"
+        onConfirm={() => {
+          void startFromZero()
+          close()
+          showToast('記録を0に戻しました')
+        }}
         onClose={close}
-        actions={
-          <>
-            <Button variant="plain" size="md" onClick={close}>
-              キャンセル
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                void startFromZero()
-                close()
-                showToast('記録を0に戻しました')
-              }}
-            >
-              0に戻す
-            </Button>
-          </>
-        }
       >
         <p>
           {passphrase
-            ? '同期中のすべての端末の記録を消しますか？'
-            : '記録をすべて消しますか？'}
+            ? '同期中のすべての端末の記録を削除しますか？'
+            : '記録をすべて削除しますか？'}
           <br />
           元に戻せません。
         </p>
-      </Window>
+      </ConfirmWindow>
       {loading && (
         <LoadWindow
           onLoad={(records) => {
@@ -162,20 +152,11 @@ const RecordsFile = () => {
         />
       )}
       {loaded && (
-        <Window
-          open
+        <ConfirmWindow
           title="記録の読み込み"
+          action="読み込む"
+          onConfirm={() => add(loaded)}
           onClose={closeLoaded}
-          actions={
-            <>
-              <Button variant="plain" size="md" onClick={closeLoaded}>
-                キャンセル
-              </Button>
-              <Button variant="secondary" onClick={() => add(loaded)}>
-                読み込む
-              </Button>
-            </>
-          }
         >
           <p>
             {loaded.count}人の記録を今の記録に追加しますか？
@@ -186,7 +167,7 @@ const RecordsFile = () => {
           {loaded.unknown > 0 && (
             <p>名前が一致しない{loaded.unknown}人は追加されません。</p>
           )}
-        </Window>
+        </ConfirmWindow>
       )}
     </>
   )
@@ -411,9 +392,9 @@ const Downloads = () => {
 const Repair = () => {
   const showToast = useToast()
   const [busy, setBusy] = useState(false)
-  const [confirming, setConfirming] = useState(false)
+  const [confirming, setConfirming] = useState<'cache' | 'data'>()
   const { passphrase } = useStore(linkStore)
-  /** 初期化をやめたか。通信を待っている間に、閉じたり離れたりしたらやめる。 */
+  /** やめたか。通信を待っている間に、閉じたり離れたりしたらやめる。 */
   const cancelled = useRef(false)
   const cancel = () => {
     cancelled.current = true
@@ -421,83 +402,104 @@ const Repair = () => {
   useEffect(() => cancel, [])
   const close = () => {
     cancel()
-    setConfirming(false)
+    setConfirming(undefined)
   }
 
-  /** 消せたら true。 */
-  const clear = async (isCancelled = () => false) => {
+  /** 消せたら true。消し始めた後にやめても、キャッシュは戻らないので true。 */
+  const clear = async () => {
+    cancelled.current = false
+    const isCancelled = () => cancelled.current
     setBusy(true)
     const cleared = await clearCaches(isCancelled)
     setBusy(false)
     if (cleared) {
       recheckDownloads()
     } else if (!isCancelled()) {
-      showToast('通信できないときは消せません', { failed: true })
+      showToast('通信できないため削除できません', { failed: true })
     }
     return cleared
   }
 
   const clearOnly = async () => {
     if (await clear()) {
-      showToast('キャッシュを消しました')
+      close()
+      showToast('キャッシュを削除しました')
     }
   }
 
   const reset = async () => {
-    cancelled.current = false
-    const isCancelled = () => cancelled.current
-    if ((await clear(isCancelled)) && !isCancelled()) {
-      clearStorage()
-      history.replaceState(null, '')
-      location.reload()
+    if (!(await clear())) return
+    if (cancelled.current) {
+      showToast('キャッシュを削除しました')
+      return
     }
+    clearStorage()
+    history.replaceState(null, '')
+    location.reload()
   }
 
   return (
     <section className={css.section}>
       <SectionHead>困ったとき</SectionHead>
-      <p className={css.note}>キャッシュを消しても記録は残ります。</p>
       <div className={css.buttons}>
         <Button
           variant="plain"
           disabled={busy}
-          onClick={() => void clearOnly()}
+          onClick={() => setConfirming('cache')}
         >
-          キャッシュを消す
+          キャッシュクリア
         </Button>
         <Button
           variant="plain"
           disabled={busy}
-          onClick={() => setConfirming(true)}
+          onClick={() => setConfirming('data')}
         >
-          この端末を初期化
+          データ初期化
         </Button>
       </div>
-      <Window
-        open={confirming}
-        title="この端末を初期化"
+      <ConfirmWindow
+        open={confirming === 'cache'}
+        title="キャッシュクリア"
+        action="OK"
+        disabled={busy}
+        onConfirm={() => void clearOnly()}
         onClose={close}
-        actions={
-          <>
-            <Button variant="plain" size="md" onClick={close}>
-              キャンセル
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => void reset()}
-            >
-              初期化する
-            </Button>
-          </>
-        }
       >
         <p>
-          記録・設定・クイズをすべて消しますか？
+          キャッシュデータを削除し
           <br />
-          元に戻せません。{passphrase && 'クラウドの記録は残ります。'}
+          必要なデータを再度ダウンロードします。
+          <br />
+          （記録や設定は削除されません）
         </p>
-      </Window>
+        <small>※オフライン用の音声と画像も削除されます。</small>
+        <p>実行しますか？</p>
+      </ConfirmWindow>
+      <ConfirmWindow
+        open={confirming === 'data'}
+        title="データ初期化"
+        action="OK"
+        disabled={busy}
+        onConfirm={() => void reset()}
+        onClose={close}
+      >
+        <p>
+          記録・設定・挑戦状・{passphrase && <br />}
+          作ったクイズ{passphrase && '・合言葉'}を
+          <br />
+          この端末から削除します。
+          <br />
+          元に戻せません。
+          {passphrase && (
+            <>
+              <br />
+              （クラウドの記録は削除されません）
+            </>
+          )}
+        </p>
+        {passphrase && <small>※同期の再開には合言葉が必要です。</small>}
+        <p>実行しますか？</p>
+      </ConfirmWindow>
     </section>
   )
 }

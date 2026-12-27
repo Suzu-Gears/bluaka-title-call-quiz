@@ -4,8 +4,8 @@ import { resultOf, type Round } from '@/core/round'
 import { back } from '@/state/nav'
 import { next, passSilent } from '@/state/quiz'
 import { Button } from '@/ui/Button'
+import { ConfirmWindow } from '@/ui/ConfirmWindow'
 import { Ticks, type TickState } from '@/ui/Ticks'
-import { Window } from '@/ui/Window'
 
 import { Page } from './Page'
 import css from './QuestionPage.module.css'
@@ -38,34 +38,23 @@ export const QuestionPage = ({ round, children }: Props) => {
         <Ticks states={ticksOf(round)} />
       </div>
       {children}
-      <Window
+      <ConfirmWindow
         open={leaving}
         title="クイズの中断"
+        action="中断する"
+        onConfirm={() => {
+          // 先に閉じる。二度押しで、2 つ前の画面まで戻らないように
+          setLeaving(false)
+          back()
+        }}
         onClose={() => setLeaving(false)}
-        actions={
-          <>
-            <Button variant="plain" size="md" onClick={() => setLeaving(false)}>
-              キャンセル
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                // 先に閉じる。二度押しで、2 つ前の画面まで戻らないように
-                setLeaving(false)
-                back()
-              }}
-            >
-              中断する
-            </Button>
-          </>
-        }
       >
         <p>
           クイズを中断しますか？
           <br />
           あとで続きから再開できます。
         </p>
-      </Window>
+      </ConfirmWindow>
     </Page>
   )
 }

@@ -1,0 +1,14 @@
+@layer ui {
+  .text {
+    display: grid;
+    gap: 14px;
+    justify-items: center;
+    padding-block: 6px;
+    text-align: center;
+  }
+
+  .text small {
+    color: var(--ba-text-sub);
+    font-size: inherit;
+  }
+}

@@ -397,7 +397,8 @@ test.describe('音声と画像の保存', () => {
     await press(page, '全部保存する')
     await expect(page.getByText('全部保存しました')).toBeVisible()
     await expect(page.getByText('2.0 MB / 2.0 MB')).toBeVisible()
-    await press(page, 'キャッシュを消す')
+    await press(page, 'キャッシュクリア')
+    await press(page, 'OK')
     await expect(page.getByText('0 KB / 2.0 MB')).toBeVisible()
     await expect(page.getByText('全部保存しました')).toHaveCount(0)
     await expect(
@@ -413,8 +414,8 @@ test('設定: 初期化すると、記録も旧版の記録も消える', async 
   })
   expect(await countAnswers(page)).toBe(1)
   await press(page, '設定')
-  await press(page, 'この端末を初期化')
-  await press(page, '初期化する')
+  await press(page, 'データ初期化')
+  await press(page, 'OK')
   await expect(page.getByRole('button', { name: '検索' })).toBeVisible()
   expect(await countAnswers(page)).toBe(0)
   expect(await readSaved(page, 'settings')).toBeNull()
@@ -429,9 +430,9 @@ test('設定: 通信できないときは、アプリを開けなくならない
   await expect(page.getByText('オンライン')).toBeVisible()
   await context.setOffline(true)
   await expect(page.getByText('オフライン', { exact: true })).toBeVisible()
-  await press(page, 'この端末を初期化')
-  await press(page, '初期化する')
-  await expect(page.getByText('通信できないときは消せません')).toBeVisible()
+  await press(page, 'データ初期化')
+  await press(page, 'OK')
+  await expect(page.getByText('通信できないため削除できません')).toBeVisible()
   expect(await readSaved(page, 'settings')).toMatchObject({ count: 1 })
 })
 
@@ -450,15 +451,44 @@ test('設定: 初期化は、通信を待っている間にもやめられる', 
     await route.fallback()
   })
   await press(page, '設定')
-  await press(page, 'この端末を初期化')
-  await press(page, '初期化する')
+  await press(page, 'データ初期化')
+  await press(page, 'OK')
   await press(page, 'キャンセル')
-  const clear = page.getByRole('button', { name: 'キャッシュを消す' })
+  const clear = page.getByRole('button', { name: 'キャッシュクリア' })
   await expect(clear).toBeDisabled()
   deliver()
   await expect(clear).toBeEnabled()
   expect(await readSaved(page, 'settings')).toMatchObject({ count: 1 })
   expect(await page.evaluate((n) => caches.has(n), cacheName)).toBe(true)
+})
+
+test('設定: キャッシュを消し始めた後にやめても、消えたことを伝える', async ({
+  page,
+}) => {
+  await openApp(page)
+  let started = () => {}
+  const deleting = new Promise<void>((resolve) => (started = resolve))
+  let deliver = () => {}
+  const delivered = new Promise<void>((resolve) => (deliver = resolve))
+  await page.exposeFunction('waitToDelete', () => {
+    started()
+    return delivered
+  })
+  await page.evaluate(() => {
+    CacheStorage.prototype.delete = async () => {
+      await (
+        window as unknown as { waitToDelete(): Promise<void> }
+      ).waitToDelete()
+      return true
+    }
+  })
+  await press(page, '設定')
+  await press(page, 'キャッシュクリア')
+  await press(page, 'OK')
+  await deleting
+  await press(page, 'キャンセル')
+  deliver()
+  await expect(page.getByText('キャッシュを削除しました')).toBeVisible()
 })
 
 test('保存できない端末では、そのことを伝え、最後まで遊べる', async ({
