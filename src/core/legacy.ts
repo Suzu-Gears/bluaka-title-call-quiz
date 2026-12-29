@@ -44,7 +44,7 @@ const toTally = (entry: Record<string, unknown>): Tally => {
 
 export interface LegacyRecords {
   sheet: Sheet
-  /** 目録に無い名前。目録に以前の名前が載れば、次に読んだときに入る。 */
+  /** 生徒データに無い名前。生徒データに以前の名前が載れば、次に読んだときに入る。 */
   unknownNames: string[]
 }
 

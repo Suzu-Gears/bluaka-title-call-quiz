@@ -117,7 +117,7 @@ describe('新しい生徒', () => {
     },
   )
 
-  it('正しい名前が上書き表に書いてあれば、そのまま足せる', async () => {
+  it('正しい名前が手書きの設定に書いてあれば、そのまま足せる', async () => {
     world.list({ id: YAEKO.id, name: 'Yaeko' })
     world.data.overrides.students[YAEKO.id] = { name: 'ヤエコ' }
     const { ready, reviewed } = await world.ingest()
@@ -300,7 +300,7 @@ describe('名前や声優が変わったとき', () => {
     ])
   })
 
-  it('上書き表で固定してあれば、そのまま足せる', async () => {
+  it('手書きの設定で固定してあれば、そのまま足せる', async () => {
     world.data.overrides.students = {
       10000: { name: 'イチコ' },
       10001: { cv: '声優B' },
@@ -310,7 +310,7 @@ describe('名前や声優が変わったとき', () => {
     expect(reviewed).toEqual([])
   })
 
-  it('声優が空になったら、目録はそのままにして知らせる', async () => {
+  it('声優が空になったら、一覧はそのままにして知らせる', async () => {
     world.list({ id: 10000, name: 'イチコ', cv: '' })
     world.list({ id: 10001, name: 'ココノ' })
     const { changes, troubles } = await world.ingest()
@@ -364,7 +364,7 @@ describe('Id が変わったとき', () => {
 })
 
 describe('SchaleDB から消えたとき', () => {
-  it('目録に残し、承知の仕方を毎回知らせる', async () => {
+  it('一覧に残し、承知の仕方を毎回知らせる', async () => {
     world.unlist(10000)
     const { changes, troubles } = await world.ingest()
     expect(changes).toEqual([])
@@ -394,7 +394,7 @@ describe('SchaleDB から消えたとき', () => {
     expect(await world.ingest()).toMatchObject({ changes: [], troubles: [] })
   })
 
-  it('載せない生徒は、目録にいても何も調べない', async () => {
+  it('載せない生徒は、一覧にいても何も調べない', async () => {
     world.unlist(10000)
     world.list({ id: 10001, name: 'ココノ改', cv: '別の人' })
     world.data.overrides.students = {
@@ -447,7 +447,7 @@ describe('壊れた入力', () => {
 })
 
 describe('R2', () => {
-  it('置いた後で目録に書けなくても、次は何も置かずに同じ所へ着く', async () => {
+  it('置いた後で一覧に書けなくても、次は何も置かずに同じ所へ着く', async () => {
     world.list(YAEKO)
     world.describe(YAEKO.id, {
       name: 'Yaeko',
@@ -462,7 +462,7 @@ describe('R2', () => {
     expect(world.placed).toEqual([])
   })
 
-  it('目録にある音声が無ければ知らせ、ほかは進める', async () => {
+  it('一覧にある音声が無ければ知らせ、ほかは進める', async () => {
     world.stored.delete('audio/10000/ichiko_title.g1.mp3')
     world.sing(10000, 'ichiko_title', sound(777))
     world.release(YAEKO, 'ch0358_title')
@@ -506,7 +506,7 @@ describe('R2', () => {
   })
 })
 
-describe('上書き表の書き間違い', () => {
+describe('手書きの設定の書き間違い', () => {
   it('どこにも当たらないキーを知らせる。skip は断ったという意味なので、断った音声の exclude と同じく知らせない', async () => {
     world.stored.set('audio/10000/ichiko_title.g7.mp3', sound(777))
     world.data.overrides.students = {
@@ -550,7 +550,7 @@ describe('上書き表の書き間違い', () => {
 })
 
 describe('1 人ずつ増えていくとき', () => {
-  it('毎回 1 人が増え、まとめて入れたときと同じ目録になる', async () => {
+  it('毎回 1 人が増え、まとめて入れたときと同じ一覧になる', async () => {
     const newcomers = [
       { id: 20061, name: 'カスミ（水着）', clipId: 'ch0328_title' },
       { id: 10151, name: 'アンナ', clipId: 'ch0320_title' },

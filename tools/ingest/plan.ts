@@ -23,7 +23,7 @@ export interface LatestClip {
 }
 
 export interface Newcomer {
-  /** 目録に足す行。音声はまだ無い。 */
+  /** 一覧に足す行。音声はまだ無い。 */
   record: StudentRecord
   /** SchaleDB での同じ生徒。形態が分かれる生徒は 2 件以上。 */
   sources: SchaleStudent[]
@@ -31,11 +31,11 @@ export interface Newcomer {
 }
 
 export interface Work {
-  /** 目録にいない生徒。 */
+  /** 一覧にいない生徒。 */
   newcomers: Newcomer[]
-  /** 目録にあるのに、置いていないファイル。 */
+  /** 一覧にあるのに、置いていないファイル。 */
   missing: string[]
-  /** 目録の生徒のために置く画像。別の Id で載っている分も、人が forms に書く前に置く。 */
+  /** 一覧の生徒のために置く画像。別の Id で載っている分も、人が forms に書く前に置く。 */
   images: { id: StudentId; name: string }[]
   /** 音声がまだ無い生徒と、見つかった音声を人が見る理由。 */
   silent: { student: StudentRecord; review: string[] }[]
@@ -60,7 +60,7 @@ export interface WorkInput {
   today: string
 }
 
-/** 目録の生徒と、SchaleDB での同じ生徒。 */
+/** 一覧の生徒と、SchaleDB での同じ生徒。 */
 interface Match {
   student: StudentRecord
   source: SchaleStudent
@@ -106,7 +106,7 @@ const matchStudents = (
   })
 }
 
-/** 目録にあるものが SchaleDB から大きく欠けていたら、入力の方を疑って止める。 */
+/** 一覧にあるものが SchaleDB から大きく欠けていたら、入力の方を疑って止める。 */
 const findLost = (
   students: StudentRecord[],
   matches: Match[],
@@ -145,13 +145,13 @@ const describeNamesake = (
   // 画像が R2 に無いまま forms に書くと、ビルドが失敗する
   const hasImages = ids.every((id) => stored.has(imageFile(id)))
   return [
-    `${student.name} はもう目録にいますが、SchaleDB に別の Id（${ids}）でも載っています。どちらかを書くまで、新しい音声は出しません。`,
+    `${student.name} はもう一覧にいますが、SchaleDB に別の Id（${ids}）でも載っています。どちらかを書くまで、新しい音声は出しません。`,
     `Id が変わったのなら、overrides.json の students["${student.id}"].schaledbIds に [${ids}] を書いてください。`,
     `形態が増えたのなら、${hasImages ? '' : '先に y と答えて画像を R2 に置き、そのあと '}students.json の ${student.name} に "forms":[${[...formsOf(student), ...ids]}] を書いてください`,
   ].join('')
 }
 
-/** 目録に足す行。声優が空の間は、人が書いたもので足せる。 */
+/** 一覧に足す行。声優が空の間は、人が書いたもので足せる。 */
 const toRecord = (
   sources: SchaleStudent[],
   { overrides, today }: WorkInput,
@@ -187,7 +187,7 @@ const findNewcomers = (input: WorkInput) => {
     .sort((a, b) => a.order - b.order)
 
   const found: Omit<Newcomer, 'review'>[] = []
-  /** 目録の生徒 → 別の Id で載っているもの。 */
+  /** 一覧の生徒 → 別の Id で載っているもの。 */
   const relisted = new Map<StudentRecord, SchaleStudent[]>()
   const notes: string[] = []
   const troubles: string[] = []
@@ -277,7 +277,7 @@ const findMissing = ({ ledger, overrides, stored }: WorkInput) => {
   )
   if (missing.length > MAX_LOST) {
     throw new Error(
-      `目録にあるファイルが ${missing.length} 件、R2 にありません（${someOf(missing)}）。R2 のアクセスキーとバケット名を確かめてください`,
+      `一覧にあるファイルが ${missing.length} 件、R2 にありません（${someOf(missing)}）。R2 のアクセスキーとバケット名を確かめてください`,
     )
   }
   return missing
@@ -286,12 +286,12 @@ const findMissing = ({ ledger, overrides, stored }: WorkInput) => {
 export const describeMissing = (missing: string[]): string[] =>
   missing.length > 0
     ? [
-        `目録にあるファイルが ${missing.length} 件、R2 にありません（${someOf(missing)}）。このままでは次のビルドが失敗します。バックアップか手元から、同じ名前で R2 に置いてください`,
+        `一覧にあるファイルが ${missing.length} 件、R2 にありません（${someOf(missing)}）。このままでは次のビルドが失敗します。バックアップか手元から、同じ名前で R2 に置いてください`,
       ]
     : []
 
 const describeLost = ({ id, name }: StudentRecord) =>
-  `${name} が SchaleDB から消えました。目録に残り、公開も続きます。承知したら overrides.json の students["${id}"].gone に理由を書いてください`
+  `${name} が SchaleDB から消えました。一覧に残り、公開も続きます。承知したら overrides.json の students["${id}"].gone に理由を書いてください`
 
 const describeEmptyCv = ({ student, source }: Match, overrides: Overrides) =>
   source.cv || overrides.students[student.id]?.cv
@@ -396,7 +396,7 @@ export const reviewVoice = (
   return review
 }
 
-/** 上書き表の書き間違いと、足りない読み。人が見る分まで当てた目録で調べる。 */
+/** 手書きの設定の書き間違いと、足りない読み。人が見る分まで当てた一覧で調べる。 */
 export const checkOverrides = (
   ledger: Ledger,
   overrides: Overrides,
@@ -411,7 +411,7 @@ export const checkOverrides = (
   const strayStudents = Object.entries(overrides.students)
     .filter(([id, { skip }]) => !skip && !ids.has(id))
     .map(([id]) => `students["${id}"]`)
-  // 断った音声は目録に無いが、R2 には置いてある
+  // 断った音声は一覧に無いが、R2 には置いてある
   const refused = new Set(
     [...stored].filter(isVoiceFile).map((file) => parseFile(file).ref),
   )
@@ -426,7 +426,7 @@ export const checkOverrides = (
   return [
     ...[...strayStudents, ...strayClips].map(
       (key) =>
-        `overrides.json の ${key} にあたるものが目録にありません。書き間違いか、まだ足していない生徒・音声です`,
+        `overrides.json の ${key} にあたるものが一覧にありません。書き間違いか、まだ足していない生徒・音声です`,
     ),
     ...unreadable.map(
       ({ name, reading = name }) =>

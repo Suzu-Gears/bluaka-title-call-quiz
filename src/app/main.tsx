@@ -21,14 +21,14 @@ import { startSync } from '@/state/sync'
 import { App } from './App'
 import { heckleInspectors } from './consoleEasterEgg'
 
-/** 裏に回ってからこの時間（ms）が過ぎて戻ったら、新しい目録を探す。 */
+/** 裏に回ってからこの時間（ms）が過ぎて戻ったら、新しい生徒データを探す。 */
 const RECHECK_AFTER = 60 * 60 * 1000
 
 const isInQuiz = () => placeStore.get().screen === 'quiz'
 
 unlockOnFirstPress()
 
-// 目録がそろったとき、入れ替わったときに、記録と途中の回を開き直す
+// 生徒データがそろったとき、入れ替わったときに、記録と途中の回を開き直す
 rollStore.subscribe(() => {
   const roll = rollStore.get()
   if (typeof roll !== 'string') {

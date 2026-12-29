@@ -81,7 +81,7 @@ it('同じ中身なら取り直さず、違うものだけを取る', async () =
   expect(await read(IMAGE)).toBe('画像')
 })
 
-it('目録に無い音声と画像を、空のフォルダごと消す。ほかには触らない', async () => {
+it('一覧に無い音声と画像を、空のフォルダごと消す。ほかには触らない', async () => {
   await put('audio/99999/old_title.g1.mp3', '')
   await put('audio/10000/ichiko_title.mp3', '')
   await put('image/99999.webp', '')

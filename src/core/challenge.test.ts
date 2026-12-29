@@ -14,7 +14,7 @@ import {
 } from './challenge'
 import { planChallenge } from './challengePlan'
 
-/** 5 人とも今の目録にいる。 */
+/** 5 人とも今の生徒データにいる。 */
 const V1_STUDENTS = [10005, 10010, 13004, 13008, 23005]
 
 /** 1 問も欠けずに開けた中身。 */

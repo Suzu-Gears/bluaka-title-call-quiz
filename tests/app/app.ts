@@ -38,7 +38,7 @@ export interface Options {
   students?: Student[]
 }
 
-/** 目録・音声・画像を差し替えて開く。最初の 1 回だけ、保存の中身も用意する。 */
+/** 生徒データ・音声・画像を差し替えて開く。最初の 1 回だけ、保存の中身も用意する。 */
 export const openApp = async (
   page: Page,
   { settings, saved = {}, students = catalog.students }: Options = {},

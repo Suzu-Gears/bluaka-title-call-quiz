@@ -32,7 +32,7 @@ export interface StudentRecord {
   forms?: StudentId[]
   collab?: true
   formerNames?: string[]
-  /** 目録に入れた日（日本時間）。最初の移行で入れた生徒には無い。作り直した画面の NEW の表示に使う予定。 */
+  /** 一覧に入れた日（日本時間）。最初の移行で入れた生徒には無い。作り直した画面の NEW の表示に使う予定。 */
   since?: string
   /** 空なら音声待ち。 */
   clips: ClipRecord[]
@@ -52,9 +52,9 @@ export interface StudentOverride {
   schaledbIds?: StudentId[]
   /** wiki のページの名前。英語名から見つからないときに書く。 */
   wiki?: string
-  /** 載せない理由。まだ目録にいない生徒にも書ける。 */
+  /** 載せない理由。まだ一覧にいない生徒にも書ける。 */
   skip?: string
-  /** SchaleDB から消えたのを承知している理由。目録には残る。 */
+  /** SchaleDB から消えたのを承知している理由。一覧には残る。 */
   gone?: string
 }
 

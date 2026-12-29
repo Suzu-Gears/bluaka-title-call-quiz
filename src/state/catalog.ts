@@ -13,7 +13,7 @@ import { readSaved, save } from '@/platform/storage'
 
 import { createStore } from '@/store'
 
-/** 目録と、そこから作る索引。 */
+/** 生徒データと、そこから作る索引。 */
 export interface Roll {
   builtAt: string
   /** 実装された順。音声の無い生徒もいる。 */
@@ -26,7 +26,7 @@ export interface Roll {
 
 export const rollStore = createStore<Roll | 'loading' | 'failed'>('loading')
 
-/** 出題中に届いた目録。生徒の並びが途中で変わらないよう、終わるまで待つ。 */
+/** 出題中に届いた生徒データ。生徒の並びが途中で変わらないよう、終わるまで待つ。 */
 let waiting: Catalog | null = null
 
 const adopt = ({ builtAt, students }: Catalog) =>
@@ -38,7 +38,7 @@ const adopt = ({ builtAt, students }: Catalog) =>
     names: indexNames(students),
   })
 
-/** 待たせていた目録があれば入れ替える。 */
+/** 待たせていた生徒データがあれば入れ替える。 */
 export const adoptWaiting = (): void => {
   if (waiting) {
     adopt(waiting)
@@ -59,7 +59,7 @@ const fetchCatalog = async (): Promise<Catalog | null> => {
   }
 }
 
-/** 今の目録を取りに行く。取れなければ、手元のものを使い続ける。 */
+/** 今の生徒データを取りに行く。取れなければ、手元のものを使い続ける。 */
 export const refreshCatalog = async (isBusy: () => boolean): Promise<void> => {
   const current = rollStore.get()
   if (current === 'failed') {

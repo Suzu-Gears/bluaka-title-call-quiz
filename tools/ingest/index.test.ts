@@ -103,7 +103,7 @@ describe('答え', () => {
 })
 
 describe('答えを聞く前', () => {
-  it('何が増えるかと、選び方を見せる。目録は変えず、音声は手元で聴ける', async () => {
+  it('何が増えるかと、選び方を見せる。一覧は変えず、音声は手元で聴ける', async () => {
     releaseTwo()
     const before = structuredClone(world.data)
     await answer('')
@@ -136,7 +136,7 @@ describe('答えを聞く前', () => {
   })
 })
 
-describe('目録には入らないファイル', () => {
+describe('一覧には入らないファイル', () => {
   it('増えた形態は、先に画像だけを R2 に置く。声は forms を書いてから、主の書き方と一緒に出す', async () => {
     world.list({ id: 10010, name: 'イチコ', cv: '声優A' })
     world.sing(10000, 'ichiko_b_title', sound(10010))

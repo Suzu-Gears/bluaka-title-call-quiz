@@ -37,7 +37,7 @@ it('形態の Id や以前の Id からも引ける', () => {
   expect(mixed.get(studentNamed('ヨツバ').id)?.name).toBe('ヨツバ')
 })
 
-it('知らない形の目録は読まない', () => {
+it('知らない形の生徒データは読まない', () => {
   expect(parseCatalog(catalog)).toBe(catalog)
   expect(parseCatalog({ ...catalog, schema: 2 })).toBeNull()
   expect(parseCatalog({ schema: 1 })).toBeNull()

@@ -29,7 +29,7 @@ describe('足すものの 1 行目', () => {
     )
   })
 
-  it('上書き表で固定した名前や声優なら、画面は変わらないと書く', async () => {
+  it('手書きの設定で固定した名前や声優なら、画面は変わらないと書く', async () => {
     world.list({ id: 10001, name: 'ココノ', cv: '別の人' })
     world.data.overrides.students[10001] = { cv: '声優B' }
     expect(await show()).toMatch(
@@ -45,7 +45,7 @@ describe('画面に出す文', () => {
     world.describe(20065, { name: 'ムツエ' })
     world.unlist(10005)
     const lost =
-      'ナナセ が SchaleDB から消えました。目録に残り、公開も続きます。承知したら overrides.json の students["10005"].gone に理由を書いてください'
+      'ナナセ が SchaleDB から消えました。一覧に残り、公開も続きます。承知したら overrides.json の students["10005"].gone に理由を書いてください'
     expect(await show(['image/10010.webp']))
       .toBe(`足すもの: ヤエコ、ムツエを追加
   ヤエコ（10156、声優B）
@@ -83,7 +83,7 @@ describe('確かめてから足すもの', () => {
     world.sing(10156, 'ch0358_title', sound(779))
   }
 
-  /** 「次からも出さないなら」に書いてあるとおりに、上書き表へ書く。 */
+  /** 「次からも出さないなら」に書いてあるとおりに、手書きの設定へ書く。 */
   const refuse = (text: string) => {
     const lines = text.matchAll(
       /次からも出さないなら: "(students|clips)" の中に "(.+?)": (.+)$/gm,

@@ -8,7 +8,7 @@ export type Draft = string | (StudentId | null)[]
 /** 1 問の分だけ覚える。of は、どの問題のものか。 */
 export const draftStore = createStore<{ of: string; draft: Draft } | null>(null)
 
-// 目録が替わって今の問題が外れると、同じ番号に次の問題が来る。数でも見分ける
+// 生徒データが替わって今の問題が外れると、同じ番号に次の問題が来る。数でも見分ける
 const keyOf = ({ id, at, questions }: Round) =>
   `${id} ${at} ${questions.length}`
 

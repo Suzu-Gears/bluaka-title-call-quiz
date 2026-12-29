@@ -144,7 +144,7 @@ const adoptLegacy = (saved: Saved, names: NameIndex): Saved => {
   }
 }
 
-/** 目録がそろったときと、入れ替わったときに呼ぶ。 */
+/** 生徒データがそろったときと、入れ替わったときに呼ぶ。 */
 export const openRecords = (names: NameIndex): void => {
   write(adoptLegacy(read(), names))
 }

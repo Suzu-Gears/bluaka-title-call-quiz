@@ -13,7 +13,7 @@ const planOne = (question: ChallengeQuestion, seed = 1) => {
   return { question: questions[0], ...counts }
 }
 
-describe('今の目録で組む', () => {
+describe('今の生徒データで組む', () => {
   const ichiko = studentNamed('イチコ').id
   const niina = studentNamed('ニイナ').id
   const itsuko = studentNamed('イツコ').id

@@ -554,7 +554,7 @@ test.describe('つづきから', () => {
     expect(await countAnswers(page)).toBe(1)
   })
 
-  test('目録の控えが無くても、途中のクイズを開ける', async ({ page }) => {
+  test('生徒データの控えが無くても、途中のクイズを開ける', async ({ page }) => {
     await openApp(page, { settings: { count: 3 } })
     await start(page)
     await page.evaluate(() =>

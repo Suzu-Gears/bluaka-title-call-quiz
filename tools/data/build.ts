@@ -50,7 +50,7 @@ export const build = async (
   if (missing.length > 0) {
     throw new Error(
       [
-        `R2（MEDIA_DIR があればそのフォルダ）に、目録のファイルが ${missing.length} 件ありません`,
+        `R2（MEDIA_DIR があればそのフォルダ）に、生徒の一覧にあるファイルが ${missing.length} 件ありません`,
         ...missing,
       ].join('\n  '),
     )

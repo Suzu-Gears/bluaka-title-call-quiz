@@ -1,6 +1,6 @@
 import type { Data, Overrides, StudentRecord } from './ledger'
 
-/** テストで使う小さな目録。違う所だけを渡して作る。 */
+/** テストで使う小さな生徒データ。違う所だけを渡して作る。 */
 
 export const student = (
   part: Partial<StudentRecord> & { id: number },

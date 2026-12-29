@@ -58,10 +58,10 @@ const summaryOf = (ledger: Ledger, changes: Change[]): string => {
     ...phrase(added, 'を追加'),
     ...phrase(voiced, 'の音声を追加'),
     ...phrase(edits.filter(needsReview), 'の名前か声優を更新'),
-    // 確かめなくてよいのは、変わった所を全部、上書き表で固定してあるときだけ
+    // 確かめなくてよいのは、変わった所を全部、手書きの設定で固定してあるときだけ
     ...phrase(
       edits.filter((edit) => !needsReview(edit)),
-      'の SchaleDB での名前か声優を記録（上書き表で固定してあるので、画面は変わらない）',
+      'の SchaleDB での名前か声優を記録（手書きの設定で固定してあるので、画面は変わらない）',
     ),
     ...(confirms.length > 0
       ? [
@@ -71,7 +71,7 @@ const summaryOf = (ledger: Ledger, changes: Change[]): string => {
   ].join('、')
 }
 
-/** 確かめるときに開く所。current は、「足すもの」まで入れた目録での同じ生徒。 */
+/** 確かめるときに開く所。current は、「足すもの」まで入れた一覧での同じ生徒。 */
 const sourcesOf = (
   change: Reviewed,
   current: StudentRecord | undefined,
@@ -136,7 +136,7 @@ const refusalsOf = (
   if (change.kind === 'add') {
     return [jsonLine('students', change.record.id, { skip: '載せない理由' })]
   }
-  // まだ目録にいない生徒なら、skip だけで音声も断れる
+  // まだ一覧にいない生徒なら、skip だけで音声も断れる
   if (!current) {
     return []
   }
@@ -157,7 +157,7 @@ const section = (title: string, lines: string[]): string[] =>
     ? [[title, ...lines.map((line) => `  ${line}`)].join('\n')]
     : []
 
-/** ledger は「足すもの」まで入れた目録。 */
+/** ledger は「足すもの」まで入れた一覧。 */
 const reviewLines = (ledger: Ledger, reviewed: Reviewed[]): string[] => {
   const after = applyChanges(ledger, reviewed)
   return [...new Set(reviewed.map(idOf))].flatMap((id) => {
@@ -192,7 +192,7 @@ const reviewLines = (ledger: Ledger, reviewed: Reviewed[]): string[] => {
   })
 }
 
-/** 見つかったことの全部。others は、目録には入らず R2 に置くだけのファイル。 */
+/** 見つかったことの全部。others は、一覧には入らず R2 に置くだけのファイル。 */
 export const describeResult = (
   ledger: Ledger,
   { changes, notes, troubles }: Result,

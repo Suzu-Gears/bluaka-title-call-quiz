@@ -36,7 +36,7 @@ const overridesJson = (part: object = {}) =>
   })
 
 describe('students.json の検査', () => {
-  it('正しい目録は、書き出しても 1 人 1 行のまま同じ中身になる', () => {
+  it('正しい一覧は、書き出しても 1 人 1 行のまま同じ中身になる', () => {
     const written = formatLedger(parseLedger(ledgerJson(ichiko, mutsue)))
     expect(written.split('\n')[4]).toBe(`    ${JSON.stringify(mutsue)}`)
     expect(formatLedger(parseLedger(written))).toBe(written)
@@ -201,7 +201,7 @@ describe('overrides.json の検査', () => {
   })
 })
 
-it('まだ目録に無い生徒と音声への直しは、先に書いておける', () => {
+it('まだ一覧に無い生徒と音声への直しは、先に書いておける', () => {
   const { overrides } = parseData(
     ledgerJson(ichiko),
     overridesJson({

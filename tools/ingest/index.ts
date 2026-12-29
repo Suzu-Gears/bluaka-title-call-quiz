@@ -78,7 +78,7 @@ const filesOf = (change: Change): string[] => {
   }
 }
 
-/** 見せて、答えを聞き、音声と画像を R2 に置く。目録が変わらなければ null。 */
+/** 見せて、答えを聞き、音声と画像を R2 に置く。一覧が変わらなければ null。 */
 export const update = async ({
   data,
   web,

@@ -63,7 +63,7 @@ describe('音声があるとき', () => {
     expect(await findTitleCall(web, nanase, TODAY)).not.toBeNull()
   })
 
-  it('上書き表に書いた名前があれば、それで探す', async () => {
+  it('手書きの設定に書いた名前があれば、それで探す', async () => {
     const web = webOf({ [PAGE]: page(withVoice), [AUDIO]: ogg })
     const student = { ...yotsuba, english: '', wiki: 'Kokono (Magical)' }
     expect(await findTitleCall(web, student, TODAY)).not.toBeNull()

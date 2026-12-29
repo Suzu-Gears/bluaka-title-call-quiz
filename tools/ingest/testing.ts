@@ -84,8 +84,8 @@ export const summarize = (changes: Change[]) =>
   })
 
 /**
- * 小さな SchaleDB・wiki・R2 と、それに合った目録。
- * 目録には 6 人いて、何も変えなければ取り込みも何も変えない。
+ * 小さな SchaleDB・wiki・R2 と、それに合った生徒データ。
+ * 一覧には 6 人いて、何も変えなければ取り込みも何も変えない。
  */
 export class World {
   /** SchaleDB の 3 つの JSON の中身。キーは生徒の Id。 */
@@ -168,7 +168,7 @@ export class World {
     }
   }
 
-  /** SchaleDB・R2・目録の全部にいる生徒にする。 */
+  /** SchaleDB・R2・一覧の全部にいる生徒にする。 */
   enroll(listing: Listing, clipId: string) {
     const { id, name, cv = '声優B' } = listing
     this.release(listing, clipId)
@@ -228,7 +228,7 @@ export class World {
     return { ...result, ready, reviewed }
   }
 
-  /** 変更を目録に入れる。 */
+  /** 変更を一覧に入れる。 */
   accept(changes: Change[]) {
     this.data.ledger = applyChanges(this.data.ledger, changes)
     this.placed = []

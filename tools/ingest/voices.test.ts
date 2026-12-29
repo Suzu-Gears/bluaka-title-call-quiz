@@ -94,7 +94,7 @@ describe('wiki の音声', () => {
     ])
   })
 
-  it('上書き表に書いた名前のページの音声を使う', async () => {
+  it('手書きの設定に書いた名前のページの音声を使う', async () => {
     world.describe(YAEKO.id, { name: 'YaekoBand', ogg: ogg() })
     const first = await world.ingest()
     expect(first.troubles).toEqual([expect.stringContaining('この生徒の wiki')])

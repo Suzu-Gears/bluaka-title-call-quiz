@@ -16,7 +16,7 @@ export type Arrival =
   | {
       code: string
       challenge: Challenge
-      /** 今の目録で出せる問題の数。 */
+      /** 今の生徒データで出せる問題の数。 */
       playable: number
       missing: number
       replaced: number
@@ -66,7 +66,7 @@ export const openChallenge = async (code: string): Promise<void> => {
 
 export const closeArrival = (): void => arrivalStore.set(null)
 
-/** リンクで届いた挑戦状。目録がそろうまで待たせる。 */
+/** リンクで届いた挑戦状。生徒データがそろうまで待たせる。 */
 let pending: string | null = null
 
 export const openPending = (): void => {

@@ -75,7 +75,7 @@ interface Voice {
   review: string[]
 }
 
-/** 目録と取得元を比べ、足りないものを取って置き、目録の変え方を返す。 */
+/** 一覧と取得元を比べ、足りないものを取って置き、一覧の変え方を返す。 */
 export const ingest = async (input: Input): Promise<Result> => {
   const { ledger, overrides, web, media, today } = input
   const snapshot = await readSnapshot(web)
@@ -382,7 +382,7 @@ const nameVoice = async (
   return `audio/${folder}/${clipId}.g${newest + 1}.mp3`
 }
 
-/** 名前が違うだけで、もう出題している音声。目録に載らず毎回来るので、足さないだけにする。 */
+/** 名前が違うだけで、もう出題している音声。一覧に載らず毎回来るので、足さないだけにする。 */
 const findTwin = async (
   run: Run,
   student: StudentRecord,
@@ -401,7 +401,7 @@ const findTwin = async (
   return findSame(run, [{ ...student, clips }], wave)
 }
 
-/** 置いてあるのに、この生徒の目録に無い音声。断ったか、反映されなかったもの。 */
+/** 置いてあるのに、この生徒の行に無い音声。断ったか、反映されなかったもの。 */
 const findLeftOut = (run: Run, student: StudentRecord, file: string) => {
   const { clipId } = parseFile(file)
   const known = [file, ...student.clips.map((clip) => clip.file)]

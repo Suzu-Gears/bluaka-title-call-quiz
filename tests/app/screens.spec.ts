@@ -340,7 +340,7 @@ test('生徒リスト: 声が鳴らないときと、まだ無いときは知ら
   await expect(page.getByText(`${silent.name}の音声は準備中です`)).toBeVisible()
 })
 
-test('目録を読み直せたら、フォーカスが見出しに移る', async ({ page }) => {
+test('生徒データを読み直せたら、フォーカスが見出しに移る', async ({ page }) => {
   let broken = true
   await openApp(page)
   await page.route('**/data/catalog.json', (route) =>
@@ -510,7 +510,7 @@ test('保存できない端末では、そのことを伝え、最後まで遊�
   await expect(message(page)).toContainText('正解')
 })
 
-test('目録を読めないときは、読み直せる', async ({ page }) => {
+test('生徒データを読めないときは、読み直せる', async ({ page }) => {
   let fail = true
   await page.route('**/data/catalog.json', (route) =>
     fail ? route.fulfill({ body: '<!doctype html>' }) : route.continue(),

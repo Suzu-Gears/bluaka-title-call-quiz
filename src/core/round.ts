@@ -149,7 +149,7 @@ export const missedStudents = ({ questions, replies }: Round): StudentId[] => [
 ]
 
 /**
- * 保存しておいた続きを、今の目録で再開できる形にする。
+ * 保存しておいた続きを、今の生徒データで再開できる形にする。
  * 生徒や音声が無くなった問題は外す。残らないか、知らない形なら null。
  */
 export const resumeRound = (
