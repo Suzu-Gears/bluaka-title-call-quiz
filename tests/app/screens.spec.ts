@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { crowdOf } from '../fixtures/students'
 import {
   catalog,
   choices,
@@ -18,26 +19,26 @@ const OLD = 'bluaka-title-call-quiz2.'
 test('クイズのタブ: 出せる数が減っても、希望の問題数は書き換えない', async ({
   page,
 }) => {
-  await openApp(page, { settings: { count: 30 } })
+  await openApp(page, { settings: { count: 3 } })
   await press(page, 'クイズ')
   const count = page.getByRole('spinbutton', { name: '問題数' })
-  await expect(count).toHaveValue('30')
+  await expect(count).toHaveValue('3')
   await page.getByLabel('コラボ').click()
   await page.getByLabel('通常').click()
-  // コラボだけの 4 択は、数問しか出せない
-  await expect(count).not.toHaveValue('30')
+  // コラボだけの 4 択は、1 問しか出せない
+  await expect(count).not.toHaveValue('3')
   await page.getByLabel('コラボ').click()
   await expect(page.getByText('出題する生徒を選んでください')).toBeVisible()
   await expect(page.getByRole('button', { name: 'クイズ開始' })).toBeDisabled()
   await page.getByLabel('通常').click()
-  await expect(count).toHaveValue('30')
+  await expect(count).toHaveValue('3')
 })
 
 test('2.x の記録と設定を引き継ぐ。開き直しても増えない', async ({ page }) => {
   await openApp(page, {
     saved: {
       [`${OLD}proficiency.v1`]: {
-        アル: { correct: 2, attempts: 3, streak: 1 },
+        イチコ: { correct: 2, attempts: 3, streak: 1 },
         いない生徒: { correct: 1, attempts: 1, streak: 1 },
       },
       [`${OLD}ui-settings.v1`]: {
@@ -86,7 +87,7 @@ test('2.x の記録と設定を引き継ぐ。開き直しても増えない', a
     (key) => localStorage.getItem(key),
     `${OLD}proficiency.v1`,
   )
-  expect(old).toContain('アル')
+  expect(old).toContain('イチコ')
 })
 
 test('旧版で同期やファイルの読み込みをした記録は、混ざった記録として引き継ぐ', async ({
@@ -94,7 +95,7 @@ test('旧版で同期やファイルの読み込みをした記録は、混ざ�
 }) => {
   await openApp(page, {
     saved: {
-      [`${OLD}proficiency.v1`]: { アル: { correct: 1, attempts: 1 } },
+      [`${OLD}proficiency.v1`]: { イチコ: { correct: 1, attempts: 1 } },
       [`${OLD}proficiencyUpdatedAt.v1`]: '2026-12-01T00:00:00.000Z',
     },
   })
@@ -108,7 +109,7 @@ test('新しい版の記録があるときは、答えても表示の数が変�
   await openApp(page, {
     settings: { count: 1, drawMode: 'study' },
     saved: {
-      [`${OLD}proficiency.v1`]: { アル: { correct: 1, attempts: 1 } },
+      [`${OLD}proficiency.v1`]: { イチコ: { correct: 1, attempts: 1 } },
       'bluaka-title-call-quiz/records': {
         device: 'a',
         records: { v: 3, epoch: 0, sheets: {} },
@@ -130,20 +131,20 @@ test('生徒リスト: 今の声優の声から聴かせ、初代の声に切り
 }) => {
   await openApp(page)
   await press(page, '検索')
-  await page.getByRole('textbox').fill('ちぇりの')
+  await page.getByRole('textbox').fill('いつこ')
   const heard = page.waitForRequest(/cherino_title\.g2/)
-  await press(page, 'チェリノ CV.矢野妃菜喜')
+  await press(page, 'イツコ CV.声優10017')
   await heard
   const first = page.waitForRequest(/cherino_title\.g1/)
-  await press(page, '現行 チェリノの声を切り替える')
+  await press(page, '現行 イツコの声を切り替える')
   await first
   // 検索で一度消えても、カードを押しても、選んだ声のまま
-  await page.getByRole('textbox').fill('アル')
-  await page.getByRole('textbox').fill('ちぇりの')
-  await press(page, 'チェリノ CV.丹下桜')
-  await press(page, '初代 チェリノの声を切り替える')
+  await page.getByRole('textbox').fill('イチコ')
+  await page.getByRole('textbox').fill('いつこ')
+  await press(page, 'イツコ CV.前の声優')
+  await press(page, '初代 イツコの声を切り替える')
   await expect(
-    page.getByRole('button', { name: 'チェリノ CV.矢野妃菜喜' }),
+    page.getByRole('button', { name: 'イツコ CV.声優10017' }),
   ).toBeVisible()
 })
 
@@ -152,8 +153,8 @@ test('生徒リスト: 形態が2つある生徒は、絵ごとに声を聴け�
 }) => {
   await openApp(page)
   await press(page, '検索')
-  await page.getByRole('textbox').fill('シュン（水着）')
-  const cards = page.getByRole('button').filter({ hasText: 'シュン（水着）' })
+  await page.getByRole('textbox').fill('ムツエ（水着）')
+  const cards = page.getByRole('button').filter({ hasText: 'ムツエ（水着）' })
   await expect(cards).toHaveCount(2)
   const files: string[] = []
   page.on('request', (request) => {
@@ -163,8 +164,8 @@ test('生徒リスト: 形態が2つある生徒は、絵ごとに声を聴け�
   await expect.poll(() => files.length).toBe(1)
   await cards.nth(1).click()
   await expect.poll(() => files.length).toBe(2)
-  expect(files[0]).toContain('/10143/')
-  expect(files[1]).toContain('/10144/')
+  expect(files[0]).toContain('/60003/')
+  expect(files[1]).toContain('/60004/')
 })
 
 test('生徒リスト: 並べ替えると、下の方を見ていても先頭から出す', async ({
@@ -175,7 +176,7 @@ test('生徒リスト: 並べ替えると、下の方を見ていても先頭か
   const cardOf = ({ name, cv }: (typeof students)[number]) => `${name} CV.${cv}`
   await openApp(page)
   await expect(first).toHaveAccessibleName(cardOf(students.at(-1)!))
-  await page.evaluate(() => window.scrollTo(0, 2000))
+  await page.evaluate(() => window.scrollTo(0, 500))
   await press(page, '降順')
   await expect(first).toHaveAccessibleName(cardOf(students[0]))
   await expect(first).toBeInViewport({ ratio: 1 })
@@ -219,14 +220,14 @@ test('生徒リスト: 帯のボタンへ Tab で移っても、見ている場�
   page,
 }) => {
   await openApp(page)
-  await page.evaluate(() => window.scrollTo(0, 1000))
+  await page.evaluate(() => window.scrollTo(0, 500))
   await page
     .getByRole('button', { name: '検索' })
     .evaluate((button) => button.focus({ preventScroll: true }))
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: /並べ替え/ })).toBeFocused()
-  expect(await page.evaluate(() => scrollY)).toBe(1000)
+  expect(await page.evaluate(() => scrollY)).toBe(500)
 })
 
 test('生徒リスト: 横向きや拡大表示でも、帯のボタンとカードが隠れない', async ({
@@ -263,7 +264,7 @@ test('生徒リスト: 検索欄を閉じると、検索も終わる', async ({ 
   await openApp(page)
   const all = await cards.count()
   await press(page, '検索')
-  await page.getByRole('textbox').fill('ちぇりの')
+  await page.getByRole('textbox').fill('いつこ')
   await expect(cards).not.toHaveCount(all)
   await press(page, '検索')
   await expect(page.getByRole('textbox')).toHaveCount(0)
@@ -275,8 +276,8 @@ test('生徒リスト: ほかの画面から戻っても、検索と、選んだ
 }) => {
   await openApp(page)
   await press(page, '検索')
-  await page.getByRole('textbox').fill('ちぇりの')
-  await press(page, '現行 チェリノの声を切り替える')
+  await page.getByRole('textbox').fill('いつこ')
+  await press(page, '現行 イツコの声を切り替える')
   const cards = page.getByRole('button', { name: / CV\./ })
   const names = await cards.allInnerTexts()
   for (const [away, home] of [
@@ -285,10 +286,10 @@ test('生徒リスト: ほかの画面から戻っても、検索と、選んだ
   ]) {
     await press(page, away)
     await press(page, home)
-    await expect(page.getByRole('textbox')).toHaveValue('ちぇりの')
+    await expect(page.getByRole('textbox')).toHaveValue('いつこ')
     expect(await cards.allInnerTexts()).toEqual(names)
     await expect(
-      page.getByRole('button', { name: 'チェリノ CV.丹下桜' }),
+      page.getByRole('button', { name: 'イツコ CV.前の声優' }),
     ).toBeVisible()
   }
 })
@@ -410,7 +411,9 @@ test.describe('音声と画像の保存', () => {
 test('設定: 初期化すると、記録も旧版の記録も消える', async ({ page }) => {
   await openApp(page, {
     settings: { count: 1 },
-    saved: { [`${OLD}proficiency.v1`]: { アル: { correct: 1, attempts: 1 } } },
+    saved: {
+      [`${OLD}proficiency.v1`]: { イチコ: { correct: 1, attempts: 1 } },
+    },
   })
   expect(await countAnswers(page)).toBe(1)
   await press(page, '設定')
@@ -535,7 +538,7 @@ test.describe('画面の収まり', () => {
         page,
       }) => {
         await page.setViewportSize({ width, height })
-        await openApp(page, { settings })
+        await openApp(page, { settings, students: crowdOf(120) })
         await page.addStyleTag({
           content: `:root { --sat: ${sat}px !important; --sab: ${sab}px !important }`,
         })

@@ -8,7 +8,7 @@ import { md5 } from './md5'
 import { folderMedia } from './media'
 import type { Bucket } from './r2'
 
-const VOICE = 'audio/10000/aru_title.g1.mp3'
+const VOICE = 'audio/10000/ichiko_title.g1.mp3'
 
 const bucketOf = (contents: Record<string, string>): Bucket => ({
   list: async () =>

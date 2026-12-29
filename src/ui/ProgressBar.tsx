@@ -10,7 +10,7 @@ type Props = {
   /** 省くと、長さが分からない(読み込み中の)形になる */
   value?: number
   max?: number
-  /** 右に「88 / 148」と出す */
+  /** 右に「88 / 100」と出す */
   count?: boolean
   /** 失敗の説明。棒を赤くして下に出す */
   error?: string

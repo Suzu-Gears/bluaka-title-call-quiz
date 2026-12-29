@@ -1,41 +1,32 @@
-import { once } from 'node:events'
 import { mkdir, rm } from 'node:fs/promises'
 import { stdin, stdout } from 'node:process'
-import { createInterface } from 'node:readline'
 
-import { complete, openAdded, unrecorded } from '../data/added'
+import { askOn, type Ask } from '../data/ask'
 import {
+  formatLedger,
   formsOf,
   imageFile,
+  LEDGER_FILE,
   type Data,
   type Ledger,
-  type StudentRecord,
 } from '../data/ledger'
 import { folderMedia, openMedia, previewMedia, type Media } from '../data/media'
-import { fetchProduction, pushLedger } from '../data/production'
-import { readCurrent, waitUntilPublished } from '../data/published'
 import { loadEnv } from '../data/r2'
 import { runMain } from '../data/run'
+import { openStore } from '../data/store'
 import { applyChanges, idOf, needsReview, type Change } from './change'
 import { ingest } from './ingest'
-import { commitMessage, describeResult } from './report'
+import { describeResult } from './report'
 import { openWeb, type Web } from './web'
 
 /**
  * npm run data:update
  * SchaleDB と wiki を見て、生徒データに足りないものを見せる。
- * 答えを聞いてから R2 に置き、production に push して、公開されるまで待つ。
+ * 答えを聞いてから R2 に書く。サイトに出るのは、次に production をデプロイしたとき。
  */
 
 /** 答えを聞くまでは、置く予定のものをここに出す。聴いて確かめることもできる。 */
 const OUT = 'tmp/update'
-
-export type Ask = (question: string) => Promise<string>
-
-export interface Update {
-  ledger: Ledger
-  message: string
-}
 
 const questionFor = (changes: Change[], hasOthers: boolean) => {
   const isReady = hasOthers || !changes.every(needsReview)
@@ -50,7 +41,7 @@ const questionFor = (changes: Change[], hasOthers: boolean) => {
           '  y all     全部足す',
         ]
       : []),
-    '  Enter     何もしない。GitHub で書いた後はこれで終わり、もう一度動かす',
+    '  Enter     何もしない。R2 のファイルを直すときは、ここで終わってから直す',
     '> ',
   ].join('\n')
 }
@@ -87,23 +78,20 @@ const filesOf = (change: Change): string[] => {
   }
 }
 
-/** 見せて、答えを聞き、R2 に置く。目録に書くことが無ければ null。 */
+/** 見せて、答えを聞き、音声と画像を R2 に置く。目録が変わらなければ null。 */
 export const update = async ({
   data,
-  pending = [],
   web,
   media,
   today,
   ask,
 }: {
   data: Data
-  /** data の目録のうち、まだ Git に無い分。 */
-  pending?: StudentRecord[]
   web: Web
   media: Media
   today: string
   ask: Ask
-}): Promise<Update | null> => {
+}): Promise<Ledger | null> => {
   const { ledger, overrides } = data
   if (overrides.withhold === 'all') {
     console.log('停止中です（overrides.json の withhold が "all"）')
@@ -124,8 +112,8 @@ export const update = async ({
   const others = files.filter(
     (file) => !changes.flatMap(filesOf).includes(file),
   )
-  console.log(describeResult(ledger, result, { others, pending }))
-  const hasOthers = others.length + pending.length > 0
+  console.log(describeResult(ledger, result, others))
+  const hasOthers = others.length > 0
   if (changes.length === 0 && !hasOthers) {
     return null
   }
@@ -141,34 +129,8 @@ export const update = async ({
     await media.put(file, await preview.get(file))
     console.log(`R2 に置きました: ${file}`)
   }
-  if (chosen.length + pending.length === 0) {
-    console.log('目録は変わらないので、production に push するものはありません')
-    return null
-  }
-  return {
-    ledger: applyChanges(ledger, chosen),
-    message: commitMessage(ledger, chosen, pending),
-  }
+  return chosen.length > 0 ? applyChanges(ledger, chosen) : null
 }
-
-/**
- * 入力が閉じていれば、何もしないのと同じ。
- * question() は改行の無い最後の行を捨てるので、line で受ける。
- */
-export const askOn =
-  (input: NodeJS.ReadableStream, output: NodeJS.WritableStream): Ask =>
-  async (question) => {
-    const terminal = createInterface({ input, output, prompt: question })
-    try {
-      terminal.prompt()
-      return await Promise.race([
-        once(terminal, 'line').then(([line]) => String(line)),
-        once(terminal, 'close').then(() => ''),
-      ])
-    } finally {
-      terminal.close()
-    }
-  }
 
 export const todayInJapan = () =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(
@@ -177,11 +139,10 @@ export const todayInJapan = () =>
 
 export const main = async (env: NodeJS.ProcessEnv, web: Web, ask: Ask) => {
   console.log('調べています（30 秒ほど）\n')
-  const { commit, data: recorded } = fetchProduction()
-  const data = complete(recorded, await openAdded(env).read())
-  const next = await update({
+  const store = openStore(env)
+  const { data, json } = await store.read()
+  const ledger = await update({
     data,
-    pending: unrecorded(data.ledger, recorded.ledger).students,
     web,
     media: openMedia(env),
     today: todayInJapan(),
@@ -192,13 +153,13 @@ export const main = async (env: NodeJS.ProcessEnv, web: Web, ask: Ask) => {
         }
       : ask,
   })
-  if (!next) {
+  if (!ledger) {
     return
   }
-  pushLedger(commit, next.ledger, next.message)
-  console.log('production に push しました。公開されるまで待ちます（数分）')
-  await waitUntilPublished(() => readCurrent(env))
-  console.log('公開しました')
+  await store.write(LEDGER_FILE, formatLedger(ledger), json[LEDGER_FILE])
+  console.log(
+    '生徒データを書き換えました。サイトに出すには、production のデプロイを動かしてください',
+  )
 }
 
 await runMain(import.meta.url, () =>

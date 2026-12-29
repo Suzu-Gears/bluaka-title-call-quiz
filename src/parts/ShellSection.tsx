@@ -126,14 +126,14 @@ const Bars = () => {
   const [value, setValue] = useState(88)
   return (
     <Group title="進み具合の棒">
-      <ProgressBar label="正解した生徒" value={value} max={148} count />
+      <ProgressBar label="正解した生徒" value={value} max={100} count />
       <div className={css.buttons}>
         <Button variant="plain" onClick={() => setValue(0)}>
           0 にする
         </Button>
         <Button
           variant="plain"
-          onClick={() => setValue(Math.min(value + 20, 148))}
+          onClick={() => setValue(Math.min(value + 20, 100))}
         >
           20 進める
         </Button>
@@ -142,7 +142,7 @@ const Bars = () => {
       <ProgressBar
         label="生徒全員のタイトルコールの音声を保存"
         value={120}
-        max={282}
+        max={200}
         count
         error="通信が切れました。もう一度お試しください。"
       />

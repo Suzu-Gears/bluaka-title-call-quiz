@@ -5,9 +5,9 @@ import type { Data, Overrides, StudentRecord } from './ledger'
 export const student = (
   part: Partial<StudentRecord> & { id: number },
 ): StudentRecord => ({
-  name: 'アル',
-  cv: '近藤玲奈',
-  clips: [{ file: `audio/${part.id}/aru_title.g1.mp3`, from: 'schaledb' }],
+  name: 'イチコ',
+  cv: '声優A',
+  clips: [{ file: `audio/${part.id}/ichiko_title.g1.mp3`, from: 'schaledb' }],
   ...part,
 })
 

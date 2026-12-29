@@ -61,11 +61,11 @@ interface Listing {
 }
 
 /** SchaleDB にこれから載る生徒。 */
-export const IKUMI = {
+export const YAEKO = {
   id: 10156,
-  name: 'イクミ',
+  name: 'ヤエコ',
   devName: 'CH0358',
-  english: 'Ikumi',
+  english: 'Yaeko',
 }
 
 /** 変更を 1 行で表す。何が起きたかを見比べるため。 */
@@ -100,16 +100,16 @@ export class World {
   data = dataOf([])
 
   constructor() {
-    this.enroll({ id: 10000, name: 'アル', cv: '近藤玲奈' }, 'aru_title')
-    this.enroll({ id: 10001, name: 'エイミ' }, 'eimi_title')
-    this.enroll({ id: 10002, name: 'ハルナ' }, 'haruna_title')
-    this.enroll({ id: 10003, name: 'ヒフミ' }, 'hihumi_title')
-    this.enroll({ id: 10004, name: 'ヒナ' }, 'hina_title')
-    this.enroll({ id: 10005, name: 'ホシノ' }, 'hoshino_title')
+    this.enroll({ id: 10000, name: 'イチコ', cv: '声優A' }, 'ichiko_title')
+    this.enroll({ id: 10001, name: 'ココノ' }, 'kokono_title')
+    this.enroll({ id: 10002, name: 'トオコ' }, 'tooko_title')
+    this.enroll({ id: 10003, name: 'ミツエ' }, 'mitsue_title')
+    this.enroll({ id: 10004, name: 'ニイナ' }, 'niina_title')
+    this.enroll({ id: 10005, name: 'ナナセ' }, 'nanase_title')
   }
 
   /** SchaleDB に生徒を載せる。画像も置く。 */
-  list({ id, name, cv = '山根綺', ...rest }: Listing) {
+  list({ id, name, cv = '声優B', ...rest }: Listing) {
     const { devName = `CH${id}`, english = name, released = true } = rest
     this.students[id] = {
       Id: id,
@@ -170,7 +170,7 @@ export class World {
 
   /** SchaleDB・R2・目録の全部にいる生徒にする。 */
   enroll(listing: Listing, clipId: string) {
-    const { id, name, cv = '山根綺' } = listing
+    const { id, name, cv = '声優B' } = listing
     this.release(listing, clipId)
     const file = `audio/${id}/${clipId}.g1.mp3`
     const bytes = sound(id)

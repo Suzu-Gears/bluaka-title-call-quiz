@@ -27,7 +27,7 @@ const urls = JSON.parse(
 
 const idOf = (name: string) =>
   catalog.students.find((student) => student.name === name)!.id
-const [aru, hina, mika] = ['アル', 'ヒナ', 'ミカ'].map(idOf)
+const [ichiko, niina, yaeko] = ['イチコ', 'ニイナ', 'ヤエコ'].map(idOf)
 
 const linkOf = async (q: ChallengeQuestion[], rest: Partial<Challenge> = {}) =>
   `/#c=${await encodeChallenge({ title: '似た声', ...rest, q })}`
@@ -59,8 +59,8 @@ test('リンクから開いて遊び、前回の点が一覧に残る', async ({
     page,
     await linkOf(
       [
-        { t: 'c', a: aru, o: [hina], r: 2 },
-        { t: 'i', a: mika },
+        { t: 'c', a: ichiko, o: [niina], r: 2 },
+        { t: 'i', a: yaeko },
       ],
       { author: 'すずき', desc: '全部わかる？' },
     ),
@@ -120,7 +120,7 @@ test('投稿の文ごと貼り付けて開ける。開けない理由は分け�
   page,
 }) => {
   await openTab(page)
-  const link = await linkOf([{ t: 'i', a: aru }])
+  const link = await linkOf([{ t: 'i', a: ichiko }])
   const paste = async (text: string) => {
     await press(page, 'URLを貼り付ける')
     await page.getByLabel('挑戦状のURL').fill(text)
@@ -149,9 +149,9 @@ test('出せない問題と、替えて出す問題を伝える', async ({ page 
   await follow(
     page,
     await linkOf([
-      { t: 'c', a: aru, o: [99999, hina, mika] },
+      { t: 'c', a: ichiko, o: [99999, niina, yaeko] },
       { t: 'i', a: 99999 },
-      { t: 'i', a: aru },
+      { t: 'i', a: ichiko },
     ]),
   )
   await expect(dialog(page)).toContainText('1問は生徒のデータがないため')
@@ -178,7 +178,7 @@ const card = (page: Page, name: string) =>
 
 test('組み合わせ: 選び直せて、全員合えば正解', async ({ page }) => {
   await openApp(page)
-  await follow(page, await linkOf([{ t: 'm', e: [aru, hina, mika] }]))
+  await follow(page, await linkOf([{ t: 'm', e: [ichiko, niina, yaeko] }]))
   await press(page, '挑戦する')
   await expect(message(page)).toHaveText('1番目の声は誰？')
   await settle(page)
@@ -216,7 +216,7 @@ test('組み合わせ: 途中で飛ばしても、選んだ生徒の正誤は記
   page,
 }) => {
   await openApp(page)
-  await follow(page, await linkOf([{ t: 'm', e: [aru, hina, mika] }]))
+  await follow(page, await linkOf([{ t: 'm', e: [ichiko, niina, yaeko] }]))
   await press(page, '挑戦する')
   await settle(page)
   const [first] = await voicesOf(page)
@@ -247,12 +247,12 @@ test('クイズを作って遊び、URL で渡せる。試し遊びは記録に�
 
   await press(page, '＋4択')
   await press(page, '正解を選ぶ')
-  await pickStudent(page, 'アル')
+  await pickStudent(page, 'イチコ')
   await press(page, '決定')
 
   await press(page, '＋組み合わせ')
   await press(page, '生徒を選ぶ')
-  await pickStudent(page, 'アル')
+  await pickStudent(page, 'イチコ')
   await press(page, '決定（1人）')
   await press(page, '決定')
   await press(page, '遊んでみる')
@@ -261,7 +261,7 @@ test('クイズを作って遊び、URL で渡せる。試し遊びは記録に�
   ).toBeVisible()
   await page.getByRole('button', { name: /^2 / }).click()
   await press(page, '生徒を選ぶ')
-  await pickStudent(page, 'ヒナ')
+  await pickStudent(page, 'ニイナ')
   await press(page, '決定（2人）')
   await press(page, '決定')
 
@@ -290,26 +290,26 @@ test('1問ずつの編集: 誤答、順番、複製、削除と元に戻す', as
   await openTab(page)
   await press(page, 'クイズを作る')
   await press(page, '生徒をまとめて追加')
-  await pickStudent(page, 'アル')
-  await pickStudent(page, 'ヒナ')
+  await pickStudent(page, 'イチコ')
+  await pickStudent(page, 'ニイナ')
   await press(page, '決定（2人）')
   const question = async (at: number) =>
     (await readSaved(page, 'made'))[0].q[at]
   await page.getByRole('button', { name: /^1 / }).click()
   await press(page, '誤答を選ぶ')
-  await pickStudent(page, 'ミカ')
+  await pickStudent(page, 'ヤエコ')
   await press(page, '決定（1人）')
   // おまかせの 1 枠が、選んだ生徒に替わる
-  expect(await question(0)).toMatchObject({ a: aru, o: [mika], r: 2 })
+  expect(await question(0)).toMatchObject({ a: ichiko, o: [yaeko], r: 2 })
   await press(page, 'おまかせを追加')
-  await press(page, 'ミカを外す')
-  expect(await question(0)).toMatchObject({ a: aru, o: [], r: 3 })
+  await press(page, 'ヤエコを外す')
+  expect(await question(0)).toMatchObject({ a: ichiko, o: [], r: 3 })
   await press(page, '下へ')
-  expect(await question(1)).toMatchObject({ a: aru })
+  expect(await question(1)).toMatchObject({ a: ichiko })
   await press(page, '複製')
   await press(page, '削除')
   await press(page, '元に戻す')
-  expect(await question(2)).toMatchObject({ a: aru })
+  expect(await question(2)).toMatchObject({ a: ichiko })
 
   // 何も選ばずに閉じた問題は残さない
   await press(page, '＋名前入力')
@@ -331,7 +331,7 @@ test('まとめて追加: 検索した生徒を全員選べる。選ばずに声
   const all = window.getByRole('button', { name: /^表示中の/ })
   const done = window.getByRole('button', { name: /^決定/ })
   await expect(all).toHaveCount(0)
-  await pickStudent(page, 'アル')
+  await pickStudent(page, 'イチコ')
 
   const swimsuits = catalog.students.filter(
     ({ name, clips }) => name.includes('水着') && clips.length > 0,
@@ -350,7 +350,7 @@ test('まとめて追加: 検索した生徒を全員選べる。選ばずに声
   await all.click()
   await done.click()
   expect((await readSaved(page, 'made'))[0].q).toMatchObject([
-    { a: aru },
+    { a: ichiko },
     ...swimsuits.map(() => ({ t: 'c', r: 3 })),
   ])
 })
@@ -360,8 +360,8 @@ test('届いた挑戦状を編集すると写しができ、元の挑戦状は�
 }) => {
   await openApp(page)
   const q: ChallengeQuestion[] = [
-    { t: 'c', a: aru, o: [hina], r: 2 },
-    { t: 'm', e: [aru, mika] },
+    { t: 'c', a: ichiko, o: [niina], r: 2 },
+    { t: 'm', e: [ichiko, yaeko] },
     { t: 'i', a: 99999, lu: true },
   ]
   const link = await linkOf(q, { author: '先生', shuffle: true })
@@ -389,7 +389,7 @@ test('2.x の書きかけを引き継ぐ。消したら戻ってこない', asyn
         author: '',
         desc: '',
         shuffle: false,
-        q: [{ t: 'c', a: null, o: [aru], r: 2, clip: null }],
+        q: [{ t: 'c', a: null, o: [ichiko], r: 2, clip: null }],
       },
     },
   })
@@ -436,7 +436,7 @@ test('狭い幅でも、横にはみ出さない', async ({ page }) => {
   await openApp(page)
   const overflow = () =>
     page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-  await follow(page, await linkOf([{ t: 'm', e: [aru, hina, mika] }]))
+  await follow(page, await linkOf([{ t: 'm', e: [ichiko, niina, yaeko] }]))
   await expect(dialog(page)).toContainText('似た声')
   expect(await overflow()).toBe(0)
   await press(page, '挑戦する')

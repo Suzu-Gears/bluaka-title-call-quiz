@@ -15,15 +15,15 @@ const STUDENTS = 'https://schaledb.com/data/jp/students.min.json'
 const VOICES = 'https://schaledb.com/data/jp/voice.min.json'
 const ENGLISH = 'https://schaledb.com/data/en/students.min.json'
 
-const aru = {
+const ichiko = {
   Id: 10000,
-  Name: 'アル',
+  Name: 'イチコ',
   CharacterVoice: '声優 ',
   DevName: 'Aru',
   DefaultOrder: 0,
   IsReleased: [true, true, false],
 }
-const title = { Group: 'UITitleIdle1', AudioClip: 'jp_aru/aru_title.mp3' }
+const title = { Group: 'UITitleIdle1', AudioClip: 'jp_aru/ichiko_title.mp3' }
 
 const read = (student: object, voice: object = title) =>
   readSnapshot(
@@ -36,14 +36,14 @@ const read = (student: object, voice: object = title) =>
 describe('生徒と音声の一覧', () => {
   it('名前の前後と、声優の全部の空白を除く', async () => {
     const { students } = await read({
-      ...aru,
-      Name: ' アル　',
+      ...ichiko,
+      Name: ' イチコ　',
       CharacterVoice: '声優 の　名前 ',
     })
     expect(students).toEqual([
       {
         id: 10000,
-        name: 'アル',
+        name: 'イチコ',
         cv: '声優の名前',
         devName: 'Aru',
         order: 0,
@@ -53,26 +53,26 @@ describe('生徒と音声の一覧', () => {
   })
 
   it('声優が空なら、空のまま返す', async () => {
-    const { students } = await read({ ...aru, CharacterVoice: ' ' })
+    const { students } = await read({ ...ichiko, CharacterVoice: ' ' })
     expect(students[0].cv).toBe('')
   })
 
-  it.each(Object.keys(aru))('%s が無い・型が違うなら止める', async (key) => {
+  it.each(Object.keys(ichiko))('%s が無い・型が違うなら止める', async (key) => {
     const message = '生徒の形が違います'
-    await expect(read({ ...aru, [key]: undefined })).rejects.toThrow(message)
-    await expect(read({ ...aru, [key]: null })).rejects.toThrow(message)
-    await expect(read({ ...aru, [key]: [[]] })).rejects.toThrow(message)
+    await expect(read({ ...ichiko, [key]: undefined })).rejects.toThrow(message)
+    await expect(read({ ...ichiko, [key]: null })).rejects.toThrow(message)
+    await expect(read({ ...ichiko, [key]: [[]] })).rejects.toThrow(message)
   })
 
-  it.each(['', '<b>アル</b>', 'アル\n追加'])(
+  it.each(['', '<b>イチコ</b>', 'イチコ\n追加'])(
     '名前が %j なら止める',
     async (Name) => {
-      await expect(read({ ...aru, Name })).rejects.toThrow('形が違います')
+      await expect(read({ ...ichiko, Name })).rejects.toThrow('形が違います')
     },
   )
 
   it('知らない項目が増えても読む', async () => {
-    await expect(read({ ...aru, MomoTalk: [] })).resolves.toBeDefined()
+    await expect(read({ ...ichiko, MomoTalk: [] })).resolves.toBeDefined()
   })
 
   it('タイトルコールだけを、音声の名前で引ける', async () => {
@@ -88,14 +88,14 @@ describe('生徒と音声の一覧', () => {
         }),
     })
     expect([...(await readSnapshot(web)).voices]).toEqual([
-      ['aru_title', { student: 10000, path: 'jp_aru/aru_title.mp3' }],
+      ['ichiko_title', { student: 10000, path: 'jp_aru/ichiko_title.mp3' }],
     ])
   })
 
-  it.each([undefined, 'jp_aru/aru title.mp3', 'jp_aru/aru_title.ogg'])(
+  it.each([undefined, 'jp_aru/ichiko title.mp3', 'jp_aru/ichiko_title.ogg'])(
     'タイトルコールの置き場所が %j なら、無いことにせずに止める',
     async (AudioClip) => {
-      await expect(read(aru, { ...title, AudioClip })).rejects.toThrow(
+      await expect(read(ichiko, { ...title, AudioClip })).rejects.toThrow(
         '音声の形が違います',
       )
     },
@@ -125,7 +125,7 @@ describe('英語名', () => {
 
   it('Id で引ける', async () => {
     const map = await names(() =>
-      Response.json({ 10000: { ...aru, Name: 'Aru' } }),
+      Response.json({ 10000: { ...ichiko, Name: 'Aru' } }),
     )
     expect(map.get(10000)).toBe('Aru')
   })
@@ -172,7 +172,7 @@ describe('画像', () => {
 })
 
 describe('音声', () => {
-  const PATH = 'jp_aru/aru_title.mp3'
+  const PATH = 'jp_aru/ichiko_title.mp3'
   const webWith = (answer: () => Response) =>
     webOf({ [`https://r2.schaledb.com/voice/${PATH}`]: answer })
   const withEtag = (etag: string) => () =>

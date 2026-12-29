@@ -19,13 +19,11 @@ import {
 import type { Result } from './ingest'
 import { imageUrl } from './schale'
 
-/** 端末に出す文と、コミットの文。前提を知らなくても、何をすればよいかが分かるように書く。 */
+/** 端末とビルドのログに出す文。前提を知らなくても、何をすればよいかが分かるように書く。 */
 
 type ChangeOf<K extends Change['kind']> = Extract<Change, { kind: K }>
 
 const STUDENTS_URL = 'https://schaledb.com/data/jp/students.min.json'
-const EDIT_URL =
-  'https://github.com/Suzu-Gears/bluaka-title-call-quiz/edit/production'
 
 const ofKind = <K extends Change['kind']>(changes: Change[], kind: K) =>
   changes.filter((change): change is ChangeOf<K> => change.kind === kind)
@@ -71,34 +69,6 @@ const summaryOf = (ledger: Ledger, changes: Change[]): string => {
         ]
       : []),
   ].join('、')
-}
-
-const recordsOf = (pending: StudentRecord[]): string[] =>
-  pending.flatMap(({ id, name, cv, clips }) => [
-    `${name}（${id}、${cv}）`,
-    ...clips.map(({ file }) => file),
-  ])
-
-/** pending は、公開のビルドが取り込んで、まだ Git に無い分。 */
-export const commitMessage = (
-  ledger: Ledger,
-  changes: Change[],
-  pending: StudentRecord[] = [],
-): string => {
-  const summary = [
-    ...(changes.length > 0 ? [summaryOf(ledger, changes)] : []),
-    ...(pending.length > 0
-      ? [`${pending.map(({ name }) => name).join('、')}を記録`]
-      : []),
-  ].join('、')
-  return [
-    `data: ${summary}`,
-    '',
-    ...[...detailsOf(changes), ...recordsOf(pending)].map(
-      (line) => `- ${line}`,
-    ),
-    '',
-  ].join('\n')
 }
 
 /** 確かめるときに開く所。current は、「足すもの」まで入れた目録での同じ生徒。 */
@@ -222,24 +192,17 @@ const reviewLines = (ledger: Ledger, reviewed: Reviewed[]): string[] => {
   })
 }
 
-/** 見つかったことの全部。others は、目録には入らず R2 に置くだけのファイル。pending は commitMessage と同じ。 */
+/** 見つかったことの全部。others は、目録には入らず R2 に置くだけのファイル。 */
 export const describeResult = (
   ledger: Ledger,
   { changes, notes, troubles }: Result,
-  {
-    others = [],
-    pending = [],
-  }: { others?: string[]; pending?: StudentRecord[] } = {},
+  others: string[] = [],
 ): string => {
   const ready = changes.filter((change) => !needsReview(change))
   const reviewed = changes.filter(needsReview)
   const needsEdit = reviewed.length > 0 || troubles.length > 0
   return [
     ...section(`足すもの: ${summaryOf(ledger, ready)}`, detailsOf(ready)),
-    ...section(
-      'Git の目録に記録するもの（公開のビルドが取り込んだ分。画面は変わらない）',
-      recordsOf(pending),
-    ),
     ...section('R2 に置くだけのもの', others),
     ...section(
       '確かめてから足すもの',
@@ -248,14 +211,12 @@ export const describeResult = (
     ...section('見てほしいこと', troubles),
     ...section('ほかに分かったこと', notes),
     ...(needsEdit
-      ? section('書く所（GitHub の production。コミットすると公開される）', [
-          `${EDIT_URL}/${OVERRIDES_FILE}`,
-          `${EDIT_URL}/${LEDGER_FILE}（students.json と書いてあるものだけ）`,
+      ? section('書く所（R2。次のデプロイでサイトに出る）', [
+          OVERRIDES_FILE,
+          `${LEDGER_FILE}（students.json と書いてあるものだけ）`,
           'students["10158"].cv は、"students" の中に "10158": {"cv":"…"} と書くという意味',
         ])
       : []),
-    ...(changes.length + others.length + pending.length === 0
-      ? ['足すものはありません']
-      : []),
+    ...(changes.length + others.length === 0 ? ['足すものはありません'] : []),
   ].join('\n\n')
 }

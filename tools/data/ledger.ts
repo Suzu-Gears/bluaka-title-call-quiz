@@ -1,5 +1,4 @@
 import type { StudentId } from '@/core/catalog'
-import { readFile } from 'node:fs/promises'
 
 import { parseJson } from './json'
 import {
@@ -39,7 +38,7 @@ export interface StudentRecord {
   clips: ClipRecord[]
 }
 
-/** data/students.json。取り込みが書く。 */
+/** R2 の meta/students.json。取り込みが書く。 */
 export interface Ledger {
   schema: 1
   /** ゲームに実装された順。並びそのものが順番で、番号は持たない。 */
@@ -69,7 +68,7 @@ export interface ClipOverride {
   exclude?: string
 }
 
-/** data/overrides.json。人が書き、取り込みは読むだけ。 */
+/** R2 の meta/overrides.json。人が書き、取り込みは読むだけ。 */
 export interface Overrides {
   /** 公開停止の指定。音声と画像を配らない生徒。 */
   withhold: 'all' | StudentId[]
@@ -110,8 +109,8 @@ export const formsOf = (student: StudentRecord): StudentId[] =>
 
 export const imageFile = (id: StudentId): string => `image/${id}.webp`
 
-export const LEDGER_FILE = 'data/students.json'
-export const OVERRIDES_FILE = 'data/overrides.json'
+export const LEDGER_FILE = 'meta/students.json'
+export const OVERRIDES_FILE = 'meta/overrides.json'
 
 const ledgerShape = objectOf<Ledger>({
   schema: oneOf(1),
@@ -169,14 +168,10 @@ const overridesShape = objectOf<Overrides>({
   ),
 })
 
-const assertUnique = (
-  values: (string | number)[],
-  what: string,
-  where: string,
-) => {
+const assertUnique = (values: (string | number)[], what: string) => {
   const repeated = values.find((value, index) => values.indexOf(value) < index)
   if (repeated !== undefined) {
-    throw new Error(`${where}: ${what} ${repeated} が 2 回出てきます`)
+    throw new Error(`${LEDGER_FILE}: ${what} ${repeated} が 2 回出てきます`)
   }
 }
 
@@ -189,16 +184,15 @@ const assertFormsHaveId = (student: StudentRecord) => {
   }
 }
 
-/** 重なりも見る。同じ生徒を足した 2 つのブランチをマージすると、行が 2 つ残るため。 */
-export const parseLedger = (json: string, where = LEDGER_FILE): Ledger => {
-  const ledger = ledgerShape(parseJson(json, where), where)
+/** 人が行を足すこともあるので、重なりも見る。 */
+export const parseLedger = (json: string): Ledger => {
+  const ledger = ledgerShape(parseJson(json, LEDGER_FILE), LEDGER_FILE)
   const clips = ledger.students.flatMap((student) => student.clips)
   ledger.students.forEach(assertFormsHaveId)
-  assertUnique(ledger.students.flatMap(formsOf), 'Id', where)
+  assertUnique(ledger.students.flatMap(formsOf), 'Id')
   assertUnique(
     clips.map(({ file }) => parseFile(file).ref),
     '音声',
-    where,
   )
   return ledger
 }
@@ -211,19 +205,37 @@ export interface Data {
   overrides: Overrides
 }
 
-export const parseData = (ledgerJson: string, overridesJson: string): Data => ({
-  ledger: parseLedger(ledgerJson),
-  overrides: parseOverrides(overridesJson),
-})
-
-/** 手元の data/ を読む。使う前に complete（added.ts）で、公開のビルドが取り込んだ分を足す。 */
-export const readData = async (): Promise<Data> =>
-  parseData(
-    await readFile(LEDGER_FILE, 'utf8'),
-    await readFile(OVERRIDES_FILE, 'utf8'),
+/** 新しい生徒として取り込んだ後で、いる生徒の新しい Id だと人が書いた行を除く。 */
+const withoutRenumbered = (ledger: Ledger, overrides: Overrides): Ledger => {
+  const renumbered = Object.values(overrides.students).flatMap(
+    ({ schaledbIds = [] }) => schaledbIds,
   )
+  return {
+    ...ledger,
+    students: ledger.students.filter(({ id }) => !renumbered.includes(id)),
+  }
+}
 
-/** 1 人 1 行で書く。差分がそのまま「誰が変わったか」になる。 */
+/** 停止の指定は、書き間違えると効かないまま公開されるので、Id がいるかを見る。 */
+const assertWithheldExist = ({ students }: Ledger, { withhold }: Overrides) => {
+  const ids = new Set(students.map(({ id }) => id))
+  const unknown =
+    withhold === 'all' ? [] : withhold.filter((id) => !ids.has(id))
+  if (unknown.length > 0) {
+    throw new Error(
+      `${OVERRIDES_FILE} > withhold: ${unknown.join('、')} は ${LEDGER_FILE} の id にありません`,
+    )
+  }
+}
+
+export const parseData = (ledgerJson: string, overridesJson: string): Data => {
+  const overrides = parseOverrides(overridesJson)
+  const ledger = withoutRenumbered(parseLedger(ledgerJson), overrides)
+  assertWithheldExist(ledger, overrides)
+  return { ledger, overrides }
+}
+
+/** 人が開いて直すこともあるので、1 人 1 行で書く。 */
 export const formatLedger = ({ schema, students }: Ledger): string =>
   [
     '{',

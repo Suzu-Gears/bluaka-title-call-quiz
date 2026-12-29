@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { crowdOf } from '../fixtures/students'
 import {
   answerOf,
   breakVoices,
@@ -418,9 +419,9 @@ test.describe('名前入力', () => {
   }) => {
     await openApp(page, { settings: { mode: 'input', count: 2 } })
     await start(page)
-    await page.getByRole('combobox').fill('ヒナ')
+    await page.getByRole('combobox').fill('ニイナ')
     await page.getByRole('option').first().click()
-    await expect(page.getByRole('combobox')).toHaveValue('ヒナ')
+    await expect(page.getByRole('combobox')).toHaveValue('ニイナ')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('button', { name: '次の問題へ' })).toBeFocused()
     await settle(page)
@@ -441,7 +442,14 @@ test.describe('名前入力', () => {
     }) => {
       await page.setViewportSize({ width, height: 812 })
       await openApp(page, {
-        settings: { mode: 'input', kinds: ['normal', 'costume'] },
+        settings: { mode: 'input' },
+        students: crowdOf(5)
+          .slice(0, 5)
+          .map((student, i) => ({
+            ...student,
+            kind: 'normal',
+            name: `ナナ${'アイウエオ'[i]}（バニーガール）`,
+          })),
       })
       await start(page)
       await page.getByRole('combobox').fill('バニーガール')
@@ -473,7 +481,7 @@ test.describe('名前入力', () => {
   test('結果に、打った名前の生徒を並べる', async ({ page }) => {
     await openApp(page, { settings: { mode: 'input', count: 1 } })
     await start(page)
-    const typed = (await answerOf(page)) === 'アル' ? 'ヒナ' : 'アル'
+    const typed = (await answerOf(page)) === 'イチコ' ? 'ニイナ' : 'イチコ'
     await page.getByRole('combobox').fill(typed)
     await press(page, '回答')
     await goNext(page, '結果を見る')
@@ -489,7 +497,7 @@ test.describe('名前入力', () => {
   test('Lunatic は候補を出さない', async ({ page }) => {
     await openApp(page, { settings: { mode: 'blind', count: 1 } })
     await start(page)
-    await page.getByRole('textbox').fill('ヒナ')
+    await page.getByRole('textbox').fill('ニイナ')
     await expect(page.getByRole('option')).toHaveCount(0)
   })
 })

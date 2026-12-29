@@ -1,17 +1,16 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
 
-import { complete, openAdded } from './added'
 import { compose } from './compose'
 import { toEntries, type QuizEntry } from './final'
 import type { Data } from './ledger'
-import { fetchProduction } from './production'
 import { loadEnv } from './r2'
 import { runMain } from './run'
+import { openStore } from './store'
 
 /**
  * npm run data:published
- * production の data/ と、公開のビルドが取り込んだ分が、公開中のサイトに出るまで待つ。
+ * R2 の生徒データが、公開中のサイトに出るまで待つ。
  */
 
 export const SITE = 'https://bluaka-title-call-quiz.pages.dev'
@@ -57,10 +56,6 @@ const readLive = async (url: string): Promise<Entries> => {
   return entries
 }
 
-/** 公開されるはずのもの。 */
-export const readCurrent = async (env: NodeJS.ProcessEnv): Promise<Data> =>
-  complete(fetchProduction().data, await openAdded(env).read())
-
 /** 公開の途中は読めないこともあるので、サイトが読めないのは「まだ」として待つ。 */
 export const waitUntilPublished = async (
   read: () => Promise<Data>,
@@ -82,7 +77,7 @@ export const waitUntilPublished = async (
     }
     if (waited >= LIMIT) {
       throw new Error(
-        `20 分待っても公開されません（${difference}）。GitHub で production の一番新しいコミットのチェック → Cloudflare Pages の Details から、ビルドのログを見てください`,
+        `20 分待っても公開されません（${difference}）。Cloudflare の画面で Workers & Pages → このサイトのプロジェクト → Deployments を開き、ビルドが動いたかと、そのログを見てください`,
       )
     }
     console.log(`まだです: ${difference}`)
@@ -93,7 +88,7 @@ export const waitUntilPublished = async (
 }
 
 await runMain(import.meta.url, async () => {
-  const env = loadEnv()
-  await waitUntilPublished(() => readCurrent(env))
-  console.log('公開中のデータは production と同じです')
+  const store = openStore(loadEnv())
+  await waitUntilPublished(async () => (await store.read()).data)
+  console.log('公開中のデータは R2 と同じです')
 })

@@ -378,7 +378,7 @@ const reviewNewcomer = (
   return review
 }
 
-/** 公開中の 286 本は、長さ 1.02〜6.69 秒、音量 -25.8〜-9.2 dB。 */
+/** 公開中の音声は、長さ 1.02〜6.69 秒、音量 -25.8〜-9.2 dB。 */
 export const reviewVoice = (
   { seconds, db }: { seconds: number; db: number },
   sameAs: string | undefined,

@@ -57,7 +57,7 @@ const recordsOf = (device: string, correct: number) => ({
     epoch: 0,
     sheets: {
       [device]: {
-        10000: { correct, wrong: 0, named: 0, last: [{ at: 1, ok: true }] },
+        50001: { correct, wrong: 0, named: 0, last: [{ at: 1, ok: true }] },
       },
     },
   },
@@ -209,7 +209,7 @@ test('記録を 0 に戻すと、ほかの端末でも 0 に戻り、2.x の記�
 }) => {
   const a = await openDevice(0, {
     saved: {
-      [`${OLD}proficiency.v1`]: { アル: { correct: 4, attempts: 4 } },
+      [`${OLD}proficiency.v1`]: { イチコ: { correct: 4, attempts: 4 } },
     },
   })
   const b = await openDevice(3)
@@ -232,7 +232,7 @@ test('2.x で同期していた人は、何もしなくても、同じコード�
   const code = `a1${Math.random().toString(36).slice(2).padEnd(8, '0').slice(0, 8)}`
   const saved = {
     [`${OLD}syncCode.v1`]: code,
-    [`${OLD}proficiency.v1`]: { アル: { correct: 4, attempts: 5 } },
+    [`${OLD}proficiency.v1`]: { イチコ: { correct: 4, attempts: 5 } },
   }
   const a = await openDevice(0, { saved })
   await synced(a)
@@ -263,7 +263,7 @@ test('自分のシートに保存していた人の記録は、読むだけで�
         found: true,
         json: JSON.stringify({
           updatedAt: '2026-12-01T00:00:00.000Z',
-          proficiency: { アル: { correct: 7, attempts: 9, streak: 1 } },
+          proficiency: { イチコ: { correct: 7, attempts: 9, streak: 1 } },
         }),
       },
     })
@@ -272,7 +272,7 @@ test('自分のシートに保存していた人の記録は、読むだけで�
     saved: {
       [`${OLD}syncCode.v1`]: 'abcde12345',
       [`${OLD}syncEndpoint.v1`]: 'https://sheet.example/exec',
-      [`${OLD}proficiency.v1`]: { アル: { correct: 2, attempts: 2 } },
+      [`${OLD}proficiency.v1`]: { イチコ: { correct: 2, attempts: 2 } },
     },
   })
   await expect.poll(() => countAnswers(page)).toBe(9)
@@ -322,7 +322,7 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
   const old = {
     formatVersion: 1,
     proficiency: {
-      アル: { correct: 1, attempts: 1 },
+      イチコ: { correct: 1, attempts: 1 },
       いない生徒: { correct: 1, attempts: 1 },
     },
   }
@@ -336,12 +336,12 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
 
   // 2.x の画面でコピーした文字。改行も入っている
   const pasted = confirm.getByLabel('コピーした記録を貼り付ける')
-  await pasted.fill('アル')
+  await pasted.fill('イチコ')
   await confirm.getByRole('button', { name: '読み込む' }).click()
   await expect(pasted).toHaveAccessibleDescription('記録を読み込めません')
   await pasted.fill(
     JSON.stringify(
-      { proficiency: { ヒナ: { correct: 2, attempts: 2 } } },
+      { proficiency: { ニイナ: { correct: 2, attempts: 2 } } },
       null,
       2,
     ),

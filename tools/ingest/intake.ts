@@ -1,15 +1,8 @@
-import {
-  complete,
-  merge,
-  openAdded,
-  parseAdded,
-  unrecorded,
-  type AddedStore,
-} from '../data/added'
-import { formatLedger, readData, type Data } from '../data/ledger'
+import { formatLedger, LEDGER_FILE } from '../data/ledger'
 import { openMedia, type Media } from '../data/media'
 import { loadEnv } from '../data/r2'
 import { printError, runMain } from '../data/run'
+import { openStore, type Store } from '../data/store'
 import { todayInJapan, update } from './index'
 import { openWeb, type Web } from './web'
 
@@ -20,40 +13,30 @@ import { openWeb, type Web } from './web'
 
 /**
  * 取り込めなくても例外にしない。取得元が止まっている間も、急ぎの直しや公開停止を出せるように。
- * 前に取り込んだ分が読めないときは例外。そのまま進むと、公開済みの生徒が消える。
+ * 生徒データが読めないときは例外。そのまま進んでも、次の data:build が失敗する。
  */
 export const intake = async ({
-  recorded,
   store,
   web,
   media,
   today,
 }: {
-  recorded: Data
-  store: AddedStore
+  store: Store
   web: Web
   media: Media
   today: string
 }): Promise<void> => {
-  const before = await store.read()
-  const data = complete(recorded, before)
+  const { data, json } = await store.read()
   try {
-    const next = await update({
+    const ledger = await update({
       data,
       web,
       media,
       today,
       ask: async () => 'y',
     })
-    const { ledger } = next ?? data
-    const added = parseAdded(before)
-    const after = formatLedger(
-      merge(unrecorded(ledger, recorded.ledger), added),
-    )
-    if (after !== formatLedger(added)) {
-      // 次に読めない形のまま置かない
-      complete(recorded, after)
-      await store.write(after, before)
+    if (ledger) {
+      await store.write(LEDGER_FILE, formatLedger(ledger), json[LEDGER_FILE])
     }
   } catch (error) {
     printError(error)
@@ -75,8 +58,7 @@ await runMain(import.meta.url, async () => {
     return
   }
   await intake({
-    recorded: await readData(),
-    store: openAdded(env),
+    store: openStore(env),
     web: openWeb(),
     media: openMedia(env),
     today: todayInJapan(),

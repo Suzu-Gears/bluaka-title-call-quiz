@@ -1,27 +1,20 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { openAdded } from '../data/added'
-import { formatLedger } from '../data/ledger'
+import {
+  formatLedger,
+  LEDGER_FILE,
+  OVERRIDES_FILE,
+  parseLedger,
+} from '../data/ledger'
 import { openMedia } from '../data/media'
-import { fetchProduction, pushLedger } from '../data/production'
-import { waitUntilPublished } from '../data/published'
-import { student } from '../data/testData'
-import { askOn, main, update } from './index'
+import { openStore, type Store } from '../data/store'
+import { main, update } from './index'
 import { sound, TODAY, World } from './testing'
 
-vi.mock('../data/production')
-vi.mock('../data/published', async (original) => ({
-  ...(await original<object>()),
-  waitUntilPublished: vi.fn(),
-}))
-vi.mock('../data/added', async (original) => ({
-  ...(await original<object>()),
-  openAdded: vi.fn(),
-}))
+vi.mock('../data/store')
 vi.mock('../data/media', async (original) => ({
   ...(await original<object>()),
   openMedia: vi.fn(),
@@ -63,16 +56,16 @@ const answer = (text: string, media = world.media()) => {
 }
 
 const newNames = (result: Awaited<ReturnType<typeof update>>) =>
-  result?.ledger.students.slice(6).map(({ name }) => name)
+  result?.students.slice(6).map(({ name }) => name)
 
-const IKUMI_FILES = ['audio/10156/ch0358_title.g1.mp3', 'image/10156.webp']
-const MAMI_FILES = ['audio/20065/ch0359_title.g1.mp3', 'image/20065.webp']
+const YAEKO_FILES = ['audio/10156/ch0358_title.g1.mp3', 'image/10156.webp']
+const MUTSUE_FILES = ['audio/20065/ch0359_title.g1.mp3', 'image/20065.webp']
 
-/** そのまま足せるイクミと、確かめてから足す真美。 */
+/** そのまま足せるヤエコと、確かめてから足す六恵。 */
 const releaseTwo = () => {
-  world.release({ id: 10156, name: 'イクミ' }, 'ch0358_title')
-  world.release({ id: 20065, name: '真美' }, 'ch0359_title')
-  world.data.overrides.readings = { 真美: 'マミ' }
+  world.release({ id: 10156, name: 'ヤエコ' }, 'ch0358_title')
+  world.release({ id: 20065, name: '六恵' }, 'ch0359_title')
+  world.data.overrides.readings = { 六恵: 'ムツエ' }
 }
 
 describe('答え', () => {
@@ -80,19 +73,17 @@ describe('答え', () => {
 
   it('y なら、確かめるもの以外を足し、選ばなかった分は R2 にも置かない', async () => {
     const result = await answer('y')
-    expect(newNames(result)).toEqual(['イクミ'])
-    expect(result?.message).toMatch(/^data: イクミを追加\n/)
-    expect(world.placed.sort()).toEqual(IKUMI_FILES)
+    expect(newNames(result)).toEqual(['ヤエコ'])
+    expect(world.placed.sort()).toEqual(YAEKO_FILES)
   })
 
   it.each(['y 20065', 'Y all', ' y  20065 '])(
     '「%s」なら、確かめた分も足す',
     async (text) => {
       const result = await answer(text)
-      expect(newNames(result)).toEqual(['イクミ', '真美'])
-      expect(result?.message).toMatch(/^data: イクミ、真美を追加\n/)
+      expect(newNames(result)).toEqual(['ヤエコ', '六恵'])
       expect(world.placed.sort()).toEqual(
-        [...IKUMI_FILES, ...MAMI_FILES].sort(),
+        [...YAEKO_FILES, ...MUTSUE_FILES].sort(),
       )
     },
   )
@@ -116,8 +107,8 @@ describe('答えを聞く前', () => {
     releaseTwo()
     const before = structuredClone(world.data)
     await answer('')
-    expect(screen).toContain('足すもの: イクミを追加')
-    expect(screen).toContain('20065 真美')
+    expect(screen).toContain('足すもの: ヤエコを追加')
+    expect(screen).toContain('20065 六恵')
     expect(ask.mock.lastCall?.[0]).toContain('y 20065')
     expect(world.data).toEqual(before)
     expect(
@@ -136,7 +127,7 @@ describe('答えを聞く前', () => {
   })
 
   it('確かめるものしか無ければ、Id を選ばない y は出さず、答えても何も変えない', async () => {
-    world.release({ id: 20065, name: '真美' }, 'ch0359_title')
+    world.release({ id: 20065, name: '六恵' }, 'ch0359_title')
     expect(await answer('y')).toBeNull()
     expect(ask.mock.lastCall?.[0]).toContain('  y 20065 ')
     expect(ask.mock.lastCall?.[0]).not.toContain('以外を進める')
@@ -147,13 +138,12 @@ describe('答えを聞く前', () => {
 
 describe('目録には入らないファイル', () => {
   it('増えた形態は、先に画像だけを R2 に置く。声は forms を書いてから、主の書き方と一緒に出す', async () => {
-    world.list({ id: 10010, name: 'アル', cv: '近藤玲奈' })
-    world.sing(10000, 'aru_b_title', sound(10010))
+    world.list({ id: 10010, name: 'イチコ', cv: '声優A' })
+    world.sing(10000, 'ichiko_b_title', sound(10010))
     expect(await answer('y')).toBeNull()
     expect(screen).toContain('R2 に置くだけのもの\n  image/10010.webp')
     expect(screen).toContain('先に y と答えて画像を R2 に置き')
-    expect(screen).not.toContain('aru_b_title')
-    expect(screen).toContain('push するものはありません')
+    expect(screen).not.toContain('ichiko_b_title')
     expect(world.placed).toEqual(['image/10010.webp'])
 
     screen = ''
@@ -163,7 +153,7 @@ describe('目録には入らないファイル', () => {
 
     world.data.ledger.students[0].forms = [10000, 10010]
     await answer('')
-    expect(screen).toContain('"aru_b_title.g1": {"owner":10010}')
+    expect(screen).toContain('"ichiko_b_title.g1": {"owner":10010}')
   })
 })
 
@@ -183,8 +173,8 @@ it('R2 に置く途中で失敗しても、もう一度動かせば続きから�
   await expect(answer('y', failing)).rejects.toThrow('R2 に置けません')
   expect(world.placed).toHaveLength(1)
 
-  expect(newNames(await answer('y'))).toEqual(['イクミ'])
-  expect(world.placed.sort()).toEqual(IKUMI_FILES)
+  expect(newNames(await answer('y'))).toEqual(['ヤエコ'])
+  expect(world.placed.sort()).toEqual(YAEKO_FILES)
 })
 
 it('停止中は、何も取りに行かない', async () => {
@@ -204,20 +194,18 @@ it('停止中は、何も取りに行かない', async () => {
 })
 
 describe('コマンド全体', () => {
-  const addedIs = (json: string | null) =>
-    vi.mocked(openAdded).mockReturnValue({
-      read: async () => json,
-      write: () => Promise.reject(new Error('書いた')),
-    })
+  const write = vi.fn<Store['write']>()
 
   beforeEach(() => {
-    world.release({ id: 10156, name: 'イクミ' }, 'ch0358_title')
-    vi.mocked(fetchProduction).mockReturnValue({
-      commit: '読んだコミット',
-      data: world.data,
+    world.release({ id: 10156, name: 'ヤエコ' }, 'ch0358_title')
+    vi.mocked(openStore).mockReturnValue({
+      read: async () => ({
+        data: world.data,
+        json: { [LEDGER_FILE]: '読んだ中身', [OVERRIDES_FILE]: '' },
+      }),
+      write,
     })
     vi.mocked(openMedia).mockReturnValue(world.media())
-    addedIs(null)
     ask.mockResolvedValue('y')
   })
 
@@ -226,76 +214,35 @@ describe('コマンド全体', () => {
     vi.resetAllMocks()
   })
 
-  it('R2 に置いてから、読んだコミットの上に push し、新しい目録が公開されるまで待つ', async () => {
+  it('音声と画像を置いてから生徒データを書き、デプロイが要ることを知らせる', async () => {
     // 日本では翌日
     vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 24, 16) })
-    vi.mocked(pushLedger).mockImplementation(() => {
-      expect(world.placed.sort()).toEqual(IKUMI_FILES)
+    write.mockImplementation(async () => {
+      expect(world.placed.sort()).toEqual(YAEKO_FILES)
     })
     await main({}, world.web(), ask)
 
-    const [parent, ledger, message] = vi.mocked(pushLedger).mock.lastCall!
-    expect(parent).toBe('読んだコミット')
-    expect(ledger.students.at(-1)).toMatchObject({
-      name: 'イクミ',
+    const [file, text, previous] = write.mock.lastCall!
+    expect([file, previous]).toEqual([LEDGER_FILE, '読んだ中身'])
+    expect(parseLedger(text).students.at(-1)).toMatchObject({
+      name: 'ヤエコ',
       since: '2026-12-25',
     })
-    expect(message).toMatch(/^data: イクミを追加\n/)
-    expect(waitUntilPublished).toHaveBeenCalledOnce()
+    expect(screen).toContain('production のデプロイを動かしてください')
   })
 
-  describe('公開のビルドが取り込んだ分があるとき', () => {
-    const mami = student({
-      id: 20065,
-      name: 'マミ',
-      since: '2026-12-01',
-      clips: [],
-    })
-    beforeEach(() => {
-      addedIs(formatLedger({ schema: 1, students: [mami] }))
-      world.list({ id: 20065, name: 'マミ', cv: mami.cv })
-    })
-
-    it('新しく足すものと一緒に、取り込んだ日のまま Git に記録する', async () => {
-      await main({}, world.web(), ask)
-      const [, ledger, message] = vi.mocked(pushLedger).mock.lastCall!
-      expect(ledger.students.slice(6)).toMatchObject([mami, { name: 'イクミ' }])
-      expect(message).toMatch(/^data: イクミを追加、マミを記録\n/)
-    })
-
-    it('ほかに足すものが無くても記録できる。Enter なら何もしない', async () => {
-      world.unlist(10156)
-      ask.mockResolvedValueOnce('')
-      await main({}, world.web(), ask)
-      expect(screen).toContain('Git の目録に記録するもの')
-      expect(ask.mock.lastCall?.[0]).toContain('  y  ')
-      expect(pushLedger).not.toHaveBeenCalled()
-
-      await main({}, world.web(), ask)
-      const [, ledger, message] = vi.mocked(pushLedger).mock.lastCall!
-      expect(ledger.students.slice(6)).toEqual([mami])
-      expect(message).toMatch(/^data: マミを記録\n/)
-    })
+  it('Enter なら何も書かない', async () => {
+    ask.mockResolvedValueOnce('')
+    await main({}, world.web(), ask)
+    expect(world.placed).toEqual([])
+    expect(write).not.toHaveBeenCalled()
   })
 
-  it('MEDIA_DIR があるときは見るだけで、聞かず、置かず、push しない', async () => {
+  it('MEDIA_DIR があるときは見るだけで、聞かず、何も書かない', async () => {
     await main({ MEDIA_DIR: folder }, world.web(), ask)
-    expect(screen).toContain('足すもの: イクミを追加')
+    expect(screen).toContain('足すもの: ヤエコを追加')
     expect(ask).not.toHaveBeenCalled()
     expect(world.placed).toEqual([])
-    expect(pushLedger).not.toHaveBeenCalled()
-  })
-})
-
-describe('答えの受け取り', () => {
-  it.each([
-    ['改行で終わる答え', 'y 20065\n', 'y 20065'],
-    ['改行の無い答え', 'y 20065', 'y 20065'],
-    ['Windows の改行', 'y\r\n', 'y'],
-    ['空のまま閉じた入力', '', ''],
-  ])('%s', async (_, text, expected) => {
-    const input = new PassThrough()
-    input.end(text)
-    expect(await askOn(input, new PassThrough())('> ')).toBe(expected)
+    expect(write).not.toHaveBeenCalled()
   })
 })

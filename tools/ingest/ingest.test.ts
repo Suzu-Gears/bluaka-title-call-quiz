@@ -5,13 +5,13 @@ import { md5 } from '../data/md5'
 import { broken, html } from './fixtures/web'
 import { imageUrl, voiceUrl } from './schale'
 import {
-  IKUMI,
   JP_STUDENTS,
   JP_VOICES,
   sound,
   summarize,
   TODAY,
   World,
+  YAEKO,
 } from './testing'
 
 let world: World
@@ -32,25 +32,25 @@ describe('変わっていないとき', () => {
 
 describe('新しい生徒', () => {
   it('SchaleDB の音声と一緒に、確かめずに、最後に足す', async () => {
-    world.release(IKUMI, 'ch0358_title')
+    world.release(YAEKO, 'ch0358_title')
     const { ready, reviewed, troubles } = await world.ingest()
     world.accept(ready)
     expect({ reviewed, troubles }).toEqual({ reviewed: [], troubles: [] })
     expect(world.data.ledger.students.at(-1)).toEqual({
-      id: IKUMI.id,
-      name: 'イクミ',
-      cv: '山根綺',
+      id: YAEKO.id,
+      name: 'ヤエコ',
+      cv: '声優B',
       since: TODAY,
       clips: [
         {
           file: 'audio/10156/ch0358_title.g1.mp3',
           from: 'schaledb',
-          schaledbMd5: md5(sound(IKUMI.id)),
+          schaledbMd5: md5(sound(YAEKO.id)),
         },
       ],
     })
     expect(world.stored.get('audio/10156/ch0358_title.g1.mp3')).toEqual(
-      sound(IKUMI.id),
+      sound(YAEKO.id),
     )
     expect(world.stored.has('image/10156.webp')).toBe(true)
   })
@@ -77,40 +77,40 @@ describe('新しい生徒', () => {
   })
 
   it('IsReleased がまだ無ければ足さない', async () => {
-    world.list({ id: IKUMI.id, name: 'イクミ', released: false })
+    world.list({ id: YAEKO.id, name: 'ヤエコ', released: false })
     const { changes, troubles } = await world.ingest()
     expect({ changes, troubles }).toEqual({ changes: [], troubles: [] })
   })
 
   it('画像が HTML なら、そろうまで足さずに知らせる', async () => {
-    world.release(IKUMI, 'ch0358_title')
-    world.pages[imageUrl(IKUMI.id)] = html
+    world.release(YAEKO, 'ch0358_title')
+    world.pages[imageUrl(YAEKO.id)] = html
     const { changes, troubles } = await world.ingest()
     expect(changes).toEqual([])
     expect(troubles).toEqual([
-      'イクミ（10156）: 画像がまだ SchaleDB に無いので、足していません',
+      'ヤエコ（10156）: 画像がまだ SchaleDB に無いので、足していません',
     ])
     expect(world.placed).toEqual([])
   })
 
   it.each([
     '伊久美',
-    'Ikumi',
-    'イクミ(水着)',
-    'イクミ （水着）',
-    'イクミ（水着',
+    'Yaeko',
+    'ヤエコ(水着)',
+    'ヤエコ （水着）',
+    'ヤエコ（水着',
     'Student_Name_CH0358',
   ])('名前が「%s」なら人が見る', async (name) => {
-    world.list({ id: IKUMI.id, name })
+    world.list({ id: YAEKO.id, name })
     const { ready, reviewed } = await world.ingest()
     expect(ready).toEqual([])
     expect(reviewed[0].review).toEqual([expect.stringContaining(name)])
   })
 
-  it.each(['未定', 'TBA', '-', '山根綺、別の人'])(
+  it.each(['未定', 'TBA', '-', '声優B、別の人'])(
     '声優が「%s」なら人が見る',
     async (cv) => {
-      world.list({ id: IKUMI.id, name: 'イクミ', cv })
+      world.list({ id: YAEKO.id, name: 'ヤエコ', cv })
       const { ready, reviewed } = await world.ingest()
       expect(ready).toEqual([])
       expect(reviewed[0].review).toEqual([expect.stringContaining(cv)])
@@ -118,53 +118,53 @@ describe('新しい生徒', () => {
   )
 
   it('正しい名前が上書き表に書いてあれば、そのまま足せる', async () => {
-    world.list({ id: IKUMI.id, name: 'Ikumi' })
-    world.data.overrides.students[IKUMI.id] = { name: 'イクミ' }
+    world.list({ id: YAEKO.id, name: 'Yaeko' })
+    world.data.overrides.students[YAEKO.id] = { name: 'ヤエコ' }
     const { ready, reviewed } = await world.ingest()
-    expect(summarize(ready)).toEqual(['追加 Ikumi'])
+    expect(summarize(ready)).toEqual(['追加 Yaeko'])
     expect(reviewed).toEqual([])
   })
 
   it('声優が空の生徒だけを飛ばし、書いてもらえば足す', async () => {
-    world.list({ id: IKUMI.id, name: 'イクミ', cv: '' })
-    world.list({ id: 20065, name: 'マミ' })
+    world.list({ id: YAEKO.id, name: 'ヤエコ', cv: '' })
+    world.list({ id: 20065, name: 'ムツエ' })
     const first = await world.ingest()
-    expect(summarize(first.changes)).toEqual(['追加 マミ'])
+    expect(summarize(first.changes)).toEqual(['追加 ムツエ'])
     expect(first.troubles).toEqual([
       expect.stringContaining('students["10156"].cv'),
-      expect.stringContaining('マミ'),
+      expect.stringContaining('ムツエ'),
     ])
 
-    world.data.overrides.students[IKUMI.id] = { cv: '山根綺' }
+    world.data.overrides.students[YAEKO.id] = { cv: '声優B' }
     const { ready } = await world.ingest()
     expect(ready[0]).toMatchObject({
-      record: { name: 'イクミ', cv: '山根綺' },
+      record: { name: 'ヤエコ', cv: '声優B' },
     })
   })
 })
 
 describe('ほかの生徒の音声', () => {
   it('同じファイルが新しい生徒の下に載っても、足さずに記録し、ほかは進める', async () => {
-    world.list(IKUMI)
-    world.voices[IKUMI.id] = world.voices[10000]
+    world.list(YAEKO)
+    world.voices[YAEKO.id] = world.voices[10000]
     delete world.voices[10000]
-    world.release({ id: 20065, name: 'マミ' }, 'ch0359_title')
+    world.release({ id: 20065, name: 'ムツエ' }, 'ch0359_title')
     const { changes, notes } = await world.ingest()
     expect(summarize(changes)).toEqual([
-      '追加 イクミ',
-      '追加 マミ',
+      '追加 ヤエコ',
+      '追加 ムツエ',
       '音声 audio/20065/ch0359_title.g1.mp3 schaledb',
     ])
-    expect(notes).toEqual(['イクミ の aru_title は、アルの音声です'])
+    expect(notes).toEqual(['ヤエコ の ichiko_title は、イチコの音声です'])
   })
 })
 
 describe('形態が分かれるかもしれない生徒', () => {
   it('1 つの Id に 2 本の声が載ったら、声だけを人が見る', async () => {
-    world.release(IKUMI, 'ch0358_title')
-    world.sing(IKUMI.id, 'np0301_title', sound(10157))
+    world.release(YAEKO, 'ch0358_title')
+    world.sing(YAEKO.id, 'np0301_title', sound(10157))
     const { ready, reviewed } = await world.ingest()
-    expect(summarize(ready)).toEqual(['追加 イクミ'])
+    expect(summarize(ready)).toEqual(['追加 ヤエコ'])
     expect(reviewed.map(({ review }) => review)).toEqual([
       [expect.stringContaining('音声が 2 本ある')],
       [expect.stringContaining('音声が 2 本ある')],
@@ -172,18 +172,18 @@ describe('形態が分かれるかもしれない生徒', () => {
   })
 
   it('音声待ちの間に別の Id でも載ったら、どちらかが決まるまで音声を出さない', async () => {
-    world.list(IKUMI)
-    world.describe(IKUMI.id, { name: 'Ikumi' })
+    world.list(YAEKO)
+    world.describe(YAEKO.id, { name: 'Yaeko' })
     world.accept((await world.ingest()).ready)
-    world.list({ id: 10157, name: 'イクミ' })
-    world.sing(IKUMI.id, 'ch0358_title', sound(IKUMI.id))
+    world.list({ id: 10157, name: 'ヤエコ' })
+    world.sing(YAEKO.id, 'ch0358_title', sound(YAEKO.id))
     const { changes, troubles } = await world.ingest()
     expect(changes).toEqual([])
     expect(troubles).toEqual([
       expect.stringContaining('どちらかを書くまで、新しい音声は出しません'),
     ])
 
-    world.data.overrides.students[IKUMI.id] = { schaledbIds: [10157] }
+    world.data.overrides.students[YAEKO.id] = { schaledbIds: [10157] }
     expect(summarize((await world.ingest()).changes)).toEqual([
       '音声 audio/10156/ch0358_title.g1.mp3 schaledb',
     ])
@@ -192,9 +192,9 @@ describe('形態が分かれるかもしれない生徒', () => {
 
 describe('形態が分かれる生徒', () => {
   const listForms = () => {
-    world.list(IKUMI)
-    world.list({ id: 10157, name: 'イクミ' })
-    world.sing(IKUMI.id, 'ch0358_title', sound(IKUMI.id))
+    world.list(YAEKO)
+    world.list({ id: 10157, name: 'ヤエコ' })
+    world.sing(YAEKO.id, 'ch0358_title', sound(YAEKO.id))
     world.sing(10157, 'np0301_title', sound(10157))
   }
 
@@ -218,7 +218,7 @@ describe('形態が分かれる生徒', () => {
     world.voices = Object.fromEntries(
       Object.entries(voices).filter(([id]) => !['10156', '10157'].includes(id)),
     )
-    world.describe(IKUMI.id, { name: 'イクミ' })
+    world.describe(YAEKO.id, { name: 'ヤエコ' })
     world.accept((await world.ingest()).reviewed)
     world.voices = voices
     const { ready, reviewed } = await world.ingest()
@@ -231,10 +231,10 @@ describe('形態が分かれる生徒', () => {
 
   it('2 つの形態に共通の声は、1 本だけ足す', async () => {
     listForms()
-    world.sing(10157, 'np0301_title', sound(IKUMI.id, { filter: 'volume=1.2' }))
+    world.sing(10157, 'np0301_title', sound(YAEKO.id, { filter: 'volume=1.2' }))
     const { changes, notes } = await world.ingest()
     expect(summarize(changes)).toEqual([
-      '追加 イクミ',
+      '追加 ヤエコ',
       '音声 audio/10156/ch0358_title.g1.mp3 schaledb',
     ])
     expect(notes).toEqual([expect.stringContaining('同じ録音')])
@@ -245,7 +245,7 @@ describe('形態が分かれる生徒', () => {
     delete world.pages[voiceUrl('JP_Voice/np0301_title.mp3')]
     const { changes, troubles } = await world.ingest()
     expect(summarize(changes)).toEqual([
-      '追加 イクミ',
+      '追加 ヤエコ',
       '音声 audio/10156/ch0358_title.g1.mp3 schaledb',
     ])
     expect(troubles).toEqual([])
@@ -261,16 +261,16 @@ describe('形態が分かれる生徒', () => {
 
 describe('名前や声優が変わったとき', () => {
   beforeEach(() => {
-    world.list({ id: 10000, name: 'アル社長', cv: '近藤玲奈' })
-    world.list({ id: 10001, name: 'エイミ', cv: '別の人' })
+    world.list({ id: 10000, name: 'イチコ社長', cv: '声優A' })
+    world.list({ id: 10001, name: 'ココノ', cv: '別の人' })
   })
 
   it('人が見る。改名には、進捗が消えて見えることも書く', async () => {
     const { ready, reviewed } = await world.ingest()
     expect(ready).toEqual([])
     expect(summarize(reviewed)).toEqual([
-      '変更 アル社長 近藤玲奈',
-      '変更 エイミ 別の人',
+      '変更 イチコ社長 声優A',
+      '変更 ココノ 別の人',
     ])
     expect(reviewed[0].review).toEqual([
       expect.stringMatching(
@@ -278,32 +278,32 @@ describe('名前や声優が変わったとき', () => {
       ),
     ])
     world.accept(reviewed)
-    expect(world.data.ledger.students[0].formerNames).toEqual(['アル'])
+    expect(world.data.ledger.students[0].formerNames).toEqual(['イチコ'])
   })
 
   it('声優が代わったら、録り直しも一緒に出す', async () => {
-    world.sing(10001, 'eimi_title', sound(777))
+    world.sing(10001, 'kokono_title', sound(777))
     const { reviewed } = await world.ingest()
     expect(summarize(reviewed)).toContain(
-      '音声 audio/10001/eimi_title.g2.mp3 schaledb',
+      '音声 audio/10001/kokono_title.g2.mp3 schaledb',
     )
   })
 
   it('2 度改名しても、前の名前を全部残す', async () => {
-    for (const name of ['アル社長', 'アル会長']) {
-      world.list({ id: 10000, name, cv: '近藤玲奈' })
+    for (const name of ['イチコ社長', 'イチコ会長']) {
+      world.list({ id: 10000, name, cv: '声優A' })
       world.accept((await world.ingest()).changes)
     }
     expect(world.data.ledger.students[0].formerNames).toEqual([
-      'アル',
-      'アル社長',
+      'イチコ',
+      'イチコ社長',
     ])
   })
 
   it('上書き表で固定してあれば、そのまま足せる', async () => {
     world.data.overrides.students = {
-      10000: { name: 'アル' },
-      10001: { cv: '山根綺' },
+      10000: { name: 'イチコ' },
+      10001: { cv: '声優B' },
     }
     const { ready, reviewed } = await world.ingest()
     expect(ready).toHaveLength(2)
@@ -311,13 +311,13 @@ describe('名前や声優が変わったとき', () => {
   })
 
   it('声優が空になったら、目録はそのままにして知らせる', async () => {
-    world.list({ id: 10000, name: 'アル', cv: '' })
-    world.list({ id: 10001, name: 'エイミ' })
+    world.list({ id: 10000, name: 'イチコ', cv: '' })
+    world.list({ id: 10001, name: 'ココノ' })
     const { changes, troubles } = await world.ingest()
     expect(changes).toEqual([])
-    expect(troubles).toEqual([expect.stringContaining('アル の声優')])
+    expect(troubles).toEqual([expect.stringContaining('イチコ の声優')])
 
-    world.data.overrides.students[10000] = { cv: '近藤玲奈' }
+    world.data.overrides.students[10000] = { cv: '声優A' }
     expect(await world.ingest()).toMatchObject({ changes: [], troubles: [] })
   })
 })
@@ -325,7 +325,7 @@ describe('名前や声優が変わったとき', () => {
 describe('Id が変わったとき', () => {
   beforeEach(() => {
     world.unlist(10000)
-    world.list({ id: 19999, name: 'アル', cv: '近藤玲奈' })
+    world.list({ id: 19999, name: 'イチコ', cv: '声優A' })
   })
 
   it('足さずに、2 通りの直し方を 1 つにまとめて知らせる', async () => {
@@ -344,21 +344,21 @@ describe('Id が変わったとき', () => {
 
   it('前の名前で載っていても、同じ生徒かもしれないので足さない', async () => {
     Object.assign(world.data.ledger.students[0], {
-      name: 'アル（社長）',
-      formerNames: ['アル'],
+      name: 'イチコ（社長）',
+      formerNames: ['イチコ'],
     })
     expect((await world.ingest()).changes).toEqual([])
   })
 
   it('schaledbIds に書けば同じ生徒。新しい音声は、画像のある今の Id に置く', async () => {
     world.data.overrides.students[10000] = { schaledbIds: [19999] }
-    world.sing(19999, 'aru_title', sound(10000))
+    world.sing(19999, 'ichiko_title', sound(10000))
     expect(await world.ingest()).toMatchObject({ changes: [], troubles: [] })
 
-    world.sing(19999, 'aru_new_title', sound(555))
+    world.sing(19999, 'ichiko_new_title', sound(555))
     const { reviewed } = await world.ingest()
     expect(summarize(reviewed)).toEqual([
-      '音声 audio/10000/aru_new_title.g1.mp3 schaledb',
+      '音声 audio/10000/ichiko_new_title.g1.mp3 schaledb',
     ])
   })
 })
@@ -374,10 +374,10 @@ describe('SchaleDB から消えたとき', () => {
   })
 
   it('音声待ちの生徒が消えても、ほかは進む', async () => {
-    world.list(IKUMI)
-    world.describe(IKUMI.id, { name: 'Ikumi' })
+    world.list(YAEKO)
+    world.describe(YAEKO.id, { name: 'Yaeko' })
     world.accept((await world.ingest()).ready)
-    world.unlist(IKUMI.id)
+    world.unlist(YAEKO.id)
     expect((await world.ingest()).troubles).toEqual([
       expect.stringContaining('students["10156"].gone'),
     ])
@@ -396,7 +396,7 @@ describe('SchaleDB から消えたとき', () => {
 
   it('載せない生徒は、目録にいても何も調べない', async () => {
     world.unlist(10000)
-    world.list({ id: 10001, name: 'エイミ改', cv: '別の人' })
+    world.list({ id: 10001, name: 'ココノ改', cv: '別の人' })
     world.data.overrides.students = {
       10000: { skip: '載せない' },
       10001: { skip: '載せない' },
@@ -432,7 +432,7 @@ describe('壊れた入力', () => {
       () => (world.pages[JP_VOICES] = broken),
     ],
   ])('%sとき、何もせずに止まる', async (_, message, damage) => {
-    world.release(IKUMI, 'ch0358_title')
+    world.release(YAEKO, 'ch0358_title')
     damage()
     await expect(world.ingest()).rejects.toThrow(message)
     expect(world.placed).toEqual([])
@@ -448,10 +448,10 @@ describe('壊れた入力', () => {
 
 describe('R2', () => {
   it('置いた後で目録に書けなくても、次は何も置かずに同じ所へ着く', async () => {
-    world.list(IKUMI)
-    world.describe(IKUMI.id, {
-      name: 'Ikumi',
-      ogg: sound(IKUMI.id, { format: 'ogg' }),
+    world.list(YAEKO)
+    world.describe(YAEKO.id, {
+      name: 'Yaeko',
+      ogg: sound(YAEKO.id, { format: 'ogg' }),
     })
     const first = await world.ingest()
     expect(world.placed).toHaveLength(2)
@@ -463,18 +463,18 @@ describe('R2', () => {
   })
 
   it('目録にある音声が無ければ知らせ、ほかは進める', async () => {
-    world.stored.delete('audio/10000/aru_title.g1.mp3')
-    world.sing(10000, 'aru_title', sound(777))
-    world.release(IKUMI, 'ch0358_title')
+    world.stored.delete('audio/10000/ichiko_title.g1.mp3')
+    world.sing(10000, 'ichiko_title', sound(777))
+    world.release(YAEKO, 'ch0358_title')
     const { ready, troubles } = await world.ingest()
     expect(ready).toHaveLength(2)
     expect(troubles).toEqual([
-      expect.stringMatching(/1 件.*aru_title\.g1\.mp3/),
+      expect.stringMatching(/1 件.*ichiko_title\.g1\.mp3/),
     ])
   })
 
   it('形態を書いたときに画像が無ければ、取れたときに置く', async () => {
-    world.list({ id: 10010, name: 'アル', cv: '近藤玲奈' })
+    world.list({ id: 10010, name: 'イチコ', cv: '声優A' })
     const page = world.pages[imageUrl(10010)]
     world.pages[imageUrl(10010)] = broken
     world.data.ledger.students[0].forms = [10000, 10010]
@@ -496,10 +496,10 @@ describe('R2', () => {
   })
 
   it('壊れた音声が 1 本あれば、そのファイルを 1 度だけ知らせ、ほかは進める', async () => {
-    const file = 'audio/10003/hihumi_title.g1.mp3'
+    const file = 'audio/10003/mitsue_title.g1.mp3'
     world.stored.set(file, new TextEncoder().encode('<!DOCTYPE html>'))
-    world.release(IKUMI, 'ch0358_title')
-    world.release({ id: 20065, name: 'マミ' }, 'ch0359_title')
+    world.release(YAEKO, 'ch0358_title')
+    world.release({ id: 20065, name: 'ムツエ' }, 'ch0359_title')
     const { ready, troubles } = await world.ingest()
     expect(ready).toHaveLength(4)
     expect(troubles).toEqual([expect.stringContaining(file)])
@@ -508,30 +508,30 @@ describe('R2', () => {
 
 describe('上書き表の書き間違い', () => {
   it('どこにも当たらないキーを知らせる。skip は断ったという意味なので、断った音声の exclude と同じく知らせない', async () => {
-    world.stored.set('audio/10000/aru_title.g7.mp3', sound(777))
+    world.stored.set('audio/10000/ichiko_title.g7.mp3', sound(777))
     world.data.overrides.students = {
-      10000: { name: 'アル' },
+      10000: { name: 'イチコ' },
       99998: { skip: '載せない' },
       99999: { name: 'だれか' },
     }
     world.data.overrides.clips = {
-      'aru_title.g1': { label: '初代' },
-      'aru_title.g7': { exclude: '使わない' },
-      'aru_titel.g1': { exclude: '名前の打ち間違い' },
-      'aru_title.g9': { label: '現行' },
+      'ichiko_title.g1': { label: '初代' },
+      'ichiko_title.g7': { exclude: '使わない' },
+      'ichiko_titel.g1': { exclude: '名前の打ち間違い' },
+      'ichiko_title.g9': { label: '現行' },
     }
     const { troubles } = await world.ingest()
     expect(troubles).toEqual([
       expect.stringContaining('students["99999"]'),
-      expect.stringContaining('clips["aru_titel.g1"]'),
-      expect.stringContaining('clips["aru_title.g9"]'),
+      expect.stringContaining('clips["ichiko_titel.g1"]'),
+      expect.stringContaining('clips["ichiko_title.g9"]'),
     ])
   })
 
   it('人が見ている最中の生徒と音声への直しは、間違いではない', async () => {
-    world.release({ id: IKUMI.id, name: '伊久美' }, 'ch0358_title')
-    world.data.overrides.readings = { 伊久美: 'イクミ' }
-    world.data.overrides.students[IKUMI.id] = { cv: '山根綺' }
+    world.release({ id: YAEKO.id, name: '伊久美' }, 'ch0358_title')
+    world.data.overrides.readings = { 伊久美: 'ヤエコ' }
+    world.data.overrides.students[YAEKO.id] = { cv: '声優B' }
     world.data.overrides.clips['ch0358_title.g1'] = { label: '現行' }
     const { reviewed, troubles } = await world.ingest()
     expect(reviewed).toHaveLength(2)
@@ -539,7 +539,7 @@ describe('上書き表の書き間違い', () => {
   })
 
   it('新しい衣装の読みが無ければ知らせる', async () => {
-    world.release({ id: IKUMI.id, name: 'イクミ（晴着）' }, 'ch0358_title')
+    world.release({ id: YAEKO.id, name: 'ヤエコ（晴着）' }, 'ch0358_title')
     const { ready, troubles } = await world.ingest()
     expect(ready).toHaveLength(2)
     expect(troubles).toEqual([expect.stringContaining('readings')])

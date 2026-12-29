@@ -186,7 +186,7 @@ const Switches = () => {
           label="人数"
           value={count}
           min={1}
-          max={148}
+          max={100}
           onChange={setCount}
         />
       )}
