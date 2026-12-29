@@ -61,7 +61,7 @@ R2 に置くだけのもの
 ほかに分かったこと
   ムツエ は音声待ちです
 
-書く所（R2。次のデプロイでサイトに出る）
+書く所（npm run data:edit で直す。次のデプロイでサイトに出る）
   meta/overrides.json
   meta/students.json（students.json と書いてあるものだけ）
   students["10158"].cv は、"students" の中に "10158": {"cv":"…"} と書くという意味`)

@@ -211,11 +211,14 @@ export const describeResult = (
     ...section('見てほしいこと', troubles),
     ...section('ほかに分かったこと', notes),
     ...(needsEdit
-      ? section('書く所（R2。次のデプロイでサイトに出る）', [
-          OVERRIDES_FILE,
-          `${LEDGER_FILE}（students.json と書いてあるものだけ）`,
-          'students["10158"].cv は、"students" の中に "10158": {"cv":"…"} と書くという意味',
-        ])
+      ? section(
+          '書く所（npm run data:edit で直す。次のデプロイでサイトに出る）',
+          [
+            OVERRIDES_FILE,
+            `${LEDGER_FILE}（students.json と書いてあるものだけ）`,
+            'students["10158"].cv は、"students" の中に "10158": {"cv":"…"} と書くという意味',
+          ],
+        )
       : []),
     ...(changes.length + others.length === 0 ? ['足すものはありません'] : []),
   ].join('\n\n')

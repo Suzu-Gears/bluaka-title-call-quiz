@@ -148,6 +148,29 @@ it.each([
   expect(ask).not.toHaveBeenCalled()
 })
 
+it('途中で切れても、もう一度動かせば残りを書いて終わる', async () => {
+  const [ichiko] = data.ledger.students
+  const ledger = formatLedger(dataOf([{ ...ichiko, cv: '声優B' }]).ledger)
+  const overrides = overridesWith({ withhold: [10000] })
+  await place(LEDGER_FILE, ledger)
+  await place(OVERRIDES_FILE, overrides)
+  // 一覧は書けたのに、返事だけが届かない
+  const { put } = bucket
+  const broken = vi.spyOn(bucket, 'put').mockImplementation(async (...args) => {
+    await put(...args)
+    if (args[0] === LEDGER_FILE) {
+      throw new Error('切れた')
+    }
+  })
+  await expect(run()).rejects.toThrow('切れた')
+  broken.mockRestore()
+  expect(stored.get(OVERRIDES_FILE)).not.toBe(overrides)
+
+  await run()
+  expect(stored.get(LEDGER_FILE)).toBe(ledger)
+  expect(stored.get(OVERRIDES_FILE)).toBe(overrides)
+})
+
 it('写した後にデプロイが生徒を足していたら、上書きせずに止める', async () => {
   await place(OVERRIDES_FILE, overridesWith({ withhold: [10000] }))
   stored.set(LEDGER_FILE, formatLedger(dataOf([]).ledger))

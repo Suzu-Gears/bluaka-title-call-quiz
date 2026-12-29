@@ -552,9 +552,9 @@ describe('手書きの設定の書き間違い', () => {
 describe('1 人ずつ増えていくとき', () => {
   it('毎回 1 人が増え、まとめて入れたときと同じ一覧になる', async () => {
     const newcomers = [
-      { id: 20061, name: 'カスミ（水着）', clipId: 'ch0328_title' },
-      { id: 10151, name: 'アンナ', clipId: 'ch0320_title' },
-      { id: 20062, name: 'エリナ', clipId: 'ch0321_title' },
+      { id: 20101, name: 'サンゴロウ（水着）', clipId: 'ch0901_title' },
+      { id: 10201, name: 'イツコ', clipId: 'ch0902_title' },
+      { id: 20102, name: 'アオイロ', clipId: 'ch0903_title' },
     ]
     world.data.overrides.readings = { 水着: 'ミズギ' }
     const together = new World()

@@ -1,8 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { isDeepStrictEqual } from 'node:util'
 
+import type { Student } from '@/core/catalog'
+
 import { compose } from './compose'
-import { toEntries, type QuizEntry } from './final'
 import type { Data } from './ledger'
 import { loadEnv } from './r2'
 import { runMain } from './run'
@@ -18,42 +19,34 @@ const INTERVAL = 30_000
 const LIMIT = 20 * 60_000
 
 type Wait = (ms: number) => Promise<unknown>
-type Entries = Partial<QuizEntry>[]
-
-/** 並びの番号は、1 人増えるとほかの生徒の分もずれるので、違う人数には数えない。 */
-const withoutOrder = (entry: Partial<QuizEntry>) => ({
-  ...entry,
-  DefaultOrder: 0,
-  NameSortOrder: 0,
-})
-
 /** 公開中のものと違う所。同じなら null。 */
-const differenceFrom = (expected: Entries, live: Entries): string | null => {
+const differenceFrom = (
+  expected: Student[],
+  live: Student[],
+): string | null => {
   if (isDeepStrictEqual(live, expected)) {
     return null
   }
-  const known = live.map(withoutOrder)
   const changed = expected.filter(
-    (entry) =>
-      !known.some((other) => isDeepStrictEqual(other, withoutOrder(entry))),
+    (student) => !live.some((other) => isDeepStrictEqual(other, student)),
   )
   if (changed.length === 0) {
     return `人数か並びが違います（今は ${live.length} 人、正しくは ${expected.length} 人）`
   }
-  const names = changed.slice(0, 5).map(({ Name }) => Name)
+  const names = changed.slice(0, 5).map(({ name }) => name)
   return `${changed.length} 人が違います（${names.join('、')}）`
 }
 
-const readLive = async (url: string): Promise<Entries> => {
+const readLive = async (url: string): Promise<Student[]> => {
   const response = await fetch(url, { signal: AbortSignal.timeout(INTERVAL) })
   if (!response.ok) {
     throw new Error(`${response.status} が返りました`)
   }
-  const { entries } = (await response.json()) as { entries?: unknown }
-  if (!Array.isArray(entries)) {
-    throw new Error('entries がありません')
+  const { students } = (await response.json()) as { students?: unknown }
+  if (!Array.isArray(students)) {
+    throw new Error('students がありません')
   }
-  return entries
+  return students
 }
 
 /** 公開の途中は読めないこともあるので、サイトが読めないのは「まだ」として待つ。 */
@@ -61,13 +54,13 @@ export const waitUntilPublished = async (
   read: () => Promise<Data>,
   wait: Wait = sleep,
 ): Promise<void> => {
-  const url = `${SITE}/data/final.json`
+  const url = `${SITE}/data/catalog.json`
   let data = await read()
 
   for (let waited = 0; ; waited += INTERVAL) {
-    const entries = toEntries(compose(data.ledger, data.overrides))
+    const students = compose(data.ledger, data.overrides)
     // JSON にすると消える undefined の項目を、比べる前に落とす
-    const expected: Entries = JSON.parse(JSON.stringify(entries))
+    const expected: Student[] = JSON.parse(JSON.stringify(students))
     const difference = await readLive(url).then(
       (live) => differenceFrom(expected, live),
       (error: unknown) => `読めません（${String(error)}）`,

@@ -62,6 +62,12 @@ export const edit = async ({
     return
   }
 
+  const finish = async () => {
+    await rm(folder, { recursive: true })
+    console.log(
+      'R2 に書きました。サイトに出すには、production のデプロイを動かしてください',
+    )
+  }
   const files = await Promise.all(
     FILES.map(async (file) => ({
       file,
@@ -69,7 +75,10 @@ export const edit = async ({
       after: await readFile(join(folder, file), 'utf8'),
     })),
   )
-  if (files.some(({ file, before }) => before !== current.json[file])) {
+  // 直した後と同じなら、前に動かしたときに書けている。返事だけが届かないこともある
+  const isKnown = ({ file, before, after }: (typeof files)[number]) =>
+    [before, after].includes(current.json[file])
+  if (!files.every(isKnown)) {
     throw new Error(
       `写した後で、R2 の方が変わりました。${folder} を別の所へ移し、もう一度写してから直してください`,
     )
@@ -94,10 +103,18 @@ export const edit = async ({
     throw new Error(`R2 にも ${folder} にもありません: ${missing.join('、')}`)
   }
 
-  const changed = files.filter(({ before, after }) => before !== after)
+  const changed = files.filter(
+    ({ file, after }) => after !== current.json[file],
+  )
   const newFiles = [...adding.keys()].filter((file) => !stored.has(file))
   if (changed.length === 0 && newFiles.length === 0) {
-    console.log(`まだ何も直していません。やめるなら ${folder} を消してください`)
+    if (files.some(({ before, after }) => before !== after)) {
+      await finish()
+    } else {
+      console.log(
+        `まだ何も直していません。やめるなら ${folder} を消してください`,
+      )
+    }
     return
   }
   const left = current.data.ledger.students.filter(
@@ -128,13 +145,8 @@ export const edit = async ({
   )
   for (const { file, before, after } of changed) {
     await store.write(file, after, before)
-    // 次のファイルで失敗しても、もう一度動かせば続きから書ける
-    await save(originalOf(file), after)
   }
-  await rm(folder, { recursive: true })
-  console.log(
-    'R2 に書きました。サイトに出すには、production のデプロイを動かしてください',
-  )
+  await finish()
 }
 
 await runMain(import.meta.url, async () => {

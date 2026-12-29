@@ -41,7 +41,7 @@ const questionFor = (changes: Change[], hasOthers: boolean) => {
           '  y all     全部足す',
         ]
       : []),
-    '  Enter     何もしない。R2 のファイルを直すときは、ここで終わってから直す',
+    '  Enter     何もしない。生徒データを直すときは、ここで終わってから npm run data:edit',
     '> ',
   ].join('\n')
 }

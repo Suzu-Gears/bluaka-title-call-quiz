@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { compose } from './compose'
-import { toEntries } from './final'
 import type { Data } from './ledger'
 import { waitUntilPublished } from './published'
 import { dataOf, student } from './testData'
@@ -16,7 +15,7 @@ const data = dataOf([ichiko, yotsuba])
 const waitingVoice = dataOf([ichiko, { ...yotsuba, clips: [] }])
 
 const siteWith = ({ ledger, overrides }: Data) =>
-  Response.json({ entries: toEntries(compose(ledger, overrides)) })
+  Response.json({ students: compose(ledger, overrides) })
 
 const fetched = vi.fn<(url: string) => Promise<Response>>()
 const wait = vi.fn(async (_ms: number) => {})
@@ -42,7 +41,7 @@ it('同じになるまで待ち、同じになれば終わる', async () => {
   await waitUntilPublished(async () => data, wait)
   expect(wait).toHaveBeenCalledTimes(4)
   expect(fetched).toHaveBeenLastCalledWith(
-    'https://bluaka-title-call-quiz.pages.dev/data/final.json',
+    'https://bluaka-title-call-quiz.pages.dev/data/catalog.json',
     expect.anything(),
   )
 })
@@ -56,7 +55,7 @@ it('違うまま 20 分たてば、違う生徒の名前を出して失敗する
   expect(waited).toBe(20 * 60_000)
 })
 
-it('1 人増えただけなら、並びの番号がずれたほかの生徒は数えない', async () => {
+it('1 人増えただけなら、ほかの生徒は数えない', async () => {
   const ai = student({ id: 10156, name: 'アイ', clips: [] })
   const added = dataOf([ichiko, yotsuba, ai])
   fetched
@@ -66,6 +65,17 @@ it('1 人増えただけなら、並びの番号がずれたほかの生徒は�
   expect(console.log).toHaveBeenCalledExactlyOnceWith(
     'まだです: 1 人が違います（アイ）',
   )
+})
+
+it('読みだけを直したときも、出るまで待つ', async () => {
+  const fixed = dataOf([ichiko, yotsuba], {
+    readings: { マジカル: 'まじかる' },
+  })
+  fetched
+    .mockResolvedValueOnce(siteWith(data))
+    .mockResolvedValueOnce(siteWith(fixed))
+  await waitUntilPublished(async () => fixed, wait)
+  expect(wait).toHaveBeenCalledTimes(1)
 })
 
 it('公開中のものに余計な生徒が残っている間も待つ', async () => {

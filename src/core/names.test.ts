@@ -66,6 +66,11 @@ it('候補は、名前の頭が合うものを先に、五十音順で出す', (
     'サンゴロウ',
     '見本次郎',
   ])
+  // 読みの頭が合う漢字の名前も、途中が合うだけの名前より先
+  const amita = { ...studentNamed('イチコ'), id: 1, name: 'アミタ' }
+  expect(
+    namesOf(indexNames([...students, amita]).suggest('み')).slice(0, 3),
+  ).toEqual(['ミツエ', '見本次郎', 'アミタ'])
   expect(indexNames(crowdOf(20)).suggest('ななし')).toHaveLength(8)
   expect(names.suggest('（')).toEqual([])
 })

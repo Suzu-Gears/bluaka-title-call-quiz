@@ -83,10 +83,10 @@ describe('2.x で作った URL', () => {
     )
   })
 
-  it('v1 は全員を選んだものでも、全問開ける', async () => {
-    const ids = students.map(({ id }) => id)
+  it('v1 は、当時の上限の 300 人を選んだものでも、全問開ける', async () => {
+    const ids = Array.from({ length: 300 }, (_, i) => 10000 + i)
     const { q } = await open(pack({ v: 1, mode: 'name-input', ids }))
-    expect(q).toHaveLength(students.length)
+    expect(q).toHaveLength(300)
   })
 
   it('一番大きく作っても開けて、値は URL にそのまま置ける字だけになる', async () => {
