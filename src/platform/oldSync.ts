@@ -3,7 +3,7 @@ import { isObject } from '@/core/json'
 import { readOldText } from './storage'
 
 /**
- * 2.x の同期先（GAS とスプレッドシート）。読むだけで、書かない。
+ * 2.x の同期先（GAS とスプレッドシート）。読み取り専用。
  *
  * 更新していない端末は、まだここへ保存している。同期コードを使っていた人の分を
  * ときどき読んで、記録に合わせる。

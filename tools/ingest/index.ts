@@ -148,7 +148,7 @@ export const main = async (env: NodeJS.ProcessEnv, web: Web, ask: Ask) => {
     today: todayInJapan(),
     ask: env.MEDIA_DIR
       ? async () => {
-          console.log('\nMEDIA_DIR があるので、見るだけです')
+          console.log('\nMEDIA_DIR があるので、結果の表示だけで終わります')
           return ''
         }
       : ask,

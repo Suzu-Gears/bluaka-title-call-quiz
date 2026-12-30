@@ -245,7 +245,7 @@ test('2.x で同期していた人は、何もしなくても、同じコード�
   expect(await countAnswers(c)).toBe(6)
 })
 
-test('自分のシートに保存していた人の記録は、読むだけで、クラウドへは送らない', async ({
+test('自分のシートに保存していた人の記録は読み取り専用にし、クラウドへは送らない', async ({
   browser,
 }) => {
   const page = await (await browser.newContext()).newPage()

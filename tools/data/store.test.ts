@@ -91,7 +91,7 @@ describe('R2 のとき', () => {
   })
 })
 
-it('MEDIA_DIR のときは、そのフォルダを読むだけで書かない', async () => {
+it('MEDIA_DIR のときは、そのフォルダを読み取り専用で使う', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'store-'))
   await mkdir(join(folder, 'meta'))
   await writeFile(join(folder, LEDGER_FILE), ledgerJson)

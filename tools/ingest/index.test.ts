@@ -238,7 +238,7 @@ describe('コマンド全体', () => {
     expect(write).not.toHaveBeenCalled()
   })
 
-  it('MEDIA_DIR があるときは見るだけで、聞かず、何も書かない', async () => {
+  it('MEDIA_DIR があるときは結果の表示だけで、聞かず、何も書かない', async () => {
     await main({ MEDIA_DIR: folder }, world.web(), ask)
     expect(screen).toContain('足すもの: ヤエコを追加')
     expect(ask).not.toHaveBeenCalled()

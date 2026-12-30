@@ -66,7 +66,7 @@ export const bucketStore = (bucket: Bucket): Store => ({
   },
 })
 
-/** 手元のバックアップは読むだけ。 */
+/** 手元のバックアップは読み取り専用。 */
 const folderStore = (root: string): Store => ({
   read: () => readWith((file) => readFile(join(root, file))),
   write: () => Promise.reject(new Error('MEDIA_DIR のフォルダには書きません')),

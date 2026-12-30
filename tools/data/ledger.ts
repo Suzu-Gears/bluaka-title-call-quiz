@@ -68,7 +68,7 @@ export interface ClipOverride {
   exclude?: string
 }
 
-/** R2 の meta/overrides.json。人が書き、取り込みは読むだけ。 */
+/** R2 の meta/overrides.json。人が書き、取り込みからは読み取り専用。 */
 export interface Overrides {
   /** 公開停止の指定。音声と画像を配らない生徒。 */
   withhold: 'all' | StudentId[]
