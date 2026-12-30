@@ -229,6 +229,8 @@ test.describe('知らせ', () => {
     const outside = await toastIn(page).elementHandle()
     await button(page, '入力のウィンドウ').click()
     const dialog = page.getByRole('dialog', { name: 'データの引き継ぎ' })
+    // 開いた直後は、二度押しを防ぐために押せない
+    await page.clock.runFor(400)
     await button(page, 'コピー').click()
     await expect(toastIn(dialog)).toHaveText('コピーしました')
     await button(page, 'OK').click()

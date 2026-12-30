@@ -1,11 +1,49 @@
 @layer screen {
   .settings {
     display: grid;
-    gap: 24px;
+    gap: 8px;
     padding-top: 16px;
   }
 
-  .section {
+  .update {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 12px 12px 12px 16px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+    box-shadow: var(--ba-sh-rim);
+    color: var(--ba-ink);
+    font-size: var(--ba-fs-body);
+    text-wrap: balance;
+  }
+
+  .update > button {
+    flex: none;
+  }
+
+  .checks {
+    margin-top: 8px;
+    padding: 4px 12px;
+    border-radius: var(--ba-r-md);
+    background: var(--ba-win);
+  }
+
+  /* 拡大表示で、画面の幅を広げない */
+  .checks > * {
+    white-space: normal;
+  }
+
+  /* 並ぶボタンは、ゲームと同じく形を揃え、色だけを変える。白いボタンは、
+     「キャンセル」と同じ薄い水色にして、戻せない操作や補助に使う */
+  .window {
+    --plain-face: var(--ba-cyan-pale);
+    --plain-ink: var(--ba-ink);
+    --plain-r: var(--ba-r-md);
+    --plain-shadow: var(--ba-sh-btn);
+
     display: grid;
     gap: 10px;
   }
@@ -17,41 +55,14 @@
     box-shadow: var(--ba-sh-rim);
   }
 
-  .checks {
-    padding: 4px 12px;
-    border-radius: var(--ba-r-md);
-    background: var(--ba-win);
-  }
-
-  /* 拡大表示で、画面の幅を広げない */
-  .checks > * {
-    white-space: normal;
-  }
-
   .facts > :last-child {
     border-bottom: 0;
   }
 
   .buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .buttons > * {
-    flex: 1 1 0;
-    min-width: max-content;
-    max-width: 220px;
-  }
-
-  .window {
     display: grid;
-    gap: 10px;
-  }
-
-  .window .buttons {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px 4px;
   }
 
   .note {

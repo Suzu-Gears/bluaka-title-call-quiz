@@ -1,3 +1,4 @@
+import { messages } from 'pwa-app-update'
 import { useSyncExternalStore } from 'react'
 
 import { appUpdater } from '@/platform/appUpdate'
@@ -10,8 +11,20 @@ import { NotifyDot } from '@/ui/NotifyDot'
 
 import css from './SettingsButton.module.css'
 
-export const useUpdate = () =>
-  useSyncExternalStore(appUpdater.subscribe, appUpdater.getState)
+export const useUpdate = () => {
+  const state = useSyncExternalStore(appUpdater.subscribe, appUpdater.getState)
+  const { available, applying, note } = state
+  return {
+    ...state,
+    // 通信できないと available が下りるので、押した後は知らせとボタンを残す
+    offered: available || applying || note === messages.applyFailed,
+    // 元の文は、このアプリに無い名前のボタンを案内する
+    note:
+      note === messages.applyStuck
+        ? '更新できませんでした。「困ったとき」のキャッシュクリアをお試しください。'
+        : note,
+  }
+}
 
 /** 設定を開く歯車。アプリの更新があるか、同期が止まったら点を付ける。 */
 export const SettingsButton = () => {

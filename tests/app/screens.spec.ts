@@ -4,9 +4,11 @@ import { crowdOf } from '../fixtures/students'
 import {
   catalog,
   choices,
+  closeWindow,
   countAnswers,
   message,
   openApp,
+  openItem,
   press,
   readSaved,
   settle,
@@ -355,7 +357,7 @@ test('生徒データを読み直せたら、フォーカスが見出しに移�
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
 })
 
-test.describe('音声と画像の保存', () => {
+test.describe('オフライン用データ', () => {
   test.beforeEach(({ page }) =>
     // ホーム画面から開いたときだけ出る
     page.addInitScript(() =>
@@ -377,7 +379,7 @@ test.describe('音声と画像の保存', () => {
       online ? route.fulfill({ json: LIST }) : route.abort(),
     )
     await press(page, '設定')
-    const unknown = page.getByText('保存状況を確認できません')
+    const unknown = page.getByText('確認できません')
     await expect(unknown).toBeVisible()
     online = true
     await press(page, '戻る')
@@ -395,15 +397,20 @@ test.describe('音声と画像の保存', () => {
       route.fulfill({ body: 'x', contentType: 'image/webp' }),
     )
     await press(page, '設定')
-    await press(page, '全部保存する')
-    await expect(page.getByText('全部保存しました')).toBeVisible()
-    await expect(page.getByText('2.0 MB / 2.0 MB')).toBeVisible()
+    await openItem(page, 'オフライン用データ')
+    await press(page, 'すべてダウンロード')
+    await expect(page.getByText('ダウンロードしました')).toBeVisible()
+    await closeWindow(page, 'オフライン用データ')
+    await expect(page.getByText('ダウンロード済み')).toBeVisible()
+    await openItem(page, '困ったとき')
     await press(page, 'キャッシュクリア')
     await press(page, 'OK')
+    await closeWindow(page, '困ったとき')
     await expect(page.getByText('0 KB / 2.0 MB')).toBeVisible()
-    await expect(page.getByText('全部保存しました')).toHaveCount(0)
+    await openItem(page, 'オフライン用データ')
+    await expect(page.getByText('ダウンロードしました')).toHaveCount(0)
     await expect(
-      page.getByRole('button', { name: '全部保存する' }),
+      page.getByRole('button', { name: 'すべてダウンロード' }),
     ).toBeEnabled()
   })
 })
@@ -417,11 +424,36 @@ test('設定: 初期化すると、記録も旧版の記録も消える', async 
   })
   expect(await countAnswers(page)).toBe(1)
   await press(page, '設定')
+  await openItem(page, '困ったとき')
   await press(page, 'データ初期化')
   await press(page, 'OK')
   await expect(page.getByRole('button', { name: '検索' })).toBeVisible()
   expect(await countAnswers(page)).toBe(0)
   expect(await readSaved(page, 'settings')).toBeNull()
+})
+
+test('設定: 「同期をやめる」を二度押ししても、確認のボタンに当たらない', async ({
+  page,
+}) => {
+  await page.route('**/api/sync/**', (route) => route.abort())
+  await page.setViewportSize({ width: 1024, height: 760 })
+  const passphrase = '0000111122223333'
+  await openApp(page, {
+    saved: { 'bluaka-title-call-quiz/sync': { passphrase } },
+  })
+  await press(page, '設定')
+  await openItem(page, '同期')
+  await expect(page.getByText('通信できませんでした')).toBeVisible()
+  const quit = page.getByRole('button', { name: '同期をやめる' })
+  await quit.click({ trial: true })
+  const { x, y, width, height } = (await quit.boundingBox())!
+  await page.mouse.click(x + width / 2, y + height - 6)
+  // 指で続けて押す間隔。ウィンドウが開く動きは、もう終わっている
+  await page.waitForTimeout(150)
+  await page.mouse.click(x + width / 2, y + height - 6)
+  await settle(page)
+  await expect(page.getByRole('dialog', { name: '同期をやめる' })).toBeVisible()
+  expect(await readSaved(page, 'sync')).toMatchObject({ passphrase })
 })
 
 test('設定: 通信できないときは、アプリを開けなくならないよう、何も消さない', async ({
@@ -430,9 +462,12 @@ test('設定: 通信できないときは、アプリを開けなくならない
 }) => {
   await openApp(page, { settings: { count: 1 } })
   await press(page, '設定')
+  await openItem(page, 'バージョン')
   await expect(page.getByText('オンライン')).toBeVisible()
   await context.setOffline(true)
   await expect(page.getByText('オフライン', { exact: true })).toBeVisible()
+  await closeWindow(page, 'バージョン')
+  await openItem(page, '困ったとき')
   await press(page, 'データ初期化')
   await press(page, 'OK')
   await expect(page.getByText('通信できないため削除できません')).toBeVisible()
@@ -454,10 +489,14 @@ test('設定: 初期化は、通信を待っている間にもやめられる', 
     await route.fallback()
   })
   await press(page, '設定')
+  await openItem(page, '困ったとき')
   await press(page, 'データ初期化')
   await press(page, 'OK')
   await press(page, 'キャンセル')
-  const clear = page.getByRole('button', { name: 'キャッシュクリア' })
+  const clear = page.getByRole('button', {
+    name: 'キャッシュクリア',
+    exact: true,
+  })
   await expect(clear).toBeDisabled()
   deliver()
   await expect(clear).toBeEnabled()
@@ -486,6 +525,7 @@ test('設定: キャッシュを消し始めた後にやめても、消えたこ
     }
   })
   await press(page, '設定')
+  await openItem(page, '困ったとき')
   await press(page, 'キャッシュクリア')
   await press(page, 'OK')
   await deleting
@@ -568,16 +608,30 @@ test.describe('画面の収まり', () => {
     const checkWindow = async (name: string) => {
       for (const width of [320, 1024]) {
         await page.setViewportSize({ width, height: 812 })
-        const box = await page.getByRole('dialog').boundingBox()
+        const window = page.getByRole('dialog').last()
+        const box = await window.boundingBox()
         expect(box, `${name} 幅 ${width}px`).toMatchObject({ x: 0, width })
+        const overflow = await window
+          .getByRole('group')
+          .first()
+          .evaluate((body) => body.scrollWidth - body.clientWidth)
+        expect(overflow, `${name} 幅 ${width}px`).toBeLessThanOrEqual(0)
       }
     }
     await check('生徒リスト')
     await press(page, '設定')
     await check('設定')
+    for (const title of ['同期', 'バージョン', '困ったとき', '記録']) {
+      await openItem(page, title)
+      await checkWindow(title)
+      if (title !== '記録') {
+        await closeWindow(page, title)
+      }
+    }
     await press(page, '0に戻す')
     await checkWindow('0に戻す')
     await press(page, 'キャンセル')
+    await closeWindow(page, '記録')
     await press(page, '戻る')
     await press(page, 'クイズ')
     await check('クイズのタブ')

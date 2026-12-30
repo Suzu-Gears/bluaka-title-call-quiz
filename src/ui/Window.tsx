@@ -7,10 +7,10 @@ import { useToastHost } from './Toast'
 import css from './Window.module.css'
 
 /**
- * 開いてからこの時間(ms)は、幕を押しても閉じない。
- * 開くボタンを二度押しすると、2 回目が幕に当たるため。
+ * 開いてからこの時間(ms)は、指やマウスで押せない。開くボタンを二度押しすると、
+ * 2 回目が幕や、確認のウィンドウの実行するボタンに当たるため。
  */
-const VEIL_DELAY = 400
+const DOUBLE_PRESS = 400
 
 /** 下がこれ(px)より大きく隠れたら、キーボードとみなす。アドレスバーの伸び縮みでは動かさない。 */
 const KEYBOARD_MIN = 120
@@ -30,7 +30,6 @@ export const Window = ({ open, title, onClose, children, actions }: Props) => {
   const ref = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
-  const openedAt = useRef(0)
   const pressedVeil = useRef(false)
   const titleId = useId()
   useToastHost(ref, open)
@@ -41,9 +40,12 @@ export const Window = ({ open, title, onClose, children, actions }: Props) => {
     if (!open || !dialog) return
     // 開いている間は後ろのスクロールを止める。スクロールバーが場所を取る
     // 環境では、消えた分だけ画面が横へずれるので、場所を残す
-    const root = document.documentElement
-    const hasScrollbar = window.innerWidth > root.clientWidth
-    root.style.scrollbarGutter = hasScrollbar ? 'stable' : ''
+    // 重ねて開くときは、もう消えているので測り直さない
+    if (!document.querySelector('dialog[open]')) {
+      const root = document.documentElement
+      const hasScrollbar = window.innerWidth > root.clientWidth
+      root.style.scrollbarGutter = hasScrollbar ? 'stable' : ''
+    }
     // iOS の Safari では、ウィンドウの中のボタンを押すと、ボタンでなく中身の
     // 全体にフォーカスが移る。その上に別のウィンドウを開くと、閉じたときに
     // 戻って輪が出るので、先に見出しへ移しておく
@@ -56,8 +58,14 @@ export const Window = ({ open, title, onClose, children, actions }: Props) => {
     titleRef.current?.focus()
     // 閉じても残る前回のスクロール位置を、先頭へ戻す
     bodyRef.current?.scrollTo(0, 0)
-    openedAt.current = performance.now()
-    return () => dialog.close()
+    dialog.style.pointerEvents = 'none'
+    const timer = setTimeout(() => {
+      dialog.style.pointerEvents = ''
+    }, DOUBLE_PRESS)
+    return () => {
+      clearTimeout(timer)
+      dialog.close()
+    }
   }, [open])
 
   // iOS ではキーボードが画面に重なるので、残った範囲の真ん中へ置き直す
@@ -92,9 +100,7 @@ export const Window = ({ open, title, onClose, children, actions }: Props) => {
         if (open && !event.currentTarget.open) onClose()
       }}
       onPointerDown={(event) => {
-        pressedVeil.current =
-          event.target === event.currentTarget &&
-          performance.now() - openedAt.current > VEIL_DELAY
+        pressedVeil.current = event.target === event.currentTarget
       }}
       onClick={(event) => {
         // ウィンドウの中から字を選んで外で離したときは閉じない

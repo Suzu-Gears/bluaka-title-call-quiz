@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs'
 import { test as base, expect, type Page } from '@playwright/test'
 
 import {
+  closeWindow,
   countAnswers,
   goNext,
   hit,
   openApp,
+  openItem,
   press,
   readSaved,
   start,
@@ -70,10 +72,11 @@ const synced = (page: Page) =>
 
 const issue = async (page: Page): Promise<string> => {
   await press(page, '設定')
+  await openItem(page, '同期')
   await press(page, '合言葉を発行する')
   await synced(page)
   const passphrase = await page.locator('input[name=password]').inputValue()
-  await press(page, '閉じる')
+  await closeWindow(page, '合言葉')
   return passphrase
 }
 
@@ -85,6 +88,7 @@ const enter = async (page: Page, passphrase: string) => {
 
 const join = async (page: Page, passphrase: string) => {
   await press(page, '設定')
+  await openItem(page, '同期')
   await enter(page, passphrase)
   await expect(page.getByText('同期を始めました')).toBeVisible()
 }
@@ -108,6 +112,7 @@ test('2 台をつなぐと記録が合わさり、クイズが終わると送ら
   await join(b, passphrase.toLowerCase().replaceAll('-', ''))
   expect(await countAnswers(b)).toBe(5)
 
+  await closeWindow(b, '同期')
   await press(b, '戻る')
   await start(b)
   await hit(b)
@@ -124,6 +129,7 @@ test('2 台をつなぐと記録が合わさり、クイズが終わると送ら
 test('合言葉を打ち間違えても、空の保存先は作らない', async ({ openDevice }) => {
   const page = await openDevice(0)
   await press(page, '設定')
+  await openItem(page, '同期')
   await enter(page, 'abc')
   await expect(page.locator('form').getByRole('alert')).toHaveText(
     '合言葉は16文字です',
@@ -144,6 +150,7 @@ test('つながらない間も遊べ、つながったら送る', async ({ openD
   await page.route('**/api/sync/**', (route) => route.abort())
   await press(page, '今すぐ同期')
   await expect(page.getByText('通信できません')).toBeVisible()
+  await closeWindow(page, '同期')
   await press(page, '戻る')
   await start(page)
   await hit(page)
@@ -151,6 +158,7 @@ test('つながらない間も遊べ、つながったら送る', async ({ openD
   expect(await countAnswers(page)).toBe(2)
   await page.unroute('**/api/sync/**')
   await press(page, '設定')
+  await openItem(page, '同期')
   await syncNow(page)
   await expect(page.getByText('通信できません')).toBeHidden()
 })
@@ -194,7 +202,7 @@ test('クラウドの記録を消すと、ほかの端末の同期も止まる�
   await press(a, '同期をやめる')
   await a.getByLabel('クラウドの記録も削除').click()
   await a
-    .getByRole('dialog')
+    .getByRole('dialog', { name: '同期をやめる' })
     .getByRole('button', { name: '同期をやめる' })
     .click()
   await expect(a.getByText('同期をやめました')).toBeVisible()
@@ -215,9 +223,16 @@ test('記録を 0 に戻すと、ほかの端末でも 0 に戻り、2.x の記�
   const b = await openDevice(3)
   await join(b, await issue(a))
   expect(await countAnswers(b)).toBe(7)
+  await closeWindow(a, '同期')
+  await openItem(a, '記録')
   await press(a, '0に戻す')
-  await a.getByRole('dialog').getByRole('button', { name: '0に戻す' }).click()
+  await a
+    .getByRole('dialog', { name: '記録を0に戻す' })
+    .getByRole('button', { name: '0に戻す' })
+    .click()
   await expect(a.getByText('記録を0に戻しました')).toBeVisible()
+  await closeWindow(a, '記録')
+  await openItem(a, '同期')
   await syncNow(a)
   await syncNow(b)
   expect(await countAnswers(b)).toBe(0)
@@ -277,6 +292,7 @@ test('自分のシートに保存していた人の記録は読み取り専用�
   })
   await expect.poll(() => countAnswers(page)).toBe(9)
   await press(page, '設定')
+  await openItem(page, '同期')
   await expect(
     page.getByRole('button', { name: '合言葉を発行する' }),
   ).toBeVisible()
@@ -288,6 +304,7 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
 }) => {
   const a = await openDevice(2)
   await press(a, '設定')
+  await openItem(a, '記録')
   const [download] = await Promise.all([
     a.waitForEvent('download'),
     press(a, '書き出す'),
@@ -295,6 +312,7 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
   const buffer = readFileSync(await download.path())
   const b = await openDevice(3)
   await press(b, '設定')
+  await openItem(b, '記録')
   const choose = async (content: Buffer) => {
     await press(b, '読み込む')
     await b.locator('input[type=file]').setInputFiles({

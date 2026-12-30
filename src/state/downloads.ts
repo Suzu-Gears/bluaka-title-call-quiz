@@ -2,10 +2,10 @@ import { measureSavings, saveFiles } from '@/platform/assetCache'
 
 import { createStore } from '@/store'
 
-const UNKNOWN = '保存状況を確認できません。通信状況を確認してください'
+const UNKNOWN = 'ダウンロードの状況を確認できません。通信状況を確認してください'
 
 /**
- * 音声と画像を全部保存して、通信なしで遊べるようにする。
+ * 音声と画像を端末に全部入れて、通信なしで遊べるようにする。
  * 時間が掛かるので、設定の画面を離れても続ける。
  */
 
@@ -46,15 +46,18 @@ export const openDownloads = (): void => {
   }
 }
 
+export const stopDownload = (): void => abort?.abort()
+
 /** 保存したものを消した後に呼ぶ。 */
 export const recheckDownloads = (): void => {
-  if (!downloadStore.get().running) {
+  if (downloadStore.get().running) {
+    // 続けると、消えた分が抜けたまま「ダウンロードしました」になる
+    stopDownload()
+  } else {
     patch({ note: '' })
     void measure()
   }
 }
-
-export const stopDownload = (): void => abort?.abort()
 
 export const startDownload = async (): Promise<void> => {
   if (downloadStore.get().running) {
@@ -75,10 +78,10 @@ export const startDownload = async (): Promise<void> => {
     )
     patch({
       note: signal.aborted
-        ? '中断しました。次は続きから保存します'
+        ? '中断しました。次は続きからダウンロードします'
         : failed > 0
-          ? `${failed}件を保存できませんでした。もう一度お試しください`
-          : '全部保存しました',
+          ? `${failed}件をダウンロードできませんでした。もう一度お試しください`
+          : 'ダウンロードしました',
     })
     await measure()
   } finally {

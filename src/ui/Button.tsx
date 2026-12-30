@@ -2,6 +2,7 @@ import type { ComponentPropsWithoutRef } from 'react'
 
 import css from './Button.module.css'
 import { cx } from './cx'
+import { ignoreHeldEnter } from './heldEnter'
 import shared from './shared.module.css'
 
 export type ButtonAttributes = Omit<
@@ -28,10 +29,7 @@ export const Button = ({
     type="button"
     {...rest}
     onKeyDown={(event) => {
-      // 押し続けた Enter で、次に出たボタンまで押さない
-      if (event.key === 'Enter' && event.repeat) {
-        event.preventDefault()
-      }
+      ignoreHeldEnter(event)
       onKeyDown?.(event)
     }}
     className={cx(

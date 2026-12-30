@@ -21,7 +21,6 @@ import { CheckBox } from '@/ui/CheckBox'
 import { ConfirmWindow } from '@/ui/ConfirmWindow'
 import { FactRow } from '@/ui/FactRow'
 import { SecretField } from '@/ui/SecretField'
-import { SectionHead } from '@/ui/SectionHead'
 import { useToast } from '@/ui/Toast'
 import { Window } from '@/ui/Window'
 
@@ -60,7 +59,19 @@ const timeOf = (at: number) =>
 
 type Opened = 'join' | 'passphrase' | 'rotate' | 'quit'
 
-export const Sync = () => {
+/** 設定の一覧に出す、同期の状態。 */
+export const useSyncSummary = () => {
+  const { passphrase, ended, lastSyncAt } = useStore(linkStore)
+  const status = useStore(syncStatusStore)
+  if (!passphrase) return ended ? '停止中' : 'オフ'
+  if (status === 'syncing') return '同期中'
+  if (STATUS[status]) return '同期できていません'
+  return `最後の同期 ${lastSyncAt ? timeOf(lastSyncAt) : '—'}`
+}
+
+type WindowProps = { onClose: () => void }
+
+export const SyncWindow = ({ onClose }: WindowProps) => {
   const { passphrase, ended, lastSyncAt } = useStore(linkStore)
   const status = useStore(syncStatusStore)
   const [opened, setOpened] = useState<Opened>()
@@ -68,62 +79,75 @@ export const Sync = () => {
   const note = passphrase ? STATUS[status] : ended && ENDED[ended]
 
   return (
-    <section className={css.section}>
-      <SectionHead>同期</SectionHead>
-      {passphrase && (
-        <dl className={css.facts}>
-          <FactRow
-            label="最後の同期"
-            value={
-              status === 'syncing'
-                ? '同期中'
-                : lastSyncAt
-                  ? timeOf(lastSyncAt)
-                  : '—'
-            }
-          />
-        </dl>
-      )}
-      {!passphrase && !ended && (
-        <p className={css.note}>ほかの端末と記録を同期できます。</p>
-      )}
-      <p role="status" className={css.note} hidden={!note}>
-        {note}
-      </p>
-      <div className={css.buttons}>
-        {passphrase ? (
-          <>
-            <Button
-              variant="plain"
-              disabled={status === 'syncing'}
-              onClick={() => void syncNow()}
-            >
-              今すぐ同期
-            </Button>
-            <Button variant="plain" onClick={() => setOpened('passphrase')}>
-              合言葉
-            </Button>
-            <Button variant="plain" onClick={() => setOpened('quit')}>
-              同期をやめる
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              variant="plain"
-              onClick={() => {
-                void issuePassphrase()
-                setOpened('passphrase')
-              }}
-            >
-              合言葉を発行する
-            </Button>
-            <Button variant="plain" onClick={() => setOpened('join')}>
-              合言葉を入れる
-            </Button>
-          </>
-        )}
-      </div>
+    <>
+      <Window open title="同期" onClose={onClose}>
+        <div className={css.window}>
+          {passphrase && (
+            <dl className={css.facts}>
+              <FactRow
+                label="最後の同期"
+                value={
+                  status === 'syncing'
+                    ? '同期中'
+                    : lastSyncAt
+                      ? timeOf(lastSyncAt)
+                      : '—'
+                }
+              />
+            </dl>
+          )}
+          {!passphrase && !ended && (
+            <p className={css.note}>ほかの端末と記録を同期できます。</p>
+          )}
+          <p role="status" className={css.note} hidden={!note}>
+            {note}
+          </p>
+          <div className={css.buttons}>
+            {passphrase ? (
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={status === 'syncing'}
+                  onClick={() => void syncNow()}
+                >
+                  今すぐ同期
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setOpened('passphrase')}
+                >
+                  合言葉
+                </Button>
+                <Button variant="plain" onClick={() => setOpened('quit')}>
+                  同期をやめる
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    void issuePassphrase()
+                    setOpened('passphrase')
+                  }}
+                >
+                  合言葉を発行する
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setOpened('join')}
+                >
+                  合言葉を入れる
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </Window>
       {/* 閉じたら欄ごと外す。残すと、パスワード管理が見えない欄に反応する */}
       {opened === 'join' && <JoinWindow onClose={close} />}
       {opened === 'passphrase' && passphrase && (
@@ -137,11 +161,9 @@ export const Sync = () => {
         <RotateWindow onClose={close} onDone={() => setOpened('passphrase')} />
       )}
       {opened === 'quit' && <QuitWindow onClose={close} />}
-    </section>
+    </>
   )
 }
-
-type WindowProps = { onClose: () => void }
 
 const JoinWindow = ({ onClose }: WindowProps) => {
   const showToast = useToast()
@@ -226,7 +248,8 @@ const PassphraseWindow = ({
         )}
         <div className={css.buttons}>
           <Button
-            variant="plain"
+            variant="secondary"
+            size="sm"
             onClick={async () => {
               const copied = await copyText(shown)
               showToast(copied ? 'コピーしました' : 'コピーできませんでした', {
@@ -237,7 +260,8 @@ const PassphraseWindow = ({
             コピー
           </Button>
           <Button
-            variant="plain"
+            variant="secondary"
+            size="sm"
             type="submit"
             form="passphrase"
             disabled={saved}
@@ -317,8 +341,12 @@ const QuitWindow = ({ onClose }: WindowProps) => {
     >
       <p>
         この端末の記録は削除されません。
-        <br />
-        再開するには合言葉が必要です。
+        {!deletes && (
+          <>
+            <br />
+            再開するには合言葉が必要です。
+          </>
+        )}
       </p>
       <CheckBox
         label="クラウドの記録も削除"
