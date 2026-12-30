@@ -233,10 +233,14 @@ test.describe('知らせ', () => {
     await page.clock.runFor(400)
     await button(page, 'コピー').click()
     await expect(toastIn(dialog)).toHaveText('コピーしました')
+    await page.clock.runFor(2000)
     await button(page, 'OK').click()
     await expect(toastIn(page)).toHaveText('コピーしました')
     // 要素ごと作り直すと、読み上げられないことがある
     expect(await outside?.textContent()).toBe('コピーしました')
+    // ウィンドウを閉じても、数え直さない
+    await page.clock.runFor(1100)
+    await expect(toastIn(page)).toBeEmpty()
   })
 })
 
