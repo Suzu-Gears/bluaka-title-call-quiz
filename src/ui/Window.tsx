@@ -44,6 +44,13 @@ export const Window = ({ open, title, onClose, children, actions }: Props) => {
     const root = document.documentElement
     const hasScrollbar = window.innerWidth > root.clientWidth
     root.style.scrollbarGutter = hasScrollbar ? 'stable' : ''
+    // iOS の Safari では、ウィンドウの中のボタンを押すと、ボタンでなく中身の
+    // 全体にフォーカスが移る。その上に別のウィンドウを開くと、閉じたときに
+    // 戻って輪が出るので、先に見出しへ移しておく
+    const opener = document.activeElement
+    if (opener?.classList.contains(css.body)) {
+      opener.closest('dialog')?.querySelector('h2')?.focus()
+    }
     dialog.showModal()
     // 任せると × に移り、iOS の Safari では指で開いても輪が出る
     titleRef.current?.focus()
