@@ -64,8 +64,7 @@
     background: #dfe5ed;
     color: var(--ba-text);
     font-family:
-      'Aomaru', 'M PLUS Rounded 1c', 'Kosugi Maru', 'Hiragino Maru Gothic ProN',
-      sans-serif;
+      'Aomaru', 'Kosugi Maru', 'Hiragino Maru Gothic ProN', sans-serif;
     font-size: var(--ba-fs-body);
     font-synthesis: none;
     line-height: 1.4;
