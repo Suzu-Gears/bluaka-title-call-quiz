@@ -4,14 +4,23 @@
     --ba-h-bar: 0px;
   }
 
+  /* iOS は、画面の上端に固定した要素の色で時計の後ろを塗り、無ければ下を通る
+     中身をぼかす。生徒リストの帯だけだと、その 2 つが途中で切り替わるので、
+     .clock をいつも置く。4px や ::before では、固定した要素と見なされない */
+  @supports (-webkit-touch-callout: none) {
+    .page {
+      --ba-h-bar: 8px;
+    }
+  }
+
   /* 時計や電池の後ろを、スクロールした中身が通らないようにする */
-  .page::before {
-    content: '';
+  .clock {
     position: fixed;
     inset: 0 0 auto;
     z-index: 5;
-    height: var(--sat);
+    height: calc(var(--ba-h-bar) + var(--sat));
     background: var(--ba-bar);
+    pointer-events: none;
   }
 
   .head {
