@@ -17,7 +17,7 @@ import { folderMedia, type Media } from './media'
 import { dataOf, student } from './testData'
 
 const data = dataOf([student({ id: 10000 })])
-const VOICE = 'audio/10000/aru_title.g1.mp3'
+const VOICE = 'audio/10000/ichiko_title.g1.mp3'
 const IMAGE = 'image/10000.webp'
 const CATALOG = 'data/catalog.json'
 const FINAL = 'data/final.json'
@@ -50,11 +50,11 @@ it('音声、画像、final.json をそろえる', async () => {
   expect(await read(IMAGE)).toBe('画像')
   expect(JSON.parse(await read(FINAL))).toMatchObject({
     builtAt: '2026-12-23',
-    entries: [{ Name: 'アル' }],
+    entries: [{ Name: 'イチコ' }],
   })
   expect(parseCatalog(JSON.parse(await read(CATALOG)))).toMatchObject({
     builtAt: '2026-12-23',
-    students: [{ name: 'アル' }],
+    students: [{ name: 'イチコ' }],
   })
 })
 
@@ -81,9 +81,9 @@ it('同じ中身なら取り直さず、違うものだけを取る', async () =
   expect(await read(IMAGE)).toBe('画像')
 })
 
-it('目録に無い音声と画像を、空のフォルダごと消す。ほかには触らない', async () => {
+it('一覧に無い音声と画像を、空のフォルダごと消す。ほかには触らない', async () => {
   await put('audio/99999/old_title.g1.mp3', '')
-  await put('audio/10000/aru_title.mp3', '')
+  await put('audio/10000/ichiko_title.mp3', '')
   await put('image/99999.webp', '')
   await put('fonts/a.woff2', '')
   await put('icon.png', '')

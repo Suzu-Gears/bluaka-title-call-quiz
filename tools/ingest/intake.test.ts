@@ -3,34 +3,44 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { complete, type AddedStore } from '../data/added'
+import {
+  formatLedger,
+  LEDGER_FILE,
+  OVERRIDES_FILE,
+  parseLedger,
+} from '../data/ledger'
+import type { Store } from '../data/store'
 import { student } from '../data/testData'
 import { broken } from './fixtures/web'
 import { intake, isPublishing } from './intake'
-import { IKUMI, JP_STUDENTS, sound, TODAY, World } from './testing'
+import { JP_STUDENTS, sound, TODAY, World, YAEKO } from './testing'
 
 const home = process.cwd()
 let folder: string
 let world: World
 let log: string
-/** R2 に残した分と、書いた回数。 */
-let added: string | null
+/** 生徒データを書いた回数。 */
 let writes: number
 
-const store: AddedStore = {
-  read: async () => added,
-  async write(text, previous) {
-    if (previous !== added) {
+const store: Store = {
+  read: async () => ({
+    data: world.data,
+    json: {
+      [LEDGER_FILE]: formatLedger(world.data.ledger),
+      [OVERRIDES_FILE]: '',
+    },
+  }),
+  async write(_file, text, previous) {
+    if (previous !== formatLedger(world.data.ledger)) {
       throw new Error('ほかのビルドが先に書いた')
     }
-    added = text
+    world.data = { ...world.data, ledger: parseLedger(text) }
     writes++
   },
 }
 
 const deploy = (part: Partial<Parameters<typeof intake>[0]> = {}) =>
   intake({
-    recorded: world.data,
     store,
     web: world.web(),
     media: world.media(),
@@ -40,17 +50,16 @@ const deploy = (part: Partial<Parameters<typeof intake>[0]> = {}) =>
 
 /** 公開される生徒のうち、初めの 6 人の後に増えた分。 */
 const published = () =>
-  complete(world.data, added)
-    .ledger.students.slice(6)
+  world.data.ledger.students
+    .slice(6)
     .map(({ name, clips }) => [name, ...clips.map(({ file }) => file)])
 
-const IKUMI_VOICE = 'audio/10156/ch0358_title.g1.mp3'
+const YAEKO_VOICE = 'audio/10156/ch0358_title.g1.mp3'
 
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'intake-'))
   process.chdir(folder)
   world = new World()
-  added = null
   writes = 0
   log = ''
   const print = (text: unknown) => {
@@ -76,13 +85,11 @@ it('動くのは、Cloudflare Pages の production のビルドだけ', () => {
   expect(isPublishing({})).toBe(false)
 })
 
-it('新しい生徒を足す。Git の目録は変えず、もう一度動かしても何も書かない', async () => {
-  world.release(IKUMI, 'ch0358_title')
-  const git = structuredClone(world.data)
+it('新しい生徒を足す。もう一度動かしても何も書かない', async () => {
+  world.release(YAEKO, 'ch0358_title')
   await deploy()
-  expect(published()).toEqual([['イクミ', IKUMI_VOICE]])
-  expect(world.data).toEqual(git)
-  expect(world.placed.sort()).toEqual([IKUMI_VOICE, 'image/10156.webp'])
+  expect(published()).toEqual([['ヤエコ', YAEKO_VOICE]])
+  expect(world.placed.sort()).toEqual([YAEKO_VOICE, 'image/10156.webp'])
 
   world.placed = []
   await deploy()
@@ -91,77 +98,50 @@ it('新しい生徒を足す。Git の目録は変えず、もう一度動かし
 
 it('足すものが無ければ、何も書かない', async () => {
   await deploy()
-  expect(added).toBeNull()
+  expect(writes).toBe(0)
 })
 
 it('確かめてから足すものは、足さずに知らせる', async () => {
-  world.release(IKUMI, 'ch0358_title')
-  world.release({ id: 20065, name: '真美' }, 'ch0359_title')
-  world.list({ id: 10001, name: 'エイミ', cv: '別の人' })
+  world.release(YAEKO, 'ch0358_title')
+  world.release({ id: 20065, name: '六恵' }, 'ch0359_title')
+  world.list({ id: 10001, name: 'ココノ', cv: '別の人' })
   await deploy()
-  expect(log).toContain('確かめてから足すもの\n  10001 エイミ')
-  expect(log).toContain('\n  20065 真美')
-  expect(published()).toEqual([['イクミ', IKUMI_VOICE]])
-  expect(world.placed.sort()).toEqual([IKUMI_VOICE, 'image/10156.webp'])
-  expect(complete(world.data, added).ledger.students[1].cv).toBe('山根綺')
+  expect(log).toContain('確かめてから足すもの\n  10001 ココノ')
+  expect(log).toContain('\n  20065 六恵')
+  expect(published()).toEqual([['ヤエコ', YAEKO_VOICE]])
+  expect(world.placed.sort()).toEqual([YAEKO_VOICE, 'image/10156.webp'])
+  expect(world.data.ledger.students[1].cv).toBe('声優B')
 })
 
-it('確かめた生徒の行を人が Git に書けば、画像と音声を取り込む', async () => {
-  world.release({ id: 20065, name: '真美' }, 'ch0359_title')
+it('確かめた生徒の行を人が書けば、画像と音声を取り込む', async () => {
+  world.release({ id: 20065, name: '六恵' }, 'ch0359_title')
   world.data.ledger.students.push(
-    student({ id: 20065, name: '真美', clips: [] }),
+    student({ id: 20065, name: '六恵', clips: [] }),
   )
   await deploy()
   const voice = 'audio/20065/ch0359_title.g1.mp3'
-  expect(published()).toEqual([['真美', voice]])
+  expect(published()).toEqual([['六恵', voice]])
   expect(world.placed.sort()).toEqual([voice, 'image/20065.webp'])
 })
 
-describe('音声待ちの生徒に、後から声が付いたとき', () => {
-  beforeEach(() => world.list(IKUMI))
-  const sing = () => world.sing(10156, 'ch0358_title', sound(10156))
-
-  it('取り込んだ分だけにいる生徒に足す', async () => {
-    await deploy()
-    expect(published()).toEqual([['イクミ']])
-    sing()
-    await deploy()
-    expect(published()).toEqual([['イクミ', IKUMI_VOICE]])
-  })
-
-  it('Git にいる生徒にも足す', async () => {
-    world.accept((await world.ingest()).ready)
-    sing()
-    await deploy()
-    expect(published()).toEqual([['イクミ', IKUMI_VOICE]])
-  })
-})
-
-it('Git に記録した後で、記録する前のコミットをビルドし直しても、生徒は消えない', async () => {
-  world.release(IKUMI, 'ch0358_title')
+it('音声待ちの生徒に、後から声が付けば足す', async () => {
+  world.list(YAEKO)
   await deploy()
-  const [old, before] = [world.data, published()]
-  world.data = complete(old, added)
-  world.release({ id: 20065, name: 'マミ' }, 'ch0359_title')
+  expect(published()).toEqual([['ヤエコ']])
+  world.sing(10156, 'ch0358_title', sound(10156))
   await deploy()
-  expect(published()).toHaveLength(2)
-
-  world.data = old
-  world.pages[JP_STUDENTS] = broken
-  await deploy()
-  expect(published()).toHaveLength(2)
-  expect(published()).toEqual(expect.arrayContaining(before))
+  expect(published()).toEqual([['ヤエコ', YAEKO_VOICE]])
 })
 
 describe('取り込めないとき', () => {
   beforeEach(async () => {
-    world.release(IKUMI, 'ch0358_title')
+    world.release(YAEKO, 'ch0358_title')
     await deploy()
-    world.release({ id: 20065, name: 'マミ' }, 'ch0359_title')
+    world.release({ id: 20065, name: 'ムツエ' }, 'ch0359_title')
   })
 
   const expectAsBefore = () => {
-    expect(published()).toEqual([['イクミ', IKUMI_VOICE]])
+    expect(published()).toEqual([['ヤエコ', YAEKO_VOICE]])
     expect(log).toContain('前に取り込んだ分までで公開します')
   }
 
@@ -180,36 +160,30 @@ describe('取り込めないとき', () => {
     expect(published()).toHaveLength(2)
   })
 
-  it('ほかのビルドが先に書いていれば、上書きせずに進む', async () => {
-    const stale = added
-    await deploy({
-      store: {
-        ...store,
-        read: async () => {
-          added = null
-          return stale
-        },
-      },
-    })
-    expect(added).toBeNull()
+  it('読んだ後にほかのビルドが書いていれば、上書きせずに進む', async () => {
+    const stale = await store.read()
+    world.data = {
+      ...world.data,
+      ledger: { ...world.data.ledger, students: [] },
+    }
+    await deploy({ store: { ...store, read: async () => stale } })
+    expect(world.data.ledger.students).toEqual([])
     expect(log).toContain('ほかのビルドが先に書いた')
   })
 })
 
-it('残していた分が読めないか壊れていれば、進まずに失敗する', async () => {
+it('生徒データが読めなければ、進まずに失敗する', async () => {
   const read = () => Promise.reject(new Error('読めない'))
   await expect(deploy({ store: { ...store, read } })).rejects.toThrow(
     '読めない',
   )
-  added = '{'
-  await expect(deploy()).rejects.toThrow('R2 の meta/added-students.json')
-  expect(added).toBe('{')
+  expect(writes).toBe(0)
 })
 
 it('全員を停止している間は、何も取りに行かない', async () => {
-  world.release(IKUMI, 'ch0358_title')
+  world.release(YAEKO, 'ch0358_title')
   world.data.overrides.withhold = 'all'
   await deploy()
   expect(log).toContain('停止中です')
-  expect(added).toBeNull()
+  expect(writes).toBe(0)
 })

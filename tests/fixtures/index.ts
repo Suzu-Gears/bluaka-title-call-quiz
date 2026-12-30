@@ -1,11 +1,11 @@
-import { hasVoice, indexById, type Catalog } from '../../src/core/catalog'
+import { hasVoice, indexById } from '../../src/core/catalog'
 import { indexNames } from '../../src/core/names'
 import type { Random } from '../../src/core/random'
-import raw from './catalog.json'
+import * as made from './students'
 
-/** 2026-12-23 に公開していた 282 人の目録。生徒が増えても試験の結果が変わらないよう、写しを使う。 */
-export const catalog = raw as Catalog
+export const { catalog } = made
 export const students = catalog.students.filter(hasVoice)
+export const crowdOf = (count: number) => made.crowdOf(count).filter(hasVoice)
 export const byId = indexById(students)
 export const names = indexNames(students)
 

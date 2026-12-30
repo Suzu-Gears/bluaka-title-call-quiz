@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "data:intake": "tsx tools/ingest/intake.ts",
     "data:build": "tsx tools/data/build.ts",
+    "data:edit": "tsx tools/data/edit.ts",
     "data:published": "tsx tools/data/published.ts",
     "data:update": "tsx tools/ingest/index.ts",
     "r2:backup": "tsx tools/data/backup.ts",

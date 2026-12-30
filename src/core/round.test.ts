@@ -21,20 +21,23 @@ const voice = (name: string) => {
   const student = studentNamed(name)
   return { student: student.id, clip: student.clips[0].ref }
 }
-const [aru, hina, iori, shiroko] = ['アル', 'ヒナ', 'イオリ', 'シロコ'].map(
-  voice,
-)
+const [ichiko, niina, mitsue, yotsuba] = [
+  'イチコ',
+  'ニイナ',
+  'ミツエ',
+  'ヨツバ',
+].map(voice)
 
 const choice: Question = {
   kind: 'choice',
-  voice: aru,
-  options: [iori.student, aru.student, hina.student, shiroko.student],
+  voice: ichiko,
+  options: [mitsue.student, ichiko.student, niina.student, yotsuba.student],
 }
-const input: Question = { kind: 'input', voice: hina, hints: true }
+const input: Question = { kind: 'input', voice: niina, hints: true }
 const match: Question = {
   kind: 'match',
-  voices: [aru, hina, iori],
-  cards: [hina.student, iori.student, aru.student],
+  voices: [ichiko, niina, mitsue],
+  cards: [niina.student, mitsue.student, ichiko.student],
 }
 const pick = (...students: number[]): Reply => ({ kind: 'pick', students })
 
@@ -52,7 +55,7 @@ describe('進み方', () => {
     ])
     expect(phaseOf(round)).toBe('asking')
     expect(goNext(round)).toBe(round)
-    round = answerWith(round, pick(aru.student))
+    round = answerWith(round, pick(ichiko.student))
     expect(phaseOf(round)).toBe('answered')
     round = goNext(round)
     expect([phaseOf(round), round.at]).toEqual(['asking', 1])
@@ -63,30 +66,40 @@ describe('進み方', () => {
   })
 
   it('同じ問題に 2 度答えても、始めの答えだけが残る', () => {
-    const once = answerWith(play([choice], []), pick(hina.student))
-    expect(answerWith(once, pick(aru.student))).toBe(once)
+    const once = answerWith(play([choice], []), pick(niina.student))
+    expect(answerWith(once, pick(ichiko.student))).toBe(once)
   })
 })
 
 describe('答え合わせ', () => {
   it('正解と、取り違えた相手', () => {
-    expect(judge(choice, pick(aru.student))).toEqual([
-      { student: aru.student, ok: true, named: false, picked: aru.student },
+    expect(judge(choice, pick(ichiko.student))).toEqual([
+      {
+        student: ichiko.student,
+        ok: true,
+        named: false,
+        picked: ichiko.student,
+      },
     ])
-    expect(judge(choice, pick(hina.student))).toEqual([
-      { student: aru.student, ok: false, named: false, picked: hina.student },
+    expect(judge(choice, pick(niina.student))).toEqual([
+      {
+        student: ichiko.student,
+        ok: false,
+        named: false,
+        picked: niina.student,
+      },
     ])
   })
 
   it('名前の入力の正解は、その印を付ける', () => {
-    expect(judge(input, pick(hina.student))).toEqual([
-      { student: hina.student, ok: true, named: true, picked: hina.student },
+    expect(judge(input, pick(niina.student))).toEqual([
+      { student: niina.student, ok: true, named: true, picked: niina.student },
     ])
   })
 
   it('スキップは不正解。相手は残さない', () => {
     expect(judge(match, { kind: 'skip' })).toEqual(
-      [aru, hina, iori].map(({ student }) => ({
+      [ichiko, niina, mitsue].map(({ student }) => ({
         student,
         ok: false,
         named: false,
@@ -95,24 +108,29 @@ describe('答え合わせ', () => {
   })
 
   it('組み合わせを途中で飛ばしたら、割り当てた分だけ正解になる', () => {
-    const part: Reply = { kind: 'pick', students: [aru.student, null, null] }
+    const part: Reply = { kind: 'pick', students: [ichiko.student, null, null] }
     expect(judge(match, part)).toEqual([
-      { student: aru.student, ok: true, named: false, picked: aru.student },
-      { student: hina.student, ok: false, named: false },
-      { student: iori.student, ok: false, named: false },
+      {
+        student: ichiko.student,
+        ok: true,
+        named: false,
+        picked: ichiko.student,
+      },
+      { student: niina.student, ok: false, named: false },
+      { student: mitsue.student, ok: false, named: false },
     ])
     expect(resultOf(match, part)).toBe('wrong')
   })
 
   it('組み合わせは声ごとに記録し、全部合って 1 問の正解', () => {
-    const half = pick(aru.student, iori.student, hina.student)
+    const half = pick(ichiko.student, mitsue.student, niina.student)
     expect(judge(match, half).map(({ ok, picked }) => [ok, picked])).toEqual([
-      [true, aru.student],
-      [false, iori.student],
-      [false, hina.student],
+      [true, ichiko.student],
+      [false, mitsue.student],
+      [false, niina.student],
     ])
     expect(resultOf(match, half)).toBe('wrong')
-    const all = pick(aru.student, hina.student, iori.student)
+    const all = pick(ichiko.student, niina.student, mitsue.student)
     expect(resultOf(match, all)).toBe('correct')
   })
 
@@ -122,13 +140,13 @@ describe('答え合わせ', () => {
     expect(resultOf(choice, silent)).toBe('silent')
     const round = play(
       [choice, input, match],
-      [silent, pick(hina.student), { kind: 'skip' }],
+      [silent, pick(niina.student), { kind: 'skip' }],
     )
     expect(scoreOf(round)).toEqual({ correct: 1, total: 2 })
     expect(missedStudents(round)).toEqual([
-      aru.student,
-      hina.student,
-      iori.student,
+      ichiko.student,
+      niina.student,
+      mitsue.student,
     ])
   })
 
@@ -136,7 +154,7 @@ describe('答え合わせ', () => {
     const skip: Reply = { kind: 'skip' }
     expect(
       missedStudents(play([input, match, input], [skip, skip, skip])),
-    ).toEqual([hina.student, aru.student, iori.student])
+    ).toEqual([niina.student, ichiko.student, mitsue.student])
   })
 })
 
@@ -148,7 +166,7 @@ describe('つづきから', () => {
   }
 
   it('保存して読み直しても同じ所から始まる', () => {
-    const round = play([choice, input, match], [pick(aru.student)])
+    const round = play([choice, input, match], [pick(ichiko.student)])
     expect(resumeRound(JSON.parse(JSON.stringify(round)), byId)).toEqual({
       round,
       removed: 0,
@@ -158,12 +176,12 @@ describe('つづきから', () => {
   it('いなくなった生徒の問題を外しても、答えと成績がずれない', () => {
     const round = play(
       [gone, choice, input, gone, match],
-      [{ kind: 'skip' }, pick(aru.student)],
+      [{ kind: 'skip' }, pick(ichiko.student)],
     )
     const resumed = resumeRound(round, byId)
     expect(resumed?.removed).toBe(2)
     expect(resumed?.round).toEqual(
-      play([choice, input, match], [pick(aru.student)]),
+      play([choice, input, match], [pick(ichiko.student)]),
     )
   })
 
@@ -196,8 +214,8 @@ describe('つづきから', () => {
   })
 
   it('音声か選択肢が欠けた問題も外す。何も残らなければ null', () => {
-    const noClip: Question = { ...choice, voice: { ...aru, clip: 'old.g1' } }
-    const noOption: Question = { ...choice, options: [aru.student, 1] }
+    const noClip: Question = { ...choice, voice: { ...ichiko, clip: 'old.g1' } }
+    const noOption: Question = { ...choice, options: [ichiko.student, 1] }
     expect(resumeRound(play([noClip, noOption], []), byId)).toBeNull()
     expect(
       resumeRound(play([noClip, input, noOption], []), byId)?.removed,

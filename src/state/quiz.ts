@@ -123,7 +123,7 @@ const present = ({ questions, at }: Round, first = 0) => {
 
 /* ---- 保存と読み直し ---- */
 
-/** 今の目録に無くて、続きの回から外した問題の数。 */
+/** 今の生徒データに無くて、続きの回から外した問題の数。 */
 export const removedStore = createStore(0)
 
 const readRound = (): ReturnType<typeof resumeRound> => {
@@ -138,7 +138,7 @@ const readRound = (): ReturnType<typeof resumeRound> => {
   }
 }
 
-/** 保存してある回を開く。目録が替わったときと、別のタブで進んだときも呼ぶ。 */
+/** 保存してある回を開く。生徒データが替わったときと、別のタブで進んだときも呼ぶ。 */
 export const openRound = (): void => {
   const shown = roundStore.get()
   const saved = readRound()
@@ -299,7 +299,7 @@ export const startQuiz = (): boolean => {
   return begin({ kind: 'normal', kinds }, draw(plan))
 }
 
-/** 挑戦状を、今の目録で組んで始める。 */
+/** 挑戦状を、今の生徒データで組んで始める。 */
 export const startChallenge = (
   challenge: Challenge,
   source: Pick<ChallengeSource, 'code' | 'trial'>,

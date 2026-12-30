@@ -6,7 +6,7 @@ import { broken, webOf } from './fixtures/web'
 import { Unreadable } from './web'
 import { findTitleCall } from './wiki'
 
-/** 実物のページから、読む所だけを抜き出したもの。 */
+/** wiki のページと同じ形で、読む所だけを書いたもの。 */
 const sample = (name: string) =>
   readFileSync(new URL(`./fixtures/${name}.html`, import.meta.url), 'utf8')
 const withVoice = sample('wiki-with-voice')
@@ -15,16 +15,16 @@ const redirected = sample('wiki-redirected')
 
 const WIKI = 'https://bluearchive.wiki/wiki/'
 const FILES = 'https://static.wikitide.net/bluearchivewiki/'
-const PAGE = `${WIKI}Shimiko_(Magical)`
-const AUDIO = `${FILES}7/7c/Shimiko_(Magical)_Title.ogg`
+const PAGE = `${WIKI}Kokono_(Magical)`
+const AUDIO = `${FILES}a/ae/Kokono_(Magical)_Title.ogg`
 
-const shimiko = {
+const yotsuba = {
   id: 10155,
-  english: 'Shimiko (Magical)',
+  english: 'Kokono (Magical)',
 }
-const hoshino = {
+const nanase = {
   id: 10098,
-  english: 'Hoshino (Armed)',
+  english: 'Nanase (Armed)',
 }
 const TODAY = '2026-12-23'
 
@@ -41,46 +41,46 @@ const expectUnreadable = async (search: Promise<unknown>, message: string) => {
 describe('音声があるとき', () => {
   it('ogg と、見つけたページを返す', async () => {
     const web = webOf({ [PAGE]: page(withVoice), [AUDIO]: ogg })
-    const found = await findTitleCall(web, shimiko, TODAY)
+    const found = await findTitleCall(web, yotsuba, TODAY)
     expect(new TextDecoder().decode(found?.bytes)).toBe('OggS…')
     expect(found?.page).toBe(PAGE)
   })
 
   it('英語名のページが無ければ、wiki での呼び名で探す', async () => {
     const web = webOf({
-      [`${WIKI}Hoshino_(Battle)`]: page(redirected),
-      [`${FILES}9/91/Hoshino_(Battle)_Title.ogg`]: ogg,
+      [`${WIKI}Nanase_(Battle)`]: page(redirected),
+      [`${FILES}0/0e/Nanase_(Battle)_Title.ogg`]: ogg,
     })
-    const found = await findTitleCall(web, hoshino, TODAY)
-    expect(found?.page).toBe(`${WIKI}Hoshino_(Battle)`)
+    const found = await findTitleCall(web, nanase, TODAY)
+    expect(found?.page).toBe(`${WIKI}Nanase_(Battle)`)
   })
 
   it('別名のページから転送されたら、転送先の名前で音声を探す', async () => {
     const web = webOf({
-      [`${WIKI}Hoshino_(Armed)`]: page(redirected),
-      [`${FILES}9/91/Hoshino_(Battle)_Title.ogg`]: ogg,
+      [`${WIKI}Nanase_(Armed)`]: page(redirected),
+      [`${FILES}0/0e/Nanase_(Battle)_Title.ogg`]: ogg,
     })
-    expect(await findTitleCall(web, hoshino, TODAY)).not.toBeNull()
+    expect(await findTitleCall(web, nanase, TODAY)).not.toBeNull()
   })
 
-  it('上書き表に書いた名前があれば、それで探す', async () => {
+  it('手書きの設定に書いた名前があれば、それで探す', async () => {
     const web = webOf({ [PAGE]: page(withVoice), [AUDIO]: ogg })
-    const student = { ...shimiko, english: '', wiki: 'Shimiko (Magical)' }
+    const student = { ...yotsuba, english: '', wiki: 'Kokono (Magical)' }
     expect(await findTitleCall(web, student, TODAY)).not.toBeNull()
   })
 })
 
 describe('まだ無いとき', () => {
   it('ページはあるが音声が無ければ null', async () => {
-    const web = webOf({ [`${WIKI}Ikumi`]: page(withoutVoice) })
-    const ikumi = { id: 10156, english: 'Ikumi' }
-    expect(await findTitleCall(web, ikumi, TODAY)).toBeNull()
+    const web = webOf({ [`${WIKI}Yaeko`]: page(withoutVoice) })
+    const yaeko = { id: 10156, english: 'Yaeko' }
+    expect(await findTitleCall(web, yaeko, TODAY)).toBeNull()
   })
 
   it('実装日の前は、音声が置いてあっても null。当日からは返す', async () => {
     const web = webOf({ [PAGE]: page(withVoice), [AUDIO]: ogg })
-    expect(await findTitleCall(web, shimiko, '2026-12-08')).toBeNull()
-    expect(await findTitleCall(web, shimiko, '2026-12-09')).not.toBeNull()
+    expect(await findTitleCall(web, yotsuba, '2026-12-08')).toBeNull()
+    expect(await findTitleCall(web, yotsuba, '2026-12-09')).not.toBeNull()
   })
 })
 
@@ -92,24 +92,24 @@ describe('読めなかったとき', () => {
         [PAGE]: page(withVoice.replace(label, 'Other')),
         [AUDIO]: ogg,
       })
-      await expectUnreadable(findTitleCall(web, shimiko, TODAY), '形が違います')
+      await expectUnreadable(findTitleCall(web, yotsuba, TODAY), '形が違います')
     },
   )
 
   it('別の生徒のページしか無ければ、だれのページだったかも知らせる', async () => {
     const web = webOf({ [PAGE]: page(withVoice), [AUDIO]: ogg })
-    const other = { ...shimiko, id: 10999 }
+    const other = { ...yotsuba, id: 10999 }
     await expectUnreadable(
       findTitleCall(web, other, TODAY),
-      '「Shimiko (Magical)」は別の生徒 10155 のページです',
+      '「Kokono (Magical)」は別の生徒 10155 のページです',
     )
   })
 
   it('どの名前のページも無い・英語名が無いときも、同じように知らせる', async () => {
     const web = webOf({ [WIKI]: page('<title>Main Page</title>') })
-    for (const english of ['Shimiko (Magical)', '']) {
+    for (const english of ['Kokono (Magical)', '']) {
       await expectUnreadable(
-        findTitleCall(web, { ...shimiko, english }, TODAY),
+        findTitleCall(web, { ...yotsuba, english }, TODAY),
         'overrides.json',
       )
     }
@@ -119,7 +119,7 @@ describe('読めなかったとき', () => {
     const noPage = webOf({ [PAGE]: broken, [AUDIO]: ogg })
     const noAudio = webOf({ [PAGE]: page(withVoice), [AUDIO]: broken })
     for (const web of [noPage, noAudio]) {
-      await expectUnreadable(findTitleCall(web, shimiko, TODAY), '503')
+      await expectUnreadable(findTitleCall(web, yotsuba, TODAY), '503')
     }
   })
 
@@ -128,6 +128,6 @@ describe('読めなかったとき', () => {
       [PAGE]: page(withVoice),
       [AUDIO]: page('<!DOCTYPE html>'),
     })
-    await expectUnreadable(findTitleCall(web, shimiko, TODAY), 'ogg')
+    await expectUnreadable(findTitleCall(web, yotsuba, TODAY), 'ogg')
   })
 })

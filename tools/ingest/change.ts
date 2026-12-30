@@ -2,7 +2,7 @@ import type { StudentId } from '@/core/catalog'
 
 import type { ClipRecord, Ledger, StudentRecord } from '../data/ledger'
 
-/** 目録の変え方。review に理由があれば、人が見る。 */
+/** 一覧の変え方。review に理由があれば、人が見る。 */
 export type Change = { review: string[] } & (
   | { kind: 'add'; record: StudentRecord }
   | { kind: 'edit'; id: StudentId; name: string; cv: string }

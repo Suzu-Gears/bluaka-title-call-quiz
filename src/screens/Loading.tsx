@@ -6,7 +6,7 @@ import css from './Loading.module.css'
 
 type Props = { failed: boolean }
 
-/** 生徒の目録がそろうまでの画面。2 回目からは控えがあるので出ない。 */
+/** 生徒データがそろうまでの画面。2 回目からは控えがあるので出ない。 */
 export const Loading = ({ failed }: Props) => (
   <main className={css.main}>
     {failed ? (

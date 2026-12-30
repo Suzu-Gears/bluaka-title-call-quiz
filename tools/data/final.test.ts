@@ -10,17 +10,17 @@ const entriesOf = ({ ledger, overrides }: Data) =>
 
 it('作り直す前の画面が読む形にする', () => {
   const file = 'audio/10144/np0288_title.g2.mp3'
-  const shun = student({
+  const mutsue = student({
     id: 10143,
-    name: 'シュン（水着）',
-    cv: '伊藤静',
+    name: 'ムツエ（水着）',
+    cv: '声優C',
     forms: [10143, 10144],
     clips: [{ file, from: 'wiki' }],
   })
   const clips = { 'np0288_title.g2': { label: '現行', cv: '別の声優' } }
-  expect(entriesOf(dataOf([shun], { clips }))).toEqual([
+  expect(entriesOf(dataOf([mutsue], { clips }))).toEqual([
     {
-      Name: 'シュン（水着）',
+      Name: 'ムツエ（水着）',
       MemberIds: [10143, 10144],
       PrimaryId: 10143,
       TitleCalls: [
@@ -36,7 +36,7 @@ it('作り直す前の画面が読む形にする', () => {
       ImageIds: [10143, 10144],
       DefaultOrder: 0,
       NameSortOrder: 1,
-      CharacterVoice: '伊藤静',
+      CharacterVoice: '声優C',
       Costume: '水着',
       IsCollaboration: false,
     },
@@ -46,9 +46,9 @@ it('作り直す前の画面が読む形にする', () => {
 it('実装順は形態の数だけ進み、名前順は衣装を除いた名前で決まる', () => {
   const entries = entriesOf(
     dataOf([
-      student({ id: 1, name: 'ホシノ（臨戦）', forms: [1, 2], clips: [] }),
-      student({ id: 3, name: 'アル（正月）', clips: [] }),
-      student({ id: 4, name: 'アル', clips: [] }),
+      student({ id: 1, name: 'ナナセ（夜会）', forms: [1, 2], clips: [] }),
+      student({ id: 3, name: 'イチコ（正月）', clips: [] }),
+      student({ id: 4, name: 'イチコ', clips: [] }),
     ]),
   )
   const orders = entries.map((entry) => [

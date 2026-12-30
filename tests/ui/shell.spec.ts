@@ -260,7 +260,7 @@ test('棒: 値が読み上げに出る。長さが分からないときは値を
 }) => {
   const known = page.getByRole('progressbar', { name: '正解した生徒' })
   await expect(known).toHaveAttribute('aria-valuenow', '88')
-  await expect(known).toHaveAttribute('aria-valuetext', '88 / 148')
+  await expect(known).toHaveAttribute('aria-valuetext', '88 / 100')
   const unknown = page.getByRole('progressbar', { name: '読み込み中' })
   await expect(unknown).toBeVisible()
   expect(await unknown.getAttribute('aria-valuenow')).toBeNull()

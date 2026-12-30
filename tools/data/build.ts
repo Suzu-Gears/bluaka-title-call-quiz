@@ -3,17 +3,17 @@ import { dirname, join } from 'node:path'
 
 import type { Catalog } from '@/core/catalog'
 
-import { complete, openAdded } from './added'
 import { compose, filesToServe } from './compose'
 import { toEntries } from './final'
-import { readData, type Data } from './ledger'
+import type { Data } from './ledger'
 import { md5 } from './md5'
 import { folderMedia, openMedia, type Media } from './media'
 import { loadEnv } from './r2'
 import { inParallel, runMain } from './run'
+import { openStore } from './store'
 
 /**
- * data/ と R2 だけから、public/ に配るものをそろえる。取得元には行かない。
+ * R2 だけから、public/ に配るものをそろえる。取得元には行かない。
  */
 
 const write = async (path: string, content: Uint8Array | string) => {
@@ -50,7 +50,7 @@ export const build = async (
   if (missing.length > 0) {
     throw new Error(
       [
-        `R2（MEDIA_DIR があればそのフォルダ）に、目録のファイルが ${missing.length} 件ありません`,
+        `R2（MEDIA_DIR があればそのフォルダ）に、生徒の一覧にあるファイルが ${missing.length} 件ありません`,
         ...missing,
       ].join('\n  '),
     )
@@ -83,8 +83,9 @@ export const build = async (
 
 await runMain(import.meta.url, async () => {
   const env = loadEnv()
+  const { data } = await openStore(env).read()
   const { files, fetched } = await build(
-    complete(await readData(), await openAdded(env).read()),
+    data,
     openMedia(env),
     'public',
     new Date().toISOString(),

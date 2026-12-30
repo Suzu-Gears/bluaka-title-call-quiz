@@ -4,7 +4,7 @@ import { parseFile } from './ledger'
 
 /**
  * 作り直す前の画面が読む final.json。まだ更新していない端末でも新しい生徒が出る
- * ように、目録と一緒に配り続ける。
+ * ように、一覧と一緒に配り続ける。
  */
 
 interface TitleCallClip {

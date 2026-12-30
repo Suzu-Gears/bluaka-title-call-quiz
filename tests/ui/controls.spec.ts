@@ -116,8 +116,8 @@ test.describe('Stepper', () => {
       ['PageDown', 2],
       ['ArrowDown', 1],
       ['ArrowDown', 1],
-      ['End', 148],
-      ['PageUp', 148],
+      ['End', 100],
+      ['PageUp', 100],
       ['Home', 1],
     ] as const) {
       await page.keyboard.press(key)
@@ -147,10 +147,10 @@ test.describe('Stepper', () => {
     await expect(told).toHaveText('25')
     await page.keyboard.type('00')
     await expect(value).toHaveValue('2500')
-    await expect(told).toHaveText('148')
+    await expect(told).toHaveText('100')
     await page.keyboard.press('Enter')
     await expect(value).not.toBeFocused()
-    await expect(value).toHaveValue('148')
+    await expect(value).toHaveValue('100')
     await value.fill('0')
     await expect(told).toHaveText('1')
     await value.blur()

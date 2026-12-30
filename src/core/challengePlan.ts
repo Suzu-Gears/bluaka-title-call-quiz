@@ -12,7 +12,7 @@ import type { Question } from './round'
 
 export interface ChallengePlan {
   questions: Question[]
-  /** 正解の生徒が今の目録にいなくて、出せない問題の数。 */
+  /** 正解の生徒が今の生徒データにいなくて、出せない問題の数。 */
   missing: number
   /** 誤答の生徒や指定の音声が無くて、ほかのもので補った問題の数。 */
   replaced: number
@@ -21,7 +21,7 @@ export interface ChallengePlan {
 const idsOf = (students: readonly Student[]): StudentId[] =>
   students.map(({ id }) => id)
 
-/** 挑むたびに、今の目録で問題を組む。 */
+/** 挑むたびに、今の生徒データで問題を組む。 */
 export const planChallenge = (
   { q, shuffle: reorder }: Challenge,
   students: readonly Student[],

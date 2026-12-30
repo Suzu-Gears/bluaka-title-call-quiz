@@ -7,7 +7,7 @@
 
 const PREFIX = 'bluaka-title-call-quiz/'
 
-/** 2.x が使っていたキー。読むだけで、記録を消すとき以外は消さない。 */
+/** 2.x が使っていたキー。読み取り専用。削除するのは、記録を消すときだけ。 */
 const OLD_PREFIX = 'bluaka-title-call-quiz2.'
 
 type Key =

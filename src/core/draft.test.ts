@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { byId, seeded, studentNamed, students } from '../../tests/fixtures'
+import {
+  byId,
+  crowdOf,
+  seeded,
+  studentNamed,
+  students,
+} from '../../tests/fixtures'
+import { indexById } from './catalog'
 import { decodeChallenge, encodeChallenge } from './challenge'
 import { planChallenge } from './challengePlan'
 import {
@@ -14,8 +21,8 @@ import {
 import { drawQuestions } from './draw'
 import type { Question } from './round'
 
-const aru = studentNamed('アル').id
-const hina = studentNamed('ヒナ').id
+const ichiko = studentNamed('イチコ').id
+const niina = studentNamed('ニイナ').id
 
 describe('下書き', () => {
   it('2.x の書きかけを、そのまま読む', () => {
@@ -25,9 +32,9 @@ describe('下書き', () => {
       desc: '',
       shuffle: true,
       q: [
-        { t: 'c', a: null, o: [hina], r: 2, clip: null },
-        { t: 'm', e: [aru] },
-        { t: 'i', a: aru, lu: true, clip: null },
+        { t: 'c', a: null, o: [niina], r: 2, clip: null },
+        { t: 'm', e: [ichiko] },
+        { t: 'i', a: ichiko, lu: true, clip: null },
         { t: 'x' },
       ],
     })
@@ -37,9 +44,9 @@ describe('下書き', () => {
       desc: '',
       shuffle: true,
       q: [
-        { t: 'c', a: null, o: [hina], r: 2 },
-        { t: 'm', e: [aru] },
-        { t: 'i', a: aru, lu: true },
+        { t: 'c', a: null, o: [niina], r: 2 },
+        { t: 'm', e: [ichiko] },
+        { t: 'i', a: ichiko, lu: true },
       ],
     })
     expect(draft.q.map(problemOf)).toEqual(['answer', 'pairs', null])
@@ -55,9 +62,11 @@ describe('下書き', () => {
     for (const t of ['c', 'i'] as const) {
       const question = newQuestion(t)
       expect([isBlank(question), problemOf(question)]).toEqual([true, 'answer'])
-      expect(problemOf({ ...question, a: aru } as typeof question)).toBeNull()
+      expect(
+        problemOf({ ...question, a: ichiko } as typeof question),
+      ).toBeNull()
     }
-    expect(problemOf({ t: 'c', a: aru, o: [], r: 0 })).toBe('wrongs')
+    expect(problemOf({ t: 'c', a: ichiko, o: [], r: 0 })).toBe('wrongs')
   })
 })
 
@@ -82,7 +91,7 @@ describe('遊んだ回から作る', () => {
     '%s: URL にして開いても、声も選択肢も同じ問題になる',
     async (mode) => {
       const questions = drawQuestions(
-        { mode, pool: students, targets: students, count: 60 },
+        { mode, pool: students, targets: students, count: 20 },
         seeded(3),
       )
       expect((await rebuild(questions)).map(sorted)).toEqual(
@@ -92,10 +101,11 @@ describe('遊んだ回から作る', () => {
   )
 
   it('100 問を超える分は入れない', () => {
+    const crowd = crowdOf(120)
     const questions = drawQuestions(
-      { mode: 'input', pool: students, targets: students, count: 120 },
+      { mode: 'input', pool: crowd, targets: crowd, count: 120 },
       seeded(3),
     )
-    expect(draftOf(questions, byId).q).toHaveLength(100)
+    expect(draftOf(questions, indexById(crowd)).q).toHaveLength(100)
   })
 })

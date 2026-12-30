@@ -64,7 +64,7 @@ const toStudent = (record: StudentRecord, overrides: Overrides): Student => {
   }
 }
 
-/** 目録に、人が書いた直しを重ねる。 */
+/** 一覧に、人が書いた直しを重ねる。 */
 export const compose = (ledger: Ledger, overrides: Overrides): Student[] =>
   listed(ledger, overrides).map((record) => toStudent(record, overrides))
 

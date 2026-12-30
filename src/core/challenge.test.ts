@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { seeded, students } from '../../tests/fixtures'
+import { crowdOf, seeded, students } from '../../tests/fixtures'
 import urls from '../../tests/fixtures/challenges.json'
 import { decodeSharedQuizPayload } from '../../tests/fixtures/v2'
 import {
@@ -14,7 +14,7 @@ import {
 } from './challenge'
 import { planChallenge } from './challengePlan'
 
-/** 5 人とも今の目録にいる。 */
+/** 5 人とも今の生徒データにいる。 */
 const V1_STUDENTS = [10005, 10010, 13004, 13008, 23005]
 
 /** 1 問も欠けずに開けた中身。 */
@@ -83,15 +83,15 @@ describe('2.x で作った URL', () => {
     )
   })
 
-  it('v1 は 282 人全員を選んだものでも、全問開ける', async () => {
-    const ids = students.map(({ id }) => id)
+  it('v1 は、当時の上限の 300 人を選んだものでも、全問開ける', async () => {
+    const ids = Array.from({ length: 300 }, (_, i) => 10000 + i)
     const { q } = await open(pack({ v: 1, mode: 'name-input', ids }))
-    expect(q).toHaveLength(282)
+    expect(q).toHaveLength(300)
   })
 
   it('一番大きく作っても開けて、値は URL にそのまま置ける字だけになる', async () => {
     const o = [1, 2, 3, 4, 5, 6, 7].map((n) => 90000 + n)
-    const q: ChallengeQuestion[] = students
+    const q: ChallengeQuestion[] = crowdOf(100)
       .slice(0, 100)
       .map(({ id, clips }) => ({ t: 'c', a: id, o, clip: clips[0].ref }))
     for (const end of ['a', 'aa', 'aaa']) {

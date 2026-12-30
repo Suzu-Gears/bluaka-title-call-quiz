@@ -302,7 +302,7 @@ const Setup = ({ openWindow = false }: { openWindow?: boolean }) => {
           max={70}
           onChange={setCount}
         />
-        <ProgressBar label="正解した生徒" value={88} max={148} count />
+        <ProgressBar label="正解した生徒" value={88} max={100} count />
         <ListRow title="生徒リスト" href="?s=screens&v=roster" />
         <ListRow title="データの引き継ぎ" onClick={() => setOpen(true)} />
       </main>

@@ -30,8 +30,8 @@ import {
 } from './records'
 
 const NOW = 1_800_000_000
-const aru = studentNamed('アル')
-const hina = studentNamed('ヒナ')
+const ichiko = studentNamed('イチコ')
+const niina = studentNamed('ニイナ')
 
 const read = (map: unknown) => readLegacy(map, names.find)
 
@@ -66,17 +66,17 @@ it('数・攻略済み・苦手が、引き継いだ後も、続けて答えた�
   for (const before of sequences(6).filter((s) => s.length > 0)) {
     const old = play(before) as ProficiencyEntry
     const records = withSheets({
-      [LEGACY_SHEET_ID]: sheetOf({ アル: old }),
+      [LEGACY_SHEET_ID]: sheetOf({ イチコ: old }),
     })
-    expectSame(totalsOf(records).get(aru.id), old)
+    expectSame(totalsOf(records).get(ichiko.id), old)
     for (const after of sequences(3)) {
       const played = after.reduce(
         (r, ok) =>
-          addAnswer(r, 'd', { student: aru.id, ok, named: false }, NOW),
+          addAnswer(r, 'd', { student: ichiko.id, ok, named: false }, NOW),
         records,
       )
       expectSame(
-        totalsOf(played).get(aru.id),
+        totalsOf(played).get(ichiko.id),
         [...after].reduce(applyAnswerToEntry, old),
       )
     }
@@ -90,38 +90,38 @@ it('2 つの写しを合わせた結果が 2.1 と同じ', () => {
       Array.from({ length: 1 + intUpTo(random, 9) }, () => random() < 0.6),
     ) as ProficiencyEntry
   for (let i = 0; i < 3000; i++) {
-    const a = { アル: anyPlay() }
-    const b = { アル: anyPlay() }
+    const a = { イチコ: anyPlay() }
+    const b = { イチコ: anyPlay() }
     const merged = mergeSheets(sheetOf(a), sheetOf(b))
-    expectSame(merged[aru.id], mergeProficiency(a, b).アル)
+    expectSame(merged[ichiko.id], mergeProficiency(a, b).イチコ)
   }
 })
 
 it('連続正解数の無い古い記録は、間違えていれば苦手、いなければ苦手でない', () => {
   const sheet = sheetOf({
-    アル: { correct: 3, attempts: 5 } as ProficiencyEntry,
-    ヒナ: { correct: 3, attempts: 3 } as ProficiencyEntry,
+    イチコ: { correct: 3, attempts: 5 } as ProficiencyEntry,
+    ニイナ: { correct: 3, attempts: 3 } as ProficiencyEntry,
   })
-  expect(isWeak(sheet[aru.id])).toBe(true)
-  expect(isWeak(sheet[hina.id])).toBe(false)
+  expect(isWeak(sheet[ichiko.id])).toBe(true)
+  expect(isWeak(sheet[niina.id])).toBe(false)
 })
 
 it('以前の名前と今の名前が並んでいたら足す。写しを合わせても増えない', () => {
-  const renamed = indexNames([{ ...aru, formerNames: ['旧アル'] }])
+  const renamed = indexNames([{ ...ichiko, formerNames: ['旧イチコ'] }])
   const map = {
-    旧アル: { correct: 10, attempts: 12, streak: 3 },
-    アル: { correct: 3, attempts: 5, streak: 0 },
+    旧イチコ: { correct: 10, attempts: 12, streak: 3 },
+    イチコ: { correct: 3, attempts: 5, streak: 0 },
   }
   const { sheet } = readLegacy(map, renamed.find)!
-  expect(sheet[aru.id]).toMatchObject({ correct: 13, wrong: 4 })
+  expect(sheet[ichiko.id]).toMatchObject({ correct: 13, wrong: 4 })
   expect(mergeSheets(sheet, sheet)).toEqual(sheet)
 })
 
 it('「0 から」の後に旧記録を読み直しても戻らない。選んだファイルなら入る', () => {
   const legacy = withSheets({
-    [LEGACY_SHEET_ID]: sheetOf({ アル: play([true]) as ProficiencyEntry }),
+    [LEGACY_SHEET_ID]: sheetOf({ イチコ: play([true]) as ProficiencyEntry }),
   })
-  const right = { student: hina.id, ok: true, named: false }
+  const right = { student: niina.id, ok: true, named: false }
   const fresh = addAnswer(emptyRecords(1), 'd', right, NOW)
   expect(mergeRecords(fresh, legacy)).toEqual(fresh)
   expect(totalsOf(joinRecords(fresh, legacy)).size).toBe(2)
@@ -130,13 +130,13 @@ it('「0 から」の後に旧記録を読み直しても戻らない。選ん�
 it('端末の Id が変わった後も、同じ列へ読み直せば増えない', () => {
   const legacy = withSheets({
     [legacySheetIdOf('d1')]: sheetOf({
-      アル: play([true, false]) as ProficiencyEntry,
+      イチコ: play([true, false]) as ProficiencyEntry,
     }),
   })
-  const right = { student: aru.id, ok: true, named: false }
+  const right = { student: ichiko.id, ok: true, named: false }
   const played = addAnswer(legacy, 'd1', right, NOW)
   const moved = moveUnsent(played, 'd1', 'd2', {})
-  expect(totalsOf(mergeRecords(moved, legacy)).get(aru.id)).toMatchObject({
+  expect(totalsOf(mergeRecords(moved, legacy)).get(ichiko.id)).toMatchObject({
     correct: 2,
     wrong: 1,
   })
@@ -145,29 +145,29 @@ it('端末の Id が変わった後も、同じ列へ読み直せば増えない
 it('文字列の数や端数も、2.1 と同じように読む', () => {
   expect(
     sheetOf({
-      アル: { correct: '5', attempts: 6.9, streak: '4' },
+      イチコ: { correct: '5', attempts: 6.9, streak: '4' },
     } as unknown as ProficiencyMap),
-  ).toEqual(sheetOf({ アル: { correct: 5, attempts: 6, streak: 4 } }))
+  ).toEqual(sheetOf({ イチコ: { correct: 5, attempts: 6, streak: 4 } }))
 })
 
 it('書き出したファイルも、同じ列になる', () => {
-  const map = { アル: play([true, false, true]) as ProficiencyEntry }
+  const map = { イチコ: play([true, false, true]) as ProficiencyEntry }
   expect(read(buildProgressExport(map, '2026-12-23T00:00:00Z'))).toEqual(
     read(map),
   )
 })
 
-it('目録に無い名前を知らせ、回答の無い行と壊れた行は捨てる', () => {
+it('生徒データに無い名前を知らせ、回答の無い行と壊れた行は捨てる', () => {
   expect(
     read({
-      アル: { correct: 3, attempts: 2, streak: 1 },
-      ヒナ: { correct: 0, attempts: 0, streak: 0 },
+      イチコ: { correct: 3, attempts: 2, streak: 1 },
+      ニイナ: { correct: 0, attempts: 0, streak: 0 },
       だれか: { correct: 1, attempts: 1, streak: 1 },
       壊れ: 'x',
-      ノノミ: { correct: 'x', attempts: -3 },
+      ココノ: { correct: 'x', attempts: -3 },
     }),
   ).toMatchObject({
-    sheet: { [aru.id]: { correct: 3, wrong: 0 } },
+    sheet: { [ichiko.id]: { correct: 3, wrong: 0 } },
     unknownNames: ['だれか'],
   })
   expect(Object.keys(sheetOf({}))).toEqual([])
@@ -179,24 +179,26 @@ it('同期したことの無い 2 台の旧記録は、足し合わせる', () =
   const totals = totalsOf(
     withSheets({
       [legacySheetIdOf('スマホ')]: sheetOf({
-        アル: { correct: 16, attempts: 20, streak: 3 },
-        ヒナ: { correct: 3, attempts: 3, streak: 3 },
+        イチコ: { correct: 16, attempts: 20, streak: 3 },
+        ニイナ: { correct: 3, attempts: 3, streak: 3 },
       }),
       [legacySheetIdOf('PC')]: sheetOf({
-        アル: { correct: 6, attempts: 15, streak: 0 },
-        ヒナ: { correct: 0, attempts: 3, streak: 0 },
+        イチコ: { correct: 6, attempts: 15, streak: 0 },
+        ニイナ: { correct: 0, attempts: 3, streak: 0 },
       }),
     }),
   )
-  expect(totals.get(aru.id)).toMatchObject({ correct: 22, wrong: 13 })
-  expect(totals.get(hina.id)).toMatchObject({ correct: 3, wrong: 3 })
-  expect(isWeak(totals.get(hina.id))).toBe(true)
+  expect(totals.get(ichiko.id)).toMatchObject({ correct: 22, wrong: 13 })
+  expect(totals.get(niina.id)).toMatchObject({ correct: 3, wrong: 3 })
+  expect(isWeak(totals.get(niina.id))).toBe(true)
 })
 
 it('スマホの記録を PC に読み込んであっても、二重に数えない', () => {
-  const phone: ProficiencyMap = { アル: { correct: 5, attempts: 8, streak: 1 } }
+  const phone: ProficiencyMap = {
+    イチコ: { correct: 5, attempts: 8, streak: 1 },
+  }
   const pc = mergeProficiency(phone, {
-    アル: { correct: 7, attempts: 7, streak: 7 },
+    イチコ: { correct: 7, attempts: 7, streak: 7 },
   })
   const totals = totalsOf(
     withSheets({
@@ -204,5 +206,5 @@ it('スマホの記録を PC に読み込んであっても、二重に数えな
       [LEGACY_SHEET_ID]: sheetOf(pc),
     }),
   )
-  expectSame(totals.get(aru.id), pc.アル)
+  expectSame(totals.get(ichiko.id), pc.イチコ)
 })

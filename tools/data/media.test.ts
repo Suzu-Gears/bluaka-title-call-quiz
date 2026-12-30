@@ -9,8 +9,8 @@ import { md5 } from './md5'
 import { bucketMedia, folderMedia, previewMedia, type Media } from './media'
 import { openBucket } from './r2'
 
-const VOICE = 'audio/10000/aru_title.g1.mp3'
-const NEW_VOICE = 'audio/10000/aru_title.g2.mp3'
+const VOICE = 'audio/10000/ichiko_title.g1.mp3'
+const NEW_VOICE = 'audio/10000/ichiko_title.g2.mp3'
 const bytes = Buffer.from('音声')
 
 let root: string

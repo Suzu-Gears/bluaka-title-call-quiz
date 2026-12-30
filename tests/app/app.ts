@@ -1,14 +1,10 @@
-import { readFileSync } from 'node:fs'
-
 import { expect, type Page } from '@playwright/test'
 
-import type { Catalog } from '../../src/core/catalog'
+import type { Student } from '../../src/core/catalog'
 import type { Settings } from '../../src/state/settings'
+import { catalog } from '../fixtures/students'
 
-// Playwright は、JSON の import に型の指定(with)を求める
-export const catalog = JSON.parse(
-  readFileSync('tests/fixtures/catalog.json', 'utf8'),
-) as Catalog
+export { catalog }
 
 const PREFIX = 'bluaka-title-call-quiz/'
 
@@ -39,15 +35,19 @@ export interface Options {
   settings?: Partial<Settings>
   /** 開く前に入れておく localStorage。キーは前置きも含めて書く。 */
   saved?: Record<string, unknown>
+  students?: Student[]
 }
 
-/** 目録と音声を差し替えて開く。最初の 1 回だけ、保存の中身も用意する。 */
+/** 生徒データ・音声・画像を差し替えて開く。最初の 1 回だけ、保存の中身も用意する。 */
 export const openApp = async (
   page: Page,
-  { settings, saved = {} }: Options = {},
+  { settings, saved = {}, students = catalog.students }: Options = {},
 ) => {
   await page.route('**/data/catalog.json', (route) =>
-    route.fulfill({ json: catalog }),
+    route.fulfill({ json: { ...catalog, students } }),
+  )
+  await page.route('**/image/**', (route) =>
+    route.fulfill({ path: 'public/default-student-image.webp' }),
   )
   await page.route('**/audio/**', (route) =>
     route.fulfill({ body: beep, contentType: 'audio/mpeg' }),
@@ -132,7 +132,7 @@ export const goNext = async (page: Page, name = '次の問題へ') => {
   await settle(page)
 }
 
-/** 正解する。「エリ」と「エリナ」が並んでも、ちょうど同じ名前を押す。 */
+/** 正解する。同じ字で始まる名前が並んでも、ちょうど同じ名前を押す。 */
 export const hit = async (page: Page) => {
   const name = new RegExp(`^${spaced(await answerOf(page))}$`)
   await page

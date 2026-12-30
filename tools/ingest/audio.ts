@@ -75,7 +75,7 @@ export const similarity = (a: Float32Array, b: Float32Array): number => {
   return best
 }
 
-/** 公開中の 286 本を総当たりにすると、同じ録音は 1.000、別の録音は高くても 0.57。 */
+/** 公開中の音声を総当たりにすると、同じ録音は 1.000、別の録音は高くても 0.57。 */
 export const isSameRecording = (a: Float32Array, b: Float32Array): boolean =>
   Math.abs(a.length - b.length) <= RATE / 2 && similarity(a, b) >= 0.9
 
