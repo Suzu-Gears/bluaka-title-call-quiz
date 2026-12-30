@@ -101,9 +101,15 @@ export const RecordsWindow = ({ onClose }: { onClose: () => void }) => {
         onClose={close}
       >
         <p>
-          {passphrase
-            ? '同期中のすべての端末の記録を削除しますか？'
-            : '記録をすべて削除しますか？'}
+          {passphrase ? (
+            <>
+              同期中のすべての端末の
+              <wbr />
+              記録を削除しますか？
+            </>
+          ) : (
+            '記録をすべて削除しますか？'
+          )}
           <br />
           元に戻せません。
         </p>
@@ -125,13 +131,19 @@ export const RecordsWindow = ({ onClose }: { onClose: () => void }) => {
           onClose={closeLoaded}
         >
           <p>
-            {loaded.count}人の記録を今の記録に追加しますか？
+            {loaded.count}人の記録を
+            <wbr />
+            今の記録に追加しますか？
             <br />
             {passphrase && '同期中の端末にも追加されます。'}
             元に戻せません。
           </p>
           {loaded.unknown > 0 && (
-            <p>名前が一致しない{loaded.unknown}人は追加されません。</p>
+            <p>
+              名前が一致しない{loaded.unknown}人は
+              <wbr />
+              追加されません。
+            </p>
           )}
         </ConfirmWindow>
       )}

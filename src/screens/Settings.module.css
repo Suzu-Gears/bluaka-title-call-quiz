@@ -5,9 +5,11 @@
     padding-top: 16px;
   }
 
+  /* 知らせが 1 行に入らないときは、ボタンを下の行へ回す */
   .update {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 8px;
@@ -17,11 +19,11 @@
     box-shadow: var(--ba-sh-rim);
     color: var(--ba-ink);
     font-size: var(--ba-fs-body);
-    text-wrap: balance;
   }
 
   .update > button {
     flex: none;
+    margin-left: auto;
   }
 
   .checks {
@@ -68,5 +70,14 @@
   .note {
     padding-inline: 4px;
     color: var(--ba-ink);
+  }
+
+  /* 端末の幅や字の大きさが変わっても、語の途中で折らない。折るのは
+     句読点と `<wbr>` の所だけ。それでも入らないときは、はみ出さずに折る */
+  .note,
+  .update > p,
+  .window > p {
+    overflow-wrap: anywhere;
+    word-break: keep-all;
   }
 }

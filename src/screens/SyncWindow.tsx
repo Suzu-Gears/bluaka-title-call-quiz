@@ -235,7 +235,9 @@ const PassphraseWindow = ({
     <Window open title="合言葉" onClose={onClose}>
       <div className={css.window}>
         <p>
-          ほかの端末で入れると記録が同期されます。
+          ほかの端末で入れると
+          <wbr />
+          記録が同期されます。
           <br />
           他人には教えないでください。
         </p>

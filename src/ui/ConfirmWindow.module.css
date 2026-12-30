@@ -5,6 +5,9 @@
     justify-items: center;
     padding-block: 6px;
     text-align: center;
+    /* 語の途中で折らない。折ってよい所には `<wbr>` を入れる */
+    overflow-wrap: anywhere;
+    word-break: keep-all;
   }
 
   .text small {

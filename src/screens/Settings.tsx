@@ -95,7 +95,9 @@ export const Settings = () => {
         </div>
         {!isPwa && (
           <p className={css.note}>
-            ホーム画面に追加するとオフラインでも遊べます。
+            ホーム画面に追加すると
+            <wbr />
+            オフラインでも遊べます。
           </p>
         )}
       </div>

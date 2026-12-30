@@ -96,11 +96,17 @@ export const RepairWindow = ({ onClose }: { onClose: () => void }) => {
         <p>
           キャッシュデータを削除し
           <br />
-          必要なデータを再度ダウンロードします。
+          必要なデータを
+          <wbr />
+          再度ダウンロードします。
           <br />
           （記録や設定は削除されません）
         </p>
-        <small>※オフライン用データも削除されます。</small>
+        <small>
+          ※オフライン用データも
+          <wbr />
+          削除されます。
+        </small>
         <p>実行しますか？</p>
       </ConfirmWindow>
       <ConfirmWindow
@@ -125,7 +131,13 @@ export const RepairWindow = ({ onClose }: { onClose: () => void }) => {
             </>
           )}
         </p>
-        {passphrase && <small>※同期の再開には合言葉が必要です。</small>}
+        {passphrase && (
+          <small>
+            ※同期の再開には
+            <wbr />
+            合言葉が必要です。
+          </small>
+        )}
         <p>実行しますか？</p>
       </ConfirmWindow>
     </>
