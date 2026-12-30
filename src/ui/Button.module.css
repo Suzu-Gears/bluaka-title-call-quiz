@@ -45,11 +45,12 @@
     color: var(--ba-ink);
   }
 
-  /* ウィンドウの中では、ウィンドウが --plain-* を渡して見た目を変える */
+  /* 角丸と影は primary・secondary と揃え、色だけを変える。置く場所に合わせて
+     変えるときは、親が --plain-* を渡す */
   .plain {
     --face: var(--plain-face, var(--ba-btn-white));
-    --slant-r: var(--plain-r, var(--ba-r-sm));
-    --slant-shadow: var(--plain-shadow, var(--ba-sh-white));
+    --slant-r: var(--plain-r, var(--ba-r-md));
+    --slant-shadow: var(--plain-shadow, var(--ba-sh-btn));
 
     color: var(--plain-ink, var(--ba-ink));
   }

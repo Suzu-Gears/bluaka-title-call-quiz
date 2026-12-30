@@ -43,7 +43,6 @@
   .window {
     --plain-face: var(--ba-cyan-pale);
     --plain-ink: var(--ba-ink);
-    --plain-r: var(--ba-r-md);
     --plain-shadow: var(--ba-sh-btn);
 
     display: grid;

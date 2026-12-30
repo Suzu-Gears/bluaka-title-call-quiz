@@ -1,6 +1,10 @@
 @layer ui {
   /* 横のすき間は、平行四辺形の傾きの分だけで足りる。拡大表示では折り返す */
   .tools {
+    /* 帯に並ぶ道具は、ゲームと同じく、ふつうのボタンより角を立てる */
+    --plain-r: var(--ba-r-sm);
+    --plain-shadow: var(--ba-sh-white);
+
     display: flex;
     flex-wrap: wrap;
     row-gap: 8px;
