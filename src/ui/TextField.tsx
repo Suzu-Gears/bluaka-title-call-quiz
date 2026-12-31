@@ -142,7 +142,7 @@ export const TextField = ({
               inputRef.current?.focus()
             }}
           >
-            <CloseIcon width="16" />
+            <CloseIcon width="1rem" />
           </button>
         )}
       </div>

@@ -1,0 +1,22 @@
+@layer ui {
+  .title {
+    display: none;
+  }
+
+  .text {
+    fill: var(--ba-ink);
+    stroke: var(--ba-white);
+    paint-order: stroke;
+  }
+
+  /* 縦向きのスマートフォンでは、帯に入らない */
+  @media (width >= 600px) {
+    .title {
+      display: flex;
+      flex: none;
+      gap: 8px;
+      align-items: center;
+      padding-left: 8px;
+    }
+  }
+}

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { replace } from '@/state/nav'
 import { Logo } from '@/ui/Logo'
 import { Tabs } from '@/ui/Tabs'
+import { cx } from '@/ui/cx'
 
 import pageCss from './Page.module.css'
 import { SettingsButton } from './SettingsButton'
@@ -26,7 +27,7 @@ type Props = {
 
 /** タブで行き来する画面の枠。上のロゴとタブは、スクロールすると隠れる。 */
 export const TabPage = ({ tab, children }: Props) => (
-  <div className={css.page}>
+  <div className={cx(css.page, tab === 'students' && css.wide)}>
     <div className={css.clock} />
     <header>
       <div className={css.head}>

@@ -3,11 +3,11 @@ import { isObject } from '@/core/json'
 /** 同期 API（server/sync.ts）との通信。 */
 
 export type SyncProblem =
-  /** 合言葉が、ほかの端末で作り直された。 */
+  /** 同期コードが、ほかの端末で作り直された。 */
   | 'moved'
   /** 記録が、ほかの端末で消された。 */
   | 'deleted'
-  /** 知らない合言葉。 */
+  /** 知らない同期コード。 */
   | 'unknown'
   /** 新しい版のアプリが書いた記録がある。 */
   | 'newer'

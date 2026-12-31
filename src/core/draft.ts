@@ -1,4 +1,4 @@
-import type { Student, StudentId } from './catalog'
+import { latestClips, type Student, type StudentId } from './catalog'
 import {
   CHALLENGE_LIMITS,
   parseQuestion,
@@ -117,9 +117,11 @@ export const draftOf = (
   questions: readonly Question[],
   students: ReadonlyMap<StudentId, Student>,
 ): Draft => {
-  // 声が 1 つの生徒では、URL が長くなるだけなので指定しない
-  const clipOf = ({ student, clip }: Voice) =>
-    (students.get(student)?.clips.length ?? 0) > 1 ? clip : undefined
+  // おまかせでも同じ声になる生徒では、URL が長くなるだけなので指定しない
+  const clipOf = ({ student, clip }: Voice) => {
+    const latest = latestClips(students.get(student)?.clips ?? [])
+    return latest.length === 1 && latest[0].ref === clip ? undefined : clip
+  }
   return {
     ...EMPTY_DRAFT,
     q: questions

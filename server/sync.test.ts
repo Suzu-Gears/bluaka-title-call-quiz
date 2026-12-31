@@ -57,7 +57,7 @@ describe('保存先', () => {
     })
   })
 
-  it('知らない合言葉では、読むことも書くこともできない', async () => {
+  it('知らない同期コードでは、読むことも書くこともできない', async () => {
     const { call } = connect()
     for (const action of ['pull', 'push', 'rotate', 'delete']) {
       expect(await call(action, A, { rev: 0, doc: 'x', next: B })).toEqual({
@@ -68,7 +68,7 @@ describe('保存先', () => {
     expect((await call('open', 'short')).status).toBe(401)
   })
 
-  it('合言葉そのものは、どこにも残さない', async () => {
+  it('同期コードそのものは、どこにも残さない', async () => {
     const { call, db } = connect()
     await call('open', A)
     const row = await db!.prepare('SELECT * FROM sync_docs').first()
@@ -100,8 +100,8 @@ describe('保存先', () => {
   })
 })
 
-describe('合言葉を替える', () => {
-  it('文書は新しい合言葉へ移り、古い合言葉では替わったと分かる', async () => {
+describe('同期コードを替える', () => {
+  it('文書は新しい同期コードへ移り、古い同期コードでは替わったと分かる', async () => {
     const { call } = connect()
     await call('open', A)
     await call('push', A, { rev: 0, doc: 'x' })
@@ -137,7 +137,7 @@ describe('合言葉を替える', () => {
     expect((await call('pull', B)).doc).toBe('x')
   })
 
-  it('もう使われている合言葉には替えられず、どちらの文書も残る', async () => {
+  it('もう使われている同期コードには替えられず、どちらの文書も残る', async () => {
     const { call } = connect()
     for (const [passphrase, doc] of [
       [A, 'a'],
@@ -154,7 +154,7 @@ describe('合言葉を替える', () => {
   })
 })
 
-it('消した合言葉では、消したと分かり、作り直せない', async () => {
+it('消した同期コードでは、消したと分かり、作り直せない', async () => {
   const { call, db } = connect()
   await call('open', A)
   await call('push', A, { rev: 0, doc: 'secret' })
@@ -169,7 +169,7 @@ it('消した合言葉では、消したと分かり、作り直せない', asyn
 })
 
 describe('回数の制限', () => {
-  it('合言葉を間違え続けた IP だけを、しばらく断る', async () => {
+  it('同期コードを間違え続けた IP だけを、しばらく断る', async () => {
     const { call } = connect()
     await call('open', A)
     for (let i = 0; i < 20; i++) {

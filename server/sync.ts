@@ -3,21 +3,21 @@ import { PASSPHRASE_LENGTH, readPassphrase } from '../src/core/passphrase'
 /**
  * 同期 API（Cloudflare Pages Functions + D1）。
  *
- * サーバーは「合言葉 → 記録の文書」の入れ物で、文書の中身は見ない。合わせるのは
+ * サーバーは「同期コード → 記録の文書」の入れ物で、文書の中身は見ない。合わせるのは
  * 端末の仕事。保存の衝突は版番号（rev）で見つけ、409 で今の文書を返す。
  *
- *   POST /api/sync/open    合言葉の保存先を作る。もうあれば、そのまま使う
+ *   POST /api/sync/open    同期コードの保存先を作る。もうあれば、そのまま使う
  *   POST /api/sync/pull    文書を取る
  *   POST /api/sync/push    文書を保存する { rev, doc }。衝突なら 409
- *   POST /api/sync/rotate  合言葉を替える { next }。古い合言葉は使えなくなる
- *   POST /api/sync/delete  文書を消す。その合言葉は使えなくなる
+ *   POST /api/sync/rotate  同期コードを替える { next }。古い同期コードは使えなくなる
+ *   POST /api/sync/delete  文書を消す。その同期コードは使えなくなる
  *   POST /api/sync/saved   何もしない（端末の「パスワードに保存」が使う）
  *
- * - 合言葉は Authorization ヘッダーで受け取り、D1 には SHA-256 だけを置く
- * - 合言葉は端末が作る。サーバーが作ると、返事が届かなかったときに、作り直した
- *   後の合言葉を誰も知らないことになる。open・rotate・delete は、同じものが
+ * - 同期コードは Authorization ヘッダーで受け取り、D1 には SHA-256 だけを置く
+ * - 同期コードは端末が作る。サーバーが作ると、返事が届かなかったときに、作り直した
+ *   後の同期コードを誰も知らないことになる。open・rotate・delete は、同じものが
  *   もう一度届いても同じ結果になる
- * - 使い終えた合言葉の行は、消さずに閉じる。消すと、知らずに使い続けた端末が
+ * - 使い終えた同期コードの行は、消さずに閉じる。消すと、知らずに使い続けた端末が
  *   空の保存先を作り直し、記録が 2 つに分かれる
  */
 
@@ -38,7 +38,7 @@ interface Row {
   rev: number
   doc: string
   closed_at: number | null
-  /** 替えた後の合言葉のハッシュ。閉じた行でこれが無ければ、消された行。 */
+  /** 替えた後の同期コードのハッシュ。閉じた行でこれが無ければ、消された行。 */
   moved_to: string | null
 }
 
@@ -221,7 +221,7 @@ const rotate = async (
     return fail(400, 'next required')
   }
   const nextHash = await hashOf(passphrase)
-  // 閉じるのと移すのを、続けて行う。もう閉じた行や、使われている合言葉では、
+  // 閉じるのと移すのを、続けて行う。もう閉じた行や、使われている同期コードでは、
   // どちらも起きない
   await db.batch([
     db

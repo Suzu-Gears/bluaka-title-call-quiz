@@ -52,7 +52,7 @@ export const ProgressBar = ({
       </div>
       {error !== undefined && (
         <p role="alert" className={css.error}>
-          <WrongIcon width={14} />
+          <WrongIcon width="0.875rem" />
           {error}
         </p>
       )}

@@ -29,21 +29,29 @@ import css from './Settings.module.css'
 const STATUS: Partial<Record<SyncStatus, string>> = {
   failed: '通信できませんでした。あとで自動的に同期します。',
   busy: '混み合っています。あとで自動的に同期します。',
-  unknown: 'この合言葉の記録が見つかりません。',
+  unknown: '同期コードの記録が見つかりません。',
   newer: 'アプリを更新すると同期できます。',
 }
 
 const ENDED = {
-  moved: 'ほかの端末で合言葉が変更されました。新しい合言葉を入れてください。',
+  moved: (
+    <>
+      ほかの端末で
+      <wbr />
+      同期コードが変更されました。
+      <wbr />
+      新しい同期コードを入力してください。
+    </>
+  ),
   deleted:
     'クラウドの記録は削除されました。この端末の記録は削除されていません。',
 }
 
 const JOIN_ERRORS: Record<string, string> = {
-  malformed: '合言葉は16文字です',
-  moved: 'この合言葉は変更されています',
-  deleted: 'この合言葉の記録は削除されています',
-  unknown: 'この合言葉の記録は見つかりません',
+  malformed: '同期コードが正しくありません',
+  moved: 'この同期コードは変更されています',
+  deleted: 'この同期コードの記録は削除されています',
+  unknown: 'この同期コードの記録は見つかりません',
   newer: 'アプリを更新してください',
   busy: '時間をおいて試してください',
   failed: '通信できませんでした',
@@ -118,7 +126,7 @@ export const SyncWindow = ({ onClose }: WindowProps) => {
                   size="sm"
                   onClick={() => setOpened('passphrase')}
                 >
-                  合言葉
+                  同期コード
                 </Button>
                 <Button variant="plain" onClick={() => setOpened('quit')}>
                   同期をやめる
@@ -134,14 +142,14 @@ export const SyncWindow = ({ onClose }: WindowProps) => {
                     setOpened('passphrase')
                   }}
                 >
-                  合言葉を発行する
+                  同期コードを発行
                 </Button>
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => setOpened('join')}
                 >
-                  合言葉を入れる
+                  同期コードを入力
                 </Button>
               </>
             )}
@@ -190,7 +198,7 @@ const JoinWindow = ({ onClose }: WindowProps) => {
   return (
     <Window
       open
-      title="合言葉を入れる"
+      title="同期コードを入力"
       onClose={onClose}
       actions={
         <Button variant="secondary" type="submit" form="join" disabled={busy}>
@@ -200,7 +208,7 @@ const JoinWindow = ({ onClose }: WindowProps) => {
     >
       <form id="join" onSubmit={(event) => void join(event)}>
         <SecretField
-          label="合言葉"
+          label="同期コード"
           placeholder="XXXX-XXXX-XXXX-XXXX"
           value={text}
           onChange={(value) => {
@@ -232,20 +240,20 @@ const PassphraseWindow = ({
   }
 
   return (
-    <Window open title="合言葉" onClose={onClose}>
+    <Window open title="同期コード" onClose={onClose}>
       <div className={css.window}>
         <p>
-          ほかの端末で入れると
+          ほかの端末で入力すると
           <wbr />
           記録が同期されます。
           <br />
           他人には教えないでください。
         </p>
         {saved ? (
-          <SecretField plain label="合言葉" value={shown} />
+          <SecretField plain label="同期コード" value={shown} />
         ) : (
           <form id="passphrase" onSubmit={(event) => void saveToBrowser(event)}>
-            <SecretField label="合言葉" value={shown} />
+            <SecretField label="同期コード" value={shown} />
           </form>
         )}
         <div className={css.buttons}>
@@ -291,7 +299,7 @@ const RotateWindow = ({
     const done = await rotatePassphrase()
     setBusy(false)
     if (done) {
-      showToast('合言葉を作り直しました')
+      showToast('同期コードを作り直しました')
       onDone()
     } else {
       showToast('オンラインになったら作り直します', { failed: true })
@@ -301,14 +309,14 @@ const RotateWindow = ({
 
   return (
     <ConfirmWindow
-      title="合言葉を作り直す"
+      title="コードを作り直す"
       action="作り直す"
       disabled={busy}
       onConfirm={() => void rotate()}
       onClose={onClose}
     >
       <p>
-        今の合言葉は使えなくなります。
+        今の同期コードは使えなくなります。
         <br />
         ほかの端末でも入れ直してください。
       </p>
@@ -346,7 +354,7 @@ const QuitWindow = ({ onClose }: WindowProps) => {
         {!deletes && (
           <>
             <br />
-            再開するには合言葉が必要です。
+            再開するには同期コードが必要です。
           </>
         )}
       </p>

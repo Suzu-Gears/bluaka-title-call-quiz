@@ -1,30 +1,33 @@
 @layer ui {
-  /* 幅 1 に対して高さ 0.86。傾けた分のはみ出し(0.86 × tan10° = 0.152)を、
-     左右から半分ずつ引いて、幅の中に収める */
+  /* 縦横比はゲームの編成の一覧と同じで、白い縁まで入れて 1.08 : 1。高さを H と
+     すると、傾けた分(H × tan10°)も足した幅が 1 なので、H は 0.796。左右から
+     H × tan10° の半分ずつ引いて、幅の中に収める */
   .photo {
     position: relative;
     display: block;
-    aspect-ratio: 1 / 0.86;
+    aspect-ratio: 1 / 0.796;
   }
 
   .pane {
     position: absolute;
-    inset: 0 7.58%;
+    inset: 0 7.02%;
     overflow: hidden;
-    border-radius: var(--pane-r, 7px);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    border: var(--pane-rim, 2px) solid var(--ba-white);
+    border-radius: var(--pane-r, 9px);
+    background: var(--ba-white);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
     transform: skewX(var(--ba-skew));
   }
 
-  /* 親要素の傾きを打ち消し、画像はまっすぐに見せる。角まで埋まるように少し広げ、
+  /* 親要素の傾きを打ち消し、画像はまっすぐに見せる。傾けた角まで埋まる幅にし、
      顔が真ん中に来るように上へ寄せる */
   .image {
     position: absolute;
-    top: -4%;
-    left: -12.47%;
+    top: -5%;
+    left: -9%;
     display: block;
-    width: 124.95%;
+    width: 118%;
     transform: skewX(calc(-1 * var(--ba-skew)));
-    transform-origin: 50% 38.8%;
+    transform-origin: 50% 38.2%;
   }
 }

@@ -18,7 +18,7 @@ export const HearButton = ({ name, onClick }: Props) => (
     onClick={onClick}
   >
     <span className={css.disc}>
-      <PlayIcon width="16" />
+      <PlayIcon width="1rem" />
     </span>
   </button>
 )

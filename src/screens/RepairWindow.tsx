@@ -119,7 +119,7 @@ export const RepairWindow = ({ onClose }: { onClose: () => void }) => {
       >
         <p>
           記録・設定・挑戦状・{passphrase && <br />}
-          作ったクイズ{passphrase && '・合言葉'}を
+          作ったクイズ{passphrase && '・同期コード'}を
           <br />
           この端末から削除します。
           <br />
@@ -135,7 +135,7 @@ export const RepairWindow = ({ onClose }: { onClose: () => void }) => {
           <small>
             ※同期の再開には
             <wbr />
-            合言葉が必要です。
+            同期コードが必要です。
           </small>
         )}
         <p>実行しますか？</p>

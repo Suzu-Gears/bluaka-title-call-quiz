@@ -23,7 +23,7 @@ export const ModeName = ({ name }: { name: keyof typeof WORDS }) => {
   return (
     <svg
       viewBox={`0 -15 ${width} 15.5`}
-      width={width * 0.95}
+      width={`${(width * 0.95) / 16}rem`}
       role="img"
       aria-label={name}
     >

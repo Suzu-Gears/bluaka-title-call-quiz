@@ -53,7 +53,8 @@
   }
 
   .image {
-    --pane-r: var(--ba-r-tag);
+    --pane-r: 5px;
+    --pane-rim: 1px;
 
     flex: none;
     width: 50px;

@@ -2,6 +2,7 @@ import { Children, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { cx } from './cx'
 import css from './Roster.module.css'
+import { RosterTitle } from './RosterTitle'
 import { fitRuling } from './ruling'
 
 type Props = {
@@ -31,9 +32,16 @@ export const Roster = ({ tools, search, cards, order }: Props) => {
     const page = pageRef.current
     if (!root || !top || !page) return
     const rule = () => {
-      const columns = getComputedStyle(page).gridTemplateColumns
-      const { gap, row, slack } = fitRuling(parseFloat(columns))
+      const { gridTemplateColumns, fontSize } = getComputedStyle(page)
+      const rem = getComputedStyle(document.documentElement).fontSize
+      const scale = parseFloat(rem) / 16
+      const { gap, row, slack } = fitRuling(
+        parseFloat(gridTemplateColumns),
+        parseFloat(fontSize),
+        scale,
+      )
       root.style.setProperty('--rule-gap', `${gap}px`)
+      root.style.setProperty('--rule-up', `${Math.round(11 * scale)}px`)
       root.style.setProperty('--row', `${row}px`)
       root.style.setProperty('--slack', `${slack}px`)
     }
@@ -62,7 +70,10 @@ export const Roster = ({ tools, search, cards, order }: Props) => {
   return (
     <div ref={rootRef} className={css.roster}>
       <div ref={topRef} className={css.top}>
-        <div className={css.head}>{tools}</div>
+        <div className={css.head}>
+          <RosterTitle />
+          <div className={css.tools}>{tools}</div>
+        </div>
         <div className={cx(css.paper, css.edge)}>
           {search && <div className={css.search}>{search}</div>}
         </div>

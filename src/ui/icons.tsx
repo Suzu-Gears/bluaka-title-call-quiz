@@ -15,7 +15,13 @@ const line = {
 } as const
 
 export const BackIcon = (props: IconProps) => (
-  <svg viewBox="0 0 28 22" width="28" strokeWidth="2.5" {...line} {...props}>
+  <svg
+    viewBox="0 0 28 22"
+    width="1.75rem"
+    strokeWidth="2.5"
+    {...line}
+    {...props}
+  >
     <path d="M26.5 11H2M11 2 2 11l9 9" />
   </svg>
 )
@@ -23,7 +29,13 @@ export const BackIcon = (props: IconProps) => (
 const GEAR_TEETH = [0, 45, 90, 135, 180, 225, 270, 315]
 
 export const GearIcon = (props: IconProps) => (
-  <svg viewBox="0 0 24 24" width="24" {...line} strokeLinecap="butt" {...props}>
+  <svg
+    viewBox="0 0 24 24"
+    width="1.5rem"
+    {...line}
+    strokeLinecap="butt"
+    {...props}
+  >
     <circle cx="12" cy="12" r="6" strokeWidth="4.5" />
     <g strokeWidth="5">
       {GEAR_TEETH.map((angle) => (
@@ -37,7 +49,7 @@ export const GearIcon = (props: IconProps) => (
 export const PlayIcon = (props: IconProps) => (
   <svg
     viewBox="0 0 24 24"
-    width="36"
+    width="2.25rem"
     fill="currentColor"
     aria-hidden
     {...props}
@@ -49,7 +61,7 @@ export const PlayIcon = (props: IconProps) => (
 export const StopIcon = (props: IconProps) => (
   <svg
     viewBox="0 0 24 24"
-    width="36"
+    width="2.25rem"
     fill="currentColor"
     aria-hidden
     {...props}
@@ -61,7 +73,7 @@ export const StopIcon = (props: IconProps) => (
 export const RetryIcon = (props: IconProps) => (
   <svg
     viewBox="0 0 24 24"
-    width="36"
+    width="2.25rem"
     fill="currentColor"
     aria-hidden
     {...props}
@@ -82,13 +94,25 @@ export const RetryIcon = (props: IconProps) => (
 )
 
 export const SwapIcon = (props: IconProps) => (
-  <svg viewBox="0 0 14 12" width="14" strokeWidth="1.7" {...line} {...props}>
+  <svg
+    viewBox="0 0 14 12"
+    width="0.875rem"
+    strokeWidth="1.7"
+    {...line}
+    {...props}
+  >
     <path d="M1 3.5h12M10.5 1 13 3.5 10.5 6M13 8.5H1M3.5 6 1 8.5 3.5 11" />
   </svg>
 )
 
 export const SearchIcon = (props: IconProps) => (
-  <svg viewBox="0 0 22 22" width="22" strokeWidth="2.2" {...line} {...props}>
+  <svg
+    viewBox="0 0 22 22"
+    width="1.375rem"
+    strokeWidth="2.2"
+    {...line}
+    {...props}
+  >
     <circle cx="8.2" cy="8.2" r="6.1" />
     <path d="m12.5 12.5 2 2" />
     <path d="m15.6 15.6 3.2 3.2" strokeWidth="4" strokeLinecap="square" />
@@ -97,7 +121,13 @@ export const SearchIcon = (props: IconProps) => (
 
 /** 漏斗。先は斜めに切れている。 */
 export const FilterIcon = (props: IconProps) => (
-  <svg viewBox="0 0 22 22" width="22" {...line} fill="currentColor" {...props}>
+  <svg
+    viewBox="0 0 22 22"
+    width="1.375rem"
+    {...line}
+    fill="currentColor"
+    {...props}
+  >
     <path d="M2.5 2.5h17l-6.4 9.6v4.2l-3.9 3.1v-7.3z" />
   </svg>
 )
@@ -109,7 +139,7 @@ export const SortIcon = ({
 }: IconProps & { arrowClassName?: string }) => (
   <svg
     viewBox="0 -1 34 18"
-    width="40"
+    width="2.5rem"
     fill="currentColor"
     aria-hidden
     {...props}
@@ -123,39 +153,63 @@ export const SortIcon = ({
 )
 
 export const CloseIcon = (props: IconProps) => (
-  <svg viewBox="0 0 22 22" width="22" strokeWidth="2.5" {...line} {...props}>
+  <svg
+    viewBox="0 0 22 22"
+    width="1.375rem"
+    strokeWidth="2.5"
+    {...line}
+    {...props}
+  >
     <path d="m2 2 18 18M20 2 2 20" />
   </svg>
 )
 
 export const MinusIcon = (props: IconProps) => (
-  <svg viewBox="0 0 22 22" width="22" strokeWidth="3" {...line} {...props}>
+  <svg
+    viewBox="0 0 22 22"
+    width="1.375rem"
+    strokeWidth="3"
+    {...line}
+    {...props}
+  >
     <path d="M3 11h16" />
   </svg>
 )
 
 export const PlusIcon = (props: IconProps) => (
-  <svg viewBox="0 0 22 22" width="22" strokeWidth="3" {...line} {...props}>
+  <svg
+    viewBox="0 0 22 22"
+    width="1.375rem"
+    strokeWidth="3"
+    {...line}
+    {...props}
+  >
     <path d="M3 11h16M11 3v16" />
   </svg>
 )
 
 export const ChevronIcon = (props: IconProps) => (
-  <svg viewBox="0 0 12 20" width="12" strokeWidth="3" {...line} {...props}>
+  <svg viewBox="0 0 12 20" width="0.75rem" strokeWidth="3" {...line} {...props}>
     <path d="m2 2 8 8-8 8" />
   </svg>
 )
 
 /** 正解の ○ */
 export const CorrectIcon = (props: IconProps) => (
-  <svg viewBox="0 0 24 24" width="24" strokeWidth="4" {...line} {...props}>
+  <svg viewBox="0 0 24 24" width="1.5rem" strokeWidth="4" {...line} {...props}>
     <circle cx="12" cy="12" r="8" />
   </svg>
 )
 
 /** 不正解の × */
 export const WrongIcon = (props: IconProps) => (
-  <svg viewBox="0 0 24 24" width="24" strokeWidth="4.5" {...line} {...props}>
+  <svg
+    viewBox="0 0 24 24"
+    width="1.5rem"
+    strokeWidth="4.5"
+    {...line}
+    {...props}
+  >
     <path d="m4 4 16 16M20 4 4 20" />
   </svg>
 )

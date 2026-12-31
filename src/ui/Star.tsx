@@ -8,7 +8,7 @@ export const Star = ({ lit }: { lit: boolean }) => {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="20"
+      width="1.25rem"
       aria-hidden
       className={lit ? css.lit : css.star}
     >

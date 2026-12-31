@@ -73,15 +73,15 @@ const synced = (page: Page) =>
 const issue = async (page: Page): Promise<string> => {
   await press(page, '設定')
   await openItem(page, '同期')
-  await press(page, '合言葉を発行する')
+  await press(page, '同期コードを発行')
   await synced(page)
   const passphrase = await page.locator('input[name=password]').inputValue()
-  await closeWindow(page, '合言葉')
+  await closeWindow(page, '同期コード')
   return passphrase
 }
 
 const enter = async (page: Page, passphrase: string) => {
-  await press(page, '合言葉を入れる')
+  await press(page, '同期コードを入力')
   await page.locator('input[name=password]').fill(passphrase)
   await press(page, '同期を始める')
 }
@@ -126,19 +126,21 @@ test('2 台をつなぐと記録が合わさり、クイズが終わると送ら
     .toBe(6)
 })
 
-test('合言葉を打ち間違えても、空の保存先は作らない', async ({ openDevice }) => {
+test('同期コードを打ち間違えても、空の保存先は作らない', async ({
+  openDevice,
+}) => {
   const page = await openDevice(0)
   await press(page, '設定')
   await openItem(page, '同期')
   await enter(page, 'abc')
   await expect(page.locator('form').getByRole('alert')).toHaveText(
-    '合言葉は16文字です',
+    '同期コードが正しくありません',
   )
   for (const text of ['0000-1111-2222-3333', 'abcde12345']) {
     await page.locator('input[name=password]').fill(text)
     await press(page, '同期を始める')
     await expect(page.locator('form').getByRole('alert')).toHaveText(
-      'この合言葉の記録は見つかりません',
+      'この同期コードの記録は見つかりません',
     )
   }
   expect(await readSaved(page, 'sync')).toBeNull()
@@ -163,7 +165,7 @@ test('つながらない間も遊べ、つながったら送る', async ({ openD
   await expect(page.getByText('通信できません')).toBeHidden()
 })
 
-test('合言葉の作り直しは、返事が届かなくても、次の同期で終わる', async ({
+test('同期コードの作り直しは、返事が届かなくても、次の同期で終わる', async ({
   openDevice,
 }) => {
   const a = await openDevice(2)
@@ -175,18 +177,18 @@ test('合言葉の作り直しは、返事が届かなくても、次の同期�
     await route.fetch()
     await route.abort()
   })
-  await press(a, '合言葉')
+  await press(a, '同期コード')
   await press(a, '作り直す')
   await press(a, '作り直す')
   await expect(a.getByText('オンラインになったら作り直します')).toBeVisible()
   await a.unroute('**/api/sync/rotate')
   await syncNow(a)
-  await press(a, '合言葉')
+  await press(a, '同期コード')
   const fresh = await a.locator('input[name=password]').inputValue()
   expect(fresh).not.toBe(old)
 
   await press(b, '今すぐ同期')
-  await expect(b.getByText('ほかの端末で合言葉が変更されました')).toBeVisible()
+  await expect(b.getByText('同期コードが変更されました')).toBeVisible()
   expect(await countAnswers(b)).toBe(2)
   await enter(b, fresh)
   await expect(b.getByText('同期を始めました')).toBeVisible()
@@ -294,7 +296,7 @@ test('自分のシートに保存していた人の記録は読み取り専用�
   await press(page, '設定')
   await openItem(page, '同期')
   await expect(
-    page.getByRole('button', { name: '合言葉を発行する' }),
+    page.getByRole('button', { name: '同期コードを発行' }),
   ).toBeVisible()
   expect(sent).toEqual([])
 })
@@ -371,12 +373,14 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
   expect(await countAnswers(b)).toBe(8)
 })
 
-test('パスワードに保存した後も、合言葉を見て控えられる', async ({ page }) => {
+test('パスワードに保存した後も、同期コードを見て控えられる', async ({
+  page,
+}) => {
   await page.goto('/')
   const passphrase = await issue(page)
-  await press(page, '合言葉')
+  await press(page, '同期コード')
   await press(page, 'パスワードに保存')
   await expect(page.locator('input[name=password]')).toHaveCount(0)
-  await press(page, '合言葉を表示')
+  await press(page, '同期コードを表示')
   await expect(page.getByText(passphrase)).toBeVisible()
 })

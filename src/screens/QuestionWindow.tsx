@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { Student, StudentId } from '@/core/catalog'
+import { latestClips, type Student, type StudentId } from '@/core/catalog'
 import { CHALLENGE_LIMITS } from '@/core/challenge'
 import type { DraftQuestion } from '@/core/draft'
 import { studentImageUrl } from '@/platform/assets'
@@ -222,7 +222,7 @@ export const QuestionWindow = ({
   )
 }
 
-/** 正解の生徒の声を聴く。声が複数ある生徒では、どれを出すかも選ぶ。 */
+/** 正解の生徒の声を聴く。形態ごとに声がある生徒では、どれを出すかも選ぶ。 */
 const VoiceChoice = ({
   student: { clips },
   clip,
@@ -233,15 +233,16 @@ const VoiceChoice = ({
   onChange: (clip?: string) => void
 }) => {
   const hear = useHear()
+  const latest = latestClips(clips)
   const chosen = clips.find(({ ref }) => ref === clip)
   return (
     <div className={css.voice}>
-      {clips.length > 1 && (
+      {latest.length > 1 && (
         <Segment
           label="出す声"
           options={[
             { value: ANY_VOICE, label: 'おまかせ' },
-            ...clips.map(({ ref, label }, i) => ({
+            ...latest.map(({ ref, label }, i) => ({
               value: ref,
               label: label ?? `音声${i + 1}`,
             })),
@@ -249,7 +250,7 @@ const VoiceChoice = ({
           value={chosen?.ref ?? ANY_VOICE}
           onChange={(ref) => {
             onChange(ref || undefined)
-            hear(clips.filter((clip) => clip.ref === ref))
+            hear(latest.filter((clip) => clip.ref === ref))
           }}
         />
       )}

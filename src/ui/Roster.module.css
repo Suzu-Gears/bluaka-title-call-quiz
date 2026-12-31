@@ -5,8 +5,16 @@
     scrollbar-gutter: stable;
   }
 
-  /* --rule-gap と --row と --slack は、カードの幅から決める(ruling.ts) */
+  /* --rule-gap・--rule-up・--row・--slack は、カードの幅と画面の倍率から
+     決める(Roster.tsx) */
   .roster {
+    /* 白いページの外側の枠、ページの端から細い線まで、端からカードまで */
+    --frame-w: 6px;
+    --line-in: 4px;
+    --page-in: 7px;
+    --card-min: 104px;
+    /* 名前の字の大きさ。整数にする(ruling.ts) */
+    --card-fs: var(--ba-fs-body);
     --row-gap: 8px;
     --name-gap: 5px;
 
@@ -23,17 +31,23 @@
   }
 
   .head {
-    margin-bottom: 8px;
+    display: flex;
+    margin-bottom: max(8px, var(--frame-w));
     padding: 8px;
     border-bottom: 1px solid #5d8ba4;
     background: var(--ba-list-head);
   }
 
+  .tools {
+    flex: 1;
+    min-width: 0;
+  }
+
   /* 白いページ。上端(.edge)と残り(.page)を上下につなげて、1 枚に見せる */
   .paper {
     position: relative;
-    margin-inline: 6px;
-    padding-inline: 7px;
+    margin-inline: var(--frame-w);
+    padding-inline: var(--page-in);
     /* ノートの点線の罫線。ゲームと同じく、カードの後ろに、カードの端から端まで
        引く。横線の上に、紙の色の縦じまを重ねて点線にする */
     background:
@@ -48,11 +62,11 @@
       var(--ba-page);
   }
 
-  /* 端から 4px 内側の細い線 */
+  /* 端の少し内側の細い線 */
   .paper::before {
     content: '';
     position: absolute;
-    inset: 4px;
+    inset: var(--line-in);
     border: 1px solid var(--ba-page-line);
     pointer-events: none;
   }
@@ -74,7 +88,7 @@
   .edge::after {
     content: '';
     position: absolute;
-    inset: 100% 5px auto;
+    inset: 100% calc(var(--line-in) + 1px) auto;
     height: 12px;
     background: linear-gradient(var(--ba-page), transparent);
     pointer-events: none;
@@ -90,21 +104,22 @@
   /* 上の余白は、止まっているときにカードへ .edge::after が掛からない高さ */
   .page {
     /* 名前の黄色い線の下端。正しくは半分の値を含む式になるが、画素の途中に
-       引くとにじむので、間隔が 18〜20px なら 1px と違わない整数にする */
-    --rule-at: calc(var(--rule-gap) - 11px);
+       引くとにじむので、1px と違わない整数にする */
+    --rule-at: calc(var(--rule-gap) - var(--rule-up));
 
     display: grid;
     /* 3 列以上。拡大表示などで、名前の 1 行に 6 字が入る 76px を
        下回るときだけ減らす */
     grid-template-columns: repeat(
       auto-fill,
-      minmax(clamp(76px, (100% - 16px) / 3, 104px), 1fr)
+      minmax(clamp(76px, (100% - 16px) / 3, var(--card-min)), 1fr)
     );
     gap: var(--row-gap) 8px;
     align-items: start;
-    margin-bottom: 6px;
+    margin-bottom: var(--frame-w);
     padding-block: 12px;
     border-radius: 0 0 var(--ba-r-sm) var(--ba-r-sm);
+    font-size: var(--card-fs);
   }
 
   .page::before {
@@ -117,6 +132,30 @@
     padding: 40px 8px;
     color: var(--ba-ink);
     text-align: center;
+  }
+
+  /* タブレットや PC。ゲームと同じく、横向きなら 6 列にする */
+  @media (width >= 744px) and (height >= 480px) {
+    .roster {
+      /* 拡大率 125% や 150% でも、紙の継ぎ目が画素の途中に来ない幅 */
+      --frame-w: 12px;
+      --line-in: 6px;
+      --page-in: 16px;
+      /* 1px は、割り算の端数で 5 列に落ちないための余り */
+      --card-min: max(144px, (100% - 5 * 8px) / 6 - 1px);
+      --card-fs: 16px;
+    }
+
+    /* 写真との大きさの比は、ゲームに合わせる。上の余白は、細い線の外や
+       すぐ下に罫線が来ない高さ */
+    .search {
+      --search-h: 52px;
+      --search-fs: var(--ba-fs-md);
+      --search-hint: var(--ba-fs-md);
+
+      max-width: max(440px, 43%);
+      padding-top: 6px;
+    }
   }
 
   /* 横向きのスマートフォンでは、生徒が見える高さを優先して、上に残さない */
@@ -138,7 +177,7 @@
     }
 
     .top:has(.search) + .page button {
-      scroll-margin-top: calc(var(--ba-h-bar) + var(--sat) + 139px);
+      scroll-margin-top: calc(var(--ba-h-bar) + var(--sat) + 149px);
     }
   }
 }

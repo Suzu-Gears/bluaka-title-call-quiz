@@ -36,7 +36,7 @@ export const RosterTools = ({
       aria-expanded={searching}
       onClick={onSearch}
     >
-      <SearchIcon width="26" className={cx(!searching && css.icon)} />
+      <SearchIcon width="1.625rem" className={cx(!searching && css.icon)} />
     </Button>
     <Button
       variant="plain"
@@ -45,7 +45,7 @@ export const RosterTools = ({
       aria-haspopup="dialog"
       onClick={onFilter}
     >
-      <FilterIcon width="26" className={cx(!filtered && css.icon)} />
+      <FilterIcon width="1.625rem" className={cx(!filtered && css.icon)} />
     </Button>
     <div className={css.sort}>
       <Button variant="plain" aria-label={`並べ替え ${sort}`} onClick={onSort}>

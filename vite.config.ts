@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'postcss'
 import { pwaAppUpdate } from 'pwa-app-update/vite'
 import { createLogger, loadEnv, type Logger } from 'vite'
 import { defineConfig } from 'vitest/config'
@@ -27,6 +28,23 @@ function plainLogger(): Logger | undefined {
   return logger
 }
 
+/**
+ * CSS の px を rem に置き換える。広い画面では html の字を大きくして(base.css)、
+ * 全体を同じ倍率で拡大する。@media と @container の条件は px のまま。
+ */
+const pxToRem: Plugin = {
+  postcssPlugin: 'px-to-rem',
+  Declaration(decl) {
+    const { parent } = decl
+    // rem の大きさを決めている所
+    if (parent && 'selector' in parent && parent.selector === 'html') return
+    decl.value = decl.value.replace(
+      /(?<![\w.])(\d*\.?\d+)px\b/g,
+      (_, size) => `${Number(size) / 16}rem`,
+    )
+  },
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
@@ -37,6 +55,7 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
+    css: { postcss: { plugins: [pxToRem] } },
     // __BUILD_STAMP__ / __APP_VERSION__ の埋め込みと、version.json・
     // cache-manifest.json・sw.js の書き出しは pwa-app-update が行う
     plugins: [react(), pwaAppUpdate({ config: appUpdateConfig }), localSync()],

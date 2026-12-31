@@ -1,6 +1,6 @@
 @layer screen {
   .main {
-    width: min(100%, 720px);
+    width: min(100%, var(--page-w, 720px));
     margin-inline: auto;
     padding: 0 calc(var(--sar) + var(--ba-gutter))
       calc(var(--action-bar-height, var(--sab)) + 16px)

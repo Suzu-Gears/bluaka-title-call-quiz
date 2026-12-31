@@ -61,10 +61,10 @@ interface Link {
   fresh?: boolean
   /** 別々に使ってきた記録を、まだつないでいない。 */
   joining?: boolean
-  /** 作り直した合言葉。サーバーに届いたと分かるまで、両方を持つ。 */
+  /** 作り直した同期コード。サーバーに届いたと分かるまで、両方を持つ。 */
   next?: string
   lastSyncAt?: number
-  /** 合言葉が使えなくなって、同期が止まった。 */
+  /** 同期コードが使えなくなって、同期が止まった。 */
   ended?: 'moved' | 'deleted'
   /** 2.x の同期コード。旧同期先を読むのに使う。 */
   oldCode?: string
@@ -98,7 +98,7 @@ const oldSourceOf = (link: Link | null): Link => ({
 
 /* ---- 1 回の同期 ---- */
 
-/** 途中で同期をやめたか、合言葉が替わった。 */
+/** 途中で同期をやめたか、同期コードが替わった。 */
 class Cancelled extends Error {}
 
 const stillLinkedTo = (passphrase: string): Link => {
@@ -120,7 +120,7 @@ const readDoc = (doc: string): Records | null => {
   return records
 }
 
-/** 作り直した合言葉を届ける。返事が届かなければ、次の同期でもう一度送る。 */
+/** 作り直した同期コードを届ける。返事が届かなければ、次の同期でもう一度送る。 */
 const finishRotation = async (): Promise<void> => {
   const { passphrase, next, fresh } = readLink() ?? {}
   if (!passphrase || !next) {
@@ -246,7 +246,7 @@ const syncOnce = async (): Promise<void> => {
     }
     const problem = problemOf(error)
     if (problem === 'moved' || problem === 'deleted') {
-      // この合言葉は、もう使えない。手元の記録は残す
+      // この同期コードは、もう使えない。手元の記録は残す
       setLink({
         ended: problem,
         ...(problem === 'moved' && oldSourceOf(readLink())),
@@ -348,7 +348,7 @@ export const startSync = (): void => {
 
 const newPassphrase = () => passphraseFrom(randomBytes(PASSPHRASE_LENGTH))
 
-/** 合言葉を発行して、同期を始める。つながらなければ、後で始まる。 */
+/** 同期コードを発行して、同期を始める。つながらなければ、後で始まる。 */
 export const issuePassphrase = async (): Promise<void> => {
   setLink({
     ...oldSourceOf(readLink()),
@@ -359,7 +359,7 @@ export const issuePassphrase = async (): Promise<void> => {
   await syncNow()
 }
 
-/** ほかの端末の合言葉でつなぐ。使えない合言葉なら、理由を返す。 */
+/** ほかの端末の同期コードでつなぐ。使えない同期コードなら、理由を返す。 */
 export const joinWith = async (
   text: string,
 ): Promise<'malformed' | SyncProblem | null> => {
@@ -396,7 +396,7 @@ export const joinWith = async (
   return null
 }
 
-/** 合言葉を作り直す。届いたと分かれば true。届かなければ、後で送り直す。 */
+/** 同期コードを作り直す。届いたと分かれば true。届かなければ、後で送り直す。 */
 export const rotatePassphrase = async (): Promise<boolean> => {
   const next = readLink()?.next ?? newPassphrase()
   patchLink({ next })

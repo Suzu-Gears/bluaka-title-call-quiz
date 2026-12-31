@@ -37,10 +37,12 @@
   .withIcon {
     --line: inset 0 0 0 1px var(--ba-page-line);
 
+    height: var(--search-h, var(--ba-h-sm));
     border-block: 5px solid transparent;
     border-radius: var(--ba-r-sm) / calc(var(--ba-r-sm) + 5px);
     background-clip: padding-box;
     padding-inline: 44px;
+    font-size: var(--search-fs, var(--ba-fs-sm));
     text-align: center;
   }
 
@@ -50,7 +52,7 @@
   }
 
   .withIcon::placeholder {
-    font-size: var(--ba-fs-body);
+    font-size: var(--search-hint, var(--ba-fs-body));
   }
 
   .input::placeholder {
@@ -86,8 +88,10 @@
 
   .searchIcon {
     position: absolute;
-    top: 11px;
+    inset-block: 0;
     left: 11px;
+    width: calc(var(--search-h, var(--ba-h-sm)) / 2);
+    margin-block: auto;
     color: var(--ba-blue);
     pointer-events: none;
   }
@@ -103,7 +107,7 @@
     display: grid;
     place-items: center;
     width: 44px;
-    height: 44px;
+    height: 100%;
     border-radius: var(--ba-r-sm);
     color: var(--ba-blue);
   }
