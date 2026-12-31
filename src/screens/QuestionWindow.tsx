@@ -222,7 +222,7 @@ export const QuestionWindow = ({
   )
 }
 
-/** 正解の生徒の声を聴く。声が複数ある生徒では、どれを出すかも選ぶ。 */
+/** 正解の生徒の声を聴く。形態ごとに声がある生徒では、どれを出すかも選ぶ。 */
 const VoiceChoice = ({
   student: { clips },
   clip,
@@ -233,28 +233,24 @@ const VoiceChoice = ({
   onChange: (clip?: string) => void
 }) => {
   const hear = useHear()
-  const chosen = clips.find(({ ref }) => ref === clip)
-  // 今の声が 1 つなら、おまかせはそれを選ぶのと同じ
   const latest = latestClips(clips)
-  const unset = latest.length === 1 ? latest[0].ref : ANY_VOICE
+  const chosen = latest.find(({ ref }) => ref === clip)
   return (
     <div className={css.voice}>
-      {clips.length > 1 && (
+      {latest.length > 1 && (
         <Segment
           label="出す声"
           options={[
-            ...(unset === ANY_VOICE
-              ? [{ value: ANY_VOICE, label: 'おまかせ' }]
-              : []),
-            ...clips.map(({ ref, label }, i) => ({
+            { value: ANY_VOICE, label: 'おまかせ' },
+            ...latest.map(({ ref, label }, i) => ({
               value: ref,
               label: label ?? `音声${i + 1}`,
             })),
           ]}
-          value={chosen?.ref ?? unset}
+          value={chosen?.ref ?? ANY_VOICE}
           onChange={(ref) => {
-            onChange(ref === unset ? undefined : ref)
-            hear(clips.filter((clip) => clip.ref === ref))
+            onChange(ref || undefined)
+            hear(latest.filter((clip) => clip.ref === ref))
           }}
         />
       )}
