@@ -7,14 +7,15 @@ const IDEAL_SLACK = 4
 /**
  * 生徒リストの罫線の間隔と、1 段の高さ。1 段の高さを罫線の間隔の倍数に
  * すると、名前がどの画面幅でも罫線に乗る。間隔を 1 つに決めると余りが最大で
- * 罫線 1 本分になるので、3 つの中から余りが目標に近いものを選ぶ。
+ * 罫線 1 本分になるので、smallest から 1px ずつ増やした 3 つの中から、余りが
+ * 目標に近いものを選ぶ。
  *
  * どちらも整数にする。端数だと、長い一覧の下の方で名前とずれていく。
  */
-export const fitRuling = (cardWidth: number) => {
+export const fitRuling = (cardWidth: number, smallest: number) => {
   // 白い縁が 4px ずつ。絵は 200:226
   const photo = (cardWidth - 8) * 1.13 + 8
-  const [best] = [18, 19, 20]
+  const [best] = [smallest, smallest + 1, smallest + 2]
     .map((gap) => {
       const row = Math.ceil((photo + GAPS) / gap) * gap
       return { gap, row, slack: row - GAPS - photo }

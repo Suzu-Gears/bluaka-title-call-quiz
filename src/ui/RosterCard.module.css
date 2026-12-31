@@ -62,7 +62,7 @@
   /* 「CV.」は 1.6 字分。長い名前は、1 行に入るまで字を小さくする */
   .cv > span {
     font-size: min(
-      var(--ba-fs-body),
+      var(--card-fs, var(--ba-fs-body)),
       calc((100cqi - 4px) / (var(--length) + 1.6))
     );
     line-height: 1;
@@ -111,6 +111,7 @@
   .caption {
     margin: var(--name-gap) 1px 0;
     color: var(--caption-ink, var(--ba-text-sub));
+    font-size: var(--card-fs, var(--ba-fs-body));
     line-height: var(--rule-gap);
   }
 
