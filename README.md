@@ -68,7 +68,7 @@ npm run test:ui
 | `npm run data:edit`                   | 生徒データを手で直す。R2 から写し、直したものを検査して違いを見せ、答えを聞いてから R2 に書く                                             |
 | `npm run data:intake`                 | 新しい生徒と音声のうち、確かめなくてよいものを取り込む。`npm run build` の初めに動き、Cloudflare Pages の公開のビルドでなければ何もしない |
 | `npm run data:build`                  | R2 から、`public/` の音声・画像・`catalog.json` をそろえる。取得元には行かない                                                            |
-| `npm run fonts:build`                 | 画面のフォントを作って `src/ui/fonts/` と `public/fonts/` に置く。先に `data:build` が要る                                                |
+| `npm run fonts:build`                 | aomaru から使う字を取り出して `src/ui/fonts/` と `public/fonts/` に置く。先に `data:build` が要る                                         |
 | `npm run data:published`              | 公開中のデータが R2 の生徒データと同じになるまで待つ（最長 20 分）                                                                        |
 | `npm run r2:backup -- <空のフォルダ>` | R2 の全件を手元にバックアップする。R2 には何も書かない                                                                                    |
 
@@ -325,10 +325,10 @@ gas/                         # 前の同期先の Google Apps Script（clasp 管
 
 ### フォント
 
-日本語は [Kosugi Maru](https://github.com/googlefonts/kosugi-maru) を、線を太く、かなを大きく、濁点を斜めに直したものです。人名の異体字（「﨑」「濵」など）もほぼ入っています。無い字は、端末のフォントで出ます。
-英数字は [aomaru](https://github.com/Suzu-Gears/aomaru) です。
+英数字は Aomaru、日本語は Aomaru JP（Kosugi Maru を改変したもの）です。どちらも [aomaru](https://github.com/Suzu-Gears/aomaru) に入っています。字の形を直すときは、aomaru を直して新しいバージョンを出し、`package.json` のバージョンを上げます。
 
-`npm run fonts:build`（[`tools/fonts/build.py`](tools/fonts/build.py)）が、npm にある元のフォントから作ります。できたものは Git に入れません。
+`npm run fonts:build`（[`tools/fonts/build.py`](tools/fonts/build.py)）が、aomaru から使う字を取り出します。できたものは Git に入れません。
+人名の異体字（「﨑」「濵」など）もほぼ入っています。無い字は端末のフォントで出ます。生徒データにそういう字があれば、ビルドのログに「フォントに無い字」と出ます。
 
 - `src/ui/fonts/` … 最初に読む分。かなと記号、それに画面の文と生徒データで使う漢字。
 - `public/fonts/` … 全部の字を 512 字ずつに区切ったもの。最初に読む分に無い字が画面に出たときだけ読みます。
@@ -762,4 +762,4 @@ MEDIA_DIR=~/r2-backup/2026-12-30/objects npm run build
 - データベースとして [Schale DB](https://schaledb.com/) と [Blue Archive Wiki](https://bluearchive.wiki/) を参照しています。
 - ゲーム音声・画像・情報の所有権および著作権はそれぞれの権利者に帰属します。
 - 難易度の名前（Normal・Hard・Lunatic）の字形は、NEXON Korea の NEXON Football Gothic によるものです。
-- 画面のフォントは、[Kosugi Maru](https://github.com/googlefonts/kosugi-maru)（Apache License 2.0）を改変したものと、[Aomaru](https://github.com/Suzu-Gears/aomaru)（GUST Font License）です。Kosugi Maru のライセンスの全文は、サイトの `/fonts/kosugi-maru-LICENSE.txt` にもあります。
+- 画面のフォントは、[aomaru](https://github.com/Suzu-Gears/aomaru) の Aomaru（GUST Font License）と Aomaru JP（Apache License 2.0。Kosugi Maru を改変したもの）です。Aomaru JP のライセンスの全文は、サイトの `/fonts/LICENSE-AomaruJP.txt` にもあります。

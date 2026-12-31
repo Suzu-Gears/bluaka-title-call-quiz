@@ -2,7 +2,7 @@
 @layer reset, tokens, base, shared, ui, screen;
 
 @import './fonts/fonts.css';
-/* 英数字のフォント。収録していない文字は Kosugi Maru にフォールバックする */
+/* 英数字のフォント。収録していない文字は Aomaru JP にフォールバックする */
 @import 'aomaru/medium.css';
 @import './tokens.css';
 @import './base.css';

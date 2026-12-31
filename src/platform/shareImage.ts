@@ -8,7 +8,7 @@ import stampUrl from './perfect-stamp.webp'
 const WIDTH = 1200
 /** 横長の画像の高さ。X などで、切られずに出る比。 */
 const HEIGHT = 630
-const FONT = "Aomaru, 'Kosugi Maru', sans-serif"
+const FONT = "Aomaru, 'Aomaru JP', sans-serif"
 
 const INK = '#2d4562'
 const SUB = '#5f676b'

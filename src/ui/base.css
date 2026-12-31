@@ -63,8 +63,7 @@
     min-height: 100dvh;
     background: #dfe5ed;
     color: var(--ba-text);
-    font-family:
-      'Aomaru', 'Kosugi Maru', 'Hiragino Maru Gothic ProN', sans-serif;
+    font-family: 'Aomaru', 'Aomaru JP', 'Hiragino Maru Gothic ProN', sans-serif;
     font-size: var(--ba-fs-body);
     font-synthesis: none;
     line-height: 1.4;
