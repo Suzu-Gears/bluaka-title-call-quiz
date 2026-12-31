@@ -100,8 +100,9 @@
     color: var(--ba-cyan);
   }
 
+  /* 名前の下の線まで、カードの幅に収める */
   .caption {
-    margin-top: 5px;
+    margin: 5px 1px 0;
     color: var(--caption-ink, var(--ba-text-sub));
     line-height: 18px;
   }
@@ -124,9 +125,9 @@
     line-height: 1;
   }
 
-  /* 幅 320px の画面では 7 字が 1 行に入らない。ここを入れ物にすると、
+  /* 幅 360px 未満の画面では 7 字が 1 行に入らない。ここを入れ物にすると、
      StudentName の fitNarrow が効く */
-  @media (max-width: 340px) {
+  @media (max-width: 359px) {
     .caption {
       container-type: inline-size;
     }

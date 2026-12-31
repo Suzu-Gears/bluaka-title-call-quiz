@@ -43,10 +43,12 @@ export const Roster = ({ tools, search, cards, order }: Props) => {
       <div ref={topRef} className={css.top}>
         <div className={css.head}>{tools}</div>
         <div className={cx(css.paper, css.edge)}>
+          <div className={css.rules} />
           {search && <div className={css.search}>{search}</div>}
         </div>
       </div>
       <div ref={pageRef} className={cx(css.paper, css.page)}>
+        <div className={css.rules} />
         {Children.count(cards) > 0 ? (
           cards
         ) : (
