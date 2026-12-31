@@ -92,6 +92,17 @@ export const countAnswers = async (page: Page): Promise<number> => {
 export const press = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true }).click()
 
+/** 設定の画面で、項目を開く。 */
+export const openItem = (page: Page, title: string) =>
+  page.getByRole('button', { name: new RegExp(`^${title}`) }).click()
+
+/** 題で指す。閉じる途中のウィンドウが、まだ重なっていることがある。 */
+export const closeWindow = (page: Page, title: string) =>
+  page
+    .getByRole('dialog', { name: title, exact: true })
+    .getByRole('button', { name: '閉じる' })
+    .click()
+
 /** 二度押しとみなされて無視される時間が過ぎるのを待つ。 */
 export const settle = (page: Page) => page.waitForTimeout(360)
 

@@ -1,5 +1,15 @@
 @layer ui {
+  /* スクロールバーの出入りで幅が変わると、罫線に合わせて段の高さも変わり、
+     またスクロールバーが出入りする。繰り返さないように場所を空けておく */
+  html:has(.roster) {
+    scrollbar-gutter: stable;
+  }
+
+  /* --rule-gap と --row と --slack は、カードの幅から決める(ruling.ts) */
   .roster {
+    --row-gap: 8px;
+    --name-gap: 5px;
+
     /* 角の丸みは枠だけで付ける。帯も丸めると、画面の上に着いたとき角が残る。
        hidden だと、帯が上に残らなくなる */
     overflow: clip;
@@ -34,7 +44,7 @@
         )
         content-box,
       linear-gradient(var(--ba-page-rule) 0.7px, transparent 0) 0
-        var(--rule-top, 0) / 100% 21px content-box,
+        var(--rule-at) / 100% var(--rule-gap) content-box,
       var(--ba-page);
   }
 
@@ -48,7 +58,8 @@
   }
 
   .edge {
-    --rule-top: 12px;
+    /* 一覧の先頭で、下のページの罫線と間隔がそろう位置 */
+    --rule-at: calc(100% + 1px);
 
     min-height: 8px;
     border-radius: var(--ba-r-sm) var(--ba-r-sm) 0 0;
@@ -78,6 +89,10 @@
 
   /* 上の余白は、止まっているときにカードへ .edge::after が掛からない高さ */
   .page {
+    /* 名前の黄色い線の下端。正しくは半分の値を含む式になるが、画素の途中に
+       引くとにじむので、間隔が 18〜20px なら 1px と違わない整数にする */
+    --rule-at: calc(var(--rule-gap) - 11px);
+
     display: grid;
     /* 3 列以上。拡大表示などで、名前の 1 行に 6 字が入る 76px を
        下回るときだけ減らす */
@@ -85,7 +100,7 @@
       auto-fill,
       minmax(clamp(76px, (100% - 16px) / 3, 104px), 1fr)
     );
-    gap: 12px 8px;
+    gap: var(--row-gap) 8px;
     align-items: start;
     margin-bottom: 6px;
     padding-block: 12px;

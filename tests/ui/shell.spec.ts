@@ -229,12 +229,18 @@ test.describe('知らせ', () => {
     const outside = await toastIn(page).elementHandle()
     await button(page, '入力のウィンドウ').click()
     const dialog = page.getByRole('dialog', { name: 'データの引き継ぎ' })
+    // 開いた直後は、二度押しを防ぐために押せない
+    await page.clock.runFor(400)
     await button(page, 'コピー').click()
     await expect(toastIn(dialog)).toHaveText('コピーしました')
+    await page.clock.runFor(2000)
     await button(page, 'OK').click()
     await expect(toastIn(page)).toHaveText('コピーしました')
     // 要素ごと作り直すと、読み上げられないことがある
     expect(await outside?.textContent()).toBe('コピーしました')
+    // ウィンドウを閉じても、数え直さない
+    await page.clock.runFor(1100)
+    await expect(toastIn(page)).toBeEmpty()
   })
 })
 

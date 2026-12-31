@@ -35,7 +35,12 @@ export const RosterCard = ({
   <div className={css.card}>
     <button
       type="button"
-      className={cx(shared.press, cards.captioned, playing && css.playing)}
+      className={cx(
+        shared.press,
+        cards.captioned,
+        css.button,
+        playing && css.playing,
+      )}
       // 絵の上の帯が名前より先にあるので、読み上げの順を直す
       aria-label={`${name} CV.${cv}${mute ? ' 音声なし' : ''}`}
       aria-current={playing || undefined}

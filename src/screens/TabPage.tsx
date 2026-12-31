@@ -27,6 +27,7 @@ type Props = {
 /** タブで行き来する画面の枠。上のロゴとタブは、スクロールすると隠れる。 */
 export const TabPage = ({ tab, children }: Props) => (
   <div className={css.page}>
+    <div className={css.clock} />
     <header>
       <div className={css.head}>
         <h1 tabIndex={-1} className={css.logo}>

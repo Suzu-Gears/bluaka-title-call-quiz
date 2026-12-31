@@ -6,10 +6,8 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type Dispatch,
   type ReactNode,
   type RefObject,
-  type SetStateAction,
 } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -32,8 +30,9 @@ const ShowContext = createContext<ShowToast>(() => {
   throw new Error('useToast は ToastProvider の中で使う')
 })
 
-const HostsContext = createContext<Dispatch<SetStateAction<HTMLElement[]>>>(
-  () => {},
+/** ウィンドウが開いたときに呼ぶ。返した関数を、閉じるときに呼ぶ */
+const EnterContext = createContext<(host: HTMLElement) => () => void>(
+  () => () => {},
 )
 
 /** 知らせを出す関数を返す。`showToast('コピーしました')` のように使う。 */
@@ -47,19 +46,19 @@ export const useToastHost = (
   ref: RefObject<HTMLElement | null>,
   open: boolean,
 ) => {
-  const setHosts = useContext(HostsContext)
+  const enter = useContext(EnterContext)
   useLayoutEffect(() => {
     const host = ref.current
-    if (!open || !host) return
-    setHosts((hosts) => [...hosts, host])
-    return () => setHosts((hosts) => hosts.filter((h) => h !== host))
-  }, [ref, open, setHosts])
+    if (open && host) return enter(host)
+  }, [ref, open, enter])
 }
 
 /** 知らせの置き場所。アプリ全体を 1 つで包む。知らせは 1 件ずつ順に出す。 */
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [queue, setQueue] = useState<Item[]>([])
   const [hosts, setHosts] = useState<HTMLElement[]>([])
+  /** 触れているか、フォーカスがある。その間は消さない */
+  const [held, setHeld] = useState(false)
   const lastId = useRef(0)
 
   const show = useCallback<ShowToast>((message, options) => {
@@ -73,12 +72,32 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
     [],
   )
 
+  const enter = useCallback((host: HTMLElement) => {
+    setHosts((hosts) => [...hosts, host])
+    // 次の操作を始めたら「元に戻す」は引っ込める。開いたウィンドウで直している
+    // 問題の番号などが、戻すとずれるため
+    setQueue((queue) => queue.filter((i) => !i.action))
+    return () => setHosts((hosts) => hosts.filter((h) => h !== host))
+  }, [])
+
   const item = queue[0]
-  const toast = item && <Toast key={item.id} item={item} onClose={close} />
+  const id = item?.id
+  const duration = item?.action ? 6000 : 3000
+  // 知らせの中で数えると、ウィンドウの開け閉めで置き場所が変わるたびに
+  // 数え直しになり、いつまでも消えない
+  useEffect(() => {
+    if (id === undefined || held) return
+    const timer = setTimeout(() => close(id), duration)
+    return () => clearTimeout(timer)
+  }, [id, held, duration, close])
+
+  const toast = item && (
+    <Toast key={item.id} item={item} onHold={setHeld} onClose={close} />
+  )
   const places = [document.body, ...hosts]
   return (
     <ShowContext.Provider value={show}>
-      <HostsContext.Provider value={setHosts}>
+      <EnterContext.Provider value={enter}>
         {children}
         {/* 読み上げは先に置いてある要素の変化を拾うので、使わない場所にも
             空で置いておく。中身は、いちばん手前のウィンドウにだけ出す */}
@@ -93,26 +112,28 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
             String(index),
           )
         })}
-      </HostsContext.Provider>
+      </EnterContext.Provider>
     </ShowContext.Provider>
   )
 }
 
-type ToastProps = { item: Item; onClose: (id: number) => void }
+type ToastProps = {
+  item: Item
+  onHold: (held: boolean) => void
+  onClose: (id: number) => void
+}
 
-const Toast = ({ item, onClose }: ToastProps) => {
+const Toast = ({ item, onHold, onClose }: ToastProps) => {
   const { id, message, failed, action } = item
   const [focused, setFocused] = useState(false)
   const [touched, setTouched] = useState(false)
   const focusedBefore = useRef<HTMLElement | null>(null)
   const held = focused || touched
-  const duration = action ? 6000 : 3000
 
   useEffect(() => {
-    if (held) return
-    const timer = setTimeout(() => onClose(id), duration)
-    return () => clearTimeout(timer)
-  }, [held, duration, id, onClose])
+    onHold(held)
+    return () => onHold(false)
+  }, [held, onHold])
 
   return (
     <div

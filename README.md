@@ -32,10 +32,13 @@ npm ci
 # 音声・画像と catalog.json を public/ にそろえる（初回と、データが変わったとき）
 npm run data:build
 
+# 画面のフォントを用意する（初回と、画面の文や生徒データに新しい漢字が増えたとき、aomaru を更新したとき）。Python 3.9 以上が要る
+npm run fonts:build
+
 # 開発サーバー起動（ホットリロード付き）
 npm run dev
 
-# 本番ビルド（data:build を含む）
+# 本番ビルド（data:build と fonts:build を含む）
 npm run build
 
 # テスト・型チェック
@@ -65,6 +68,7 @@ npm run test:ui
 | `npm run data:edit`                   | 生徒データを手で直す。R2 から写し、直したものを検査して違いを見せ、答えを聞いてから R2 に書く                                             |
 | `npm run data:intake`                 | 新しい生徒と音声のうち、確かめなくてよいものを取り込む。`npm run build` の初めに動き、Cloudflare Pages の公開のビルドでなければ何もしない |
 | `npm run data:build`                  | R2 から、`public/` の音声・画像・`catalog.json` をそろえる。取得元には行かない                                                            |
+| `npm run fonts:build`                 | 日本語フォントのファイルを `src/ui/fonts/` と `public/fonts/` に用意する。先に `data:build` が要る                                        |
 | `npm run data:published`              | 公開中のデータが R2 の生徒データと同じになるまで待つ（最長 20 分）                                                                        |
 | `npm run r2:backup -- <空のフォルダ>` | R2 の全件を手元にバックアップする。R2 には何も書かない                                                                                    |
 
@@ -191,7 +195,8 @@ image/{生徒の Id}.webp                    例: image/10143.webp
 
 1. `data:intake` … 新しい生徒と音声を取り込みます。公開のビルドかどうかは、Cloudflare Pages が付ける `CF_PAGES` と `CF_PAGES_BRANCH` で見分けます。
 2. `data:build` … R2 の生徒データを検査し、要るファイルが R2 に全部あるかを確かめて `public/` にそろえ、`public/data/catalog.json` と、前の版のための `final.json` を書きます。使わない音声と画像は `public/` から消します。
-3. `vite build` … 画面のコードをまとめ、`public/` と一緒に `dist/` へ出します。
+3. `fonts:build` … 日本語フォントのファイルを用意します（6 章の「フォント」）。生徒データの漢字やかながフォントに無いとログに「フォントに無い字」と表示します。ビルドは止めません。
+4. `vite build` … 画面のコードをまとめ、`public/` と一緒に `dist/` へ出します。
 
 取り込みは、できなくても先へ進みます。ほかのどれかが失敗すれば公開されず、前の公開がそのまま残ります。
 
@@ -223,7 +228,7 @@ tools/
 │   ├── audio.ts             # 長さ・音量・同じ録音かの判定、mp3 への変換
 │   └── report.ts            # 画面に出す文
 ├── sync/                    # 手元で同期 API を動かす
-└── build-fonts.py           # 画面のフォントを作る
+└── fonts/build.py           # npm run fonts:build
 
 src/
 ├── app/                     # 入口（main.tsx）と、画面の切り替え
@@ -308,7 +313,7 @@ gas/                         # 前の同期先の Google Apps Script（clasp 管
 ### public/data/final.json（前の版のためのデータ）
 
 2.x の画面が読む形です。まだ更新していない端末でも新しい生徒が出るように、`catalog.json` と一緒に配り続けます。
-同じ理由で、`public/fonts/kosugi-maru-core.woff2` と `public/kokona-stamp.png` も残しています。
+同じ理由で、`public/kokona-stamp.png` を残し、`fonts:build` で `public/fonts/kosugi-maru-core.woff2` も書き出しています（名前は 2.x のままで、中身は Aomaru JP です）。
 
 ---
 
@@ -320,9 +325,16 @@ gas/                         # 前の同期先の Google Apps Script（clasp 管
 
 ### フォント
 
-M PLUS Rounded 1c を、いつも使う字（`src/ui/fonts/mplus-rounded-core.woff2`）と、512 字ずつに区切った全部の字（`public/fonts/`）に分けています。
-いつも使う字に無い字が画面に出たときだけ、その区切りを読みます。M PLUS に無い漢字は Kosugi Maru で補います。
-英数字は [aomaru](https://github.com/Suzu-Gears/aomaru) です。
+英数字は Aomaru、日本語は Aomaru JP で表示します。どちらも npm パッケージの [aomaru](https://github.com/Suzu-Gears/aomaru) に入っています。
+
+Aomaru は [`src/ui/styles.css`](src/ui/styles.css) で読み込みます。Aomaru JP は字が多いので `npm run fonts:build`（[`tools/fonts/build.py`](tools/fonts/build.py)）で次の 2 種類のファイルを用意します。どちらも Git には入れません。
+
+- `src/ui/fonts/` … ページを開いたときに読み込むフォント。かな・英数字・記号と、画面の文や生徒データで使う漢字が入っています。
+- `public/fonts/` … Aomaru JP の全部の字を 53 個のファイルに分けたもの。aomaru からコピーします。`src/ui/fonts/` に無い字を表示するときだけ読み込みます。
+
+Aomaru JP に無い字は端末のフォントで表示されます。生徒データにそういう漢字やかながあれば、ビルドのログに「フォントに無い字」と表示します。
+
+字の形を直すときは aomaru のリポジトリで直して新しいバージョンを公開します。このリポジトリでは `npm install github:Suzu-Gears/aomaru#v…` でそのバージョンに上げ、`npm run fonts:build` を実行します。
 
 ### PWA の更新と、端末への保存
 
@@ -741,18 +753,6 @@ R2 が使えないときは、バックアップからビルドできます。
 MEDIA_DIR=~/r2-backup/2026-12-30/objects npm run build
 ```
 
-### 版を出す前に
-
-生徒の名前に、いつも使う字に無い漢字が増えていたら、フォントを作り直してコミットします。作り直さなくても字は出ます。読む量が少し増えるだけです。
-
-```sh
-npm run data:build
-python3 -m venv tmp/venv
-tmp/venv/bin/pip install fonttools brotli
-curl -L -o tmp/MPLUSRounded1c-Medium.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/mplusrounded1c/MPLUSRounded1c-Medium.ttf
-tmp/venv/bin/python tools/build-fonts.py tmp/MPLUSRounded1c-Medium.ttf
-```
-
 ### 合言葉をなくしたと言われたとき
 
 同期している端末がまだあれば、その端末の設定の画面で見られます。1 台も無ければ、D1 には合言葉そのものを置いていないので、取り出せません。
@@ -765,3 +765,4 @@ tmp/venv/bin/python tools/build-fonts.py tmp/MPLUSRounded1c-Medium.ttf
 - データベースとして [Schale DB](https://schaledb.com/) と [Blue Archive Wiki](https://bluearchive.wiki/) を参照しています。
 - ゲーム音声・画像・情報の所有権および著作権はそれぞれの権利者に帰属します。
 - 難易度の名前（Normal・Hard・Lunatic）の字形は、NEXON Korea の NEXON Football Gothic によるものです。
+- 画面のフォントは [aomaru](https://github.com/Suzu-Gears/aomaru) の Aomaru（GUST Font License）と Aomaru JP（Apache License 2.0。Kosugi Maru を改変したもの）です。ライセンスはサイトの `/fonts/LICENSE-Aomaru.txt` と `/fonts/LICENSE-AomaruJP.txt` にもあります。

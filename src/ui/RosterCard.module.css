@@ -3,6 +3,13 @@
     position: relative;
   }
 
+  /* 高さを罫線に合わせた余りは、写真の上に入る */
+  .button {
+    display: grid;
+    grid-template-rows: calc(var(--row) - var(--row-gap) - var(--name-gap)) auto;
+    align-items: end;
+  }
+
   /* 影は、切り抜く台紙の外側に付ける */
   .photo {
     display: block;
@@ -64,7 +71,7 @@
   /* 押せる範囲は 44px 角。見た目は、写真の右上の小さな札 */
   .version {
     position: absolute;
-    top: 0;
+    top: var(--slack);
     right: 0;
     display: flex;
     align-items: start;
@@ -100,10 +107,11 @@
     color: var(--ba-cyan);
   }
 
+  /* 名前の下の線まで、カードの幅に収める */
   .caption {
-    margin-top: 5px;
+    margin: var(--name-gap) 1px 0;
     color: var(--caption-ink, var(--ba-text-sub));
-    line-height: 18px;
+    line-height: var(--rule-gap);
   }
 
   .playing {
@@ -124,9 +132,9 @@
     line-height: 1;
   }
 
-  /* 幅 320px の画面では 7 字が 1 行に入らない。ここを入れ物にすると、
+  /* 幅 360px 未満の画面では 7 字が 1 行に入らない。ここを入れ物にすると、
      StudentName の fitNarrow が効く */
-  @media (max-width: 340px) {
+  @media (max-width: 359px) {
     .caption {
       container-type: inline-size;
     }

@@ -27,10 +27,9 @@ pnpm-debug.log*
 # Claude Code local settings
 .claude/
 
+# ビルドで作るもの
 public/*/
-# サブセットフォントは生成物だがビルド環境に Python が無いためコミットする
-# (再生成は tools/build-font-subset.py)
-!public/fonts/
+src/ui/fonts/
 tmp/
 test-results/
 

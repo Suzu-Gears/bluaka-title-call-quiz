@@ -311,10 +311,14 @@ test('1問ずつの編集: 誤答、順番、複製、削除と元に戻す', as
   await press(page, '元に戻す')
   expect(await question(2)).toMatchObject({ a: ichiko })
 
-  // 何も選ばずに閉じた問題は残さない
+  // 次の問題を開いたら「元に戻す」は引っ込める。戻すと、開いた問題の番号がずれる
+  await page.getByRole('button', { name: /^1 / }).click()
+  await press(page, '削除')
   await press(page, '＋名前入力')
+  await expect(page.getByRole('button', { name: '元に戻す' })).toHaveCount(0)
+  // 何も選ばずに閉じた問題は残さない
   await press(page, '決定')
-  expect((await readSaved(page, 'made'))[0].q).toHaveLength(3)
+  expect((await readSaved(page, 'made'))[0].q).toHaveLength(2)
   await press(page, 'このクイズを削除')
   await expect(page.getByRole('button', { name: /無題/ })).toHaveCount(0)
   await press(page, '元に戻す')
