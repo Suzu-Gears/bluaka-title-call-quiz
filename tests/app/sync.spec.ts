@@ -134,7 +134,7 @@ test('同期コードを打ち間違えても、空の保存先は作らない',
   await openItem(page, '同期')
   await enter(page, 'abc')
   await expect(page.locator('form').getByRole('alert')).toHaveText(
-    '同期コードは16文字です',
+    '同期コードが正しくありません',
   )
   for (const text of ['0000-1111-2222-3333', 'abcde12345']) {
     await page.locator('input[name=password]').fill(text)

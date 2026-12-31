@@ -234,7 +234,7 @@ const VoiceChoice = ({
 }) => {
   const hear = useHear()
   const latest = latestClips(clips)
-  const chosen = latest.find(({ ref }) => ref === clip)
+  const chosen = clips.find(({ ref }) => ref === clip)
   return (
     <div className={css.voice}>
       {latest.length > 1 && (

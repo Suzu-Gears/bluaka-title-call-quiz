@@ -34,12 +34,14 @@ export const Roster = ({ tools, search, cards, order }: Props) => {
     const rule = () => {
       const { gridTemplateColumns, fontSize } = getComputedStyle(page)
       const rem = getComputedStyle(document.documentElement).fontSize
+      const scale = parseFloat(rem) / 16
       const { gap, row, slack } = fitRuling(
         parseFloat(gridTemplateColumns),
         parseFloat(fontSize),
-        parseFloat(rem) / 16,
+        scale,
       )
       root.style.setProperty('--rule-gap', `${gap}px`)
+      root.style.setProperty('--rule-up', `${Math.round(11 * scale)}px`)
       root.style.setProperty('--row', `${row}px`)
       root.style.setProperty('--slack', `${slack}px`)
     }

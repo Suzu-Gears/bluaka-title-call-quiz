@@ -48,7 +48,7 @@ const ENDED = {
 }
 
 const JOIN_ERRORS: Record<string, string> = {
-  malformed: '同期コードは16文字です',
+  malformed: '同期コードが正しくありません',
   moved: 'この同期コードは変更されています',
   deleted: 'この同期コードの記録は削除されています',
   unknown: 'この同期コードの記録は見つかりません',

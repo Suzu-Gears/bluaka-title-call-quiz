@@ -5,7 +5,8 @@
     scrollbar-gutter: stable;
   }
 
-  /* --rule-gap と --row と --slack は、カードの幅から決める(ruling.ts) */
+  /* --rule-gap・--rule-up・--row・--slack は、カードの幅と画面の倍率から
+     決める(Roster.tsx) */
   .roster {
     /* 白いページの外側の枠、ページの端から細い線まで、端からカードまで */
     --frame-w: 6px;
@@ -104,7 +105,7 @@
   .page {
     /* 名前の黄色い線の下端。正しくは半分の値を含む式になるが、画素の途中に
        引くとにじむので、1px と違わない整数にする */
-    --rule-at: calc(var(--rule-gap) - 11px);
+    --rule-at: calc(var(--rule-gap) - var(--rule-up));
 
     display: grid;
     /* 3 列以上。拡大表示などで、名前の 1 行に 6 字が入る 76px を
