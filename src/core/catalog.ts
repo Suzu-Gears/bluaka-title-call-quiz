@@ -43,6 +43,31 @@ export type VoicedStudent = Student & { clips: [Clip, ...Clip[]] }
 export const hasVoice = (student: Student): student is VoicedStudent =>
   student.clips.length > 0
 
+/** `ch0355_title.g1` を、声の名前と、録り直しの番号に分ける。 */
+const recordingOf = ({ ref }: Clip) => {
+  const at = ref.lastIndexOf('.g')
+  return { voice: ref.slice(0, at), generation: Number(ref.slice(at + 2)) }
+}
+
+/**
+ * クイズに出す声。録り直しや声優の交代があった声は、一番新しいものだけにする。
+ * 前の声は、生徒リストと、挑戦状で指定されたときにだけ鳴らす。
+ * 形態ごとの声は別の声なので、どれも残る。
+ */
+export function latestClips(
+  clips: readonly [Clip, ...Clip[]],
+): [Clip, ...Clip[]]
+export function latestClips(clips: readonly Clip[]): Clip[]
+export function latestClips(clips: readonly Clip[]): Clip[] {
+  const recordings = clips.map(recordingOf)
+  return clips.filter((_, i) => {
+    const { voice, generation } = recordings[i]
+    return !recordings.some(
+      (other) => other.voice === voice && other.generation > generation,
+    )
+  })
+}
+
 export interface Catalog {
   schema: 1
   builtAt: string

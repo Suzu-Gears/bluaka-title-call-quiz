@@ -1,4 +1,4 @@
-import type { Clip } from '@/core/catalog'
+import { latestClips, type Clip } from '@/core/catalog'
 import { sample } from '@/core/random'
 import { playVoice, voiceStore } from '@/platform/voice'
 import { useToast } from '@/ui/Toast'
@@ -15,11 +15,11 @@ export const useListen = () => {
   }
 }
 
-/** 渡した声の、どれか 1 つを鳴らす。 */
+/** 渡した声の、どれか 1 つを鳴らす。前の声は、それだけを渡したときに鳴る。 */
 export const useHear = () => {
   const listen = useListen()
   return (clips: readonly Clip[]): void => {
-    const clip = sample(clips, Math.random)
+    const clip = sample(latestClips(clips), Math.random)
     if (clip) {
       void listen(clip.file)
     }

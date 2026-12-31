@@ -1,7 +1,13 @@
 import { expect, it } from 'vitest'
 
 import { byId, catalog, studentNamed } from '../../tests/fixtures'
-import { indexById, parseCatalog, sortByName, type Student } from './catalog'
+import {
+  indexById,
+  latestClips,
+  parseCatalog,
+  sortByName,
+  type Student,
+} from './catalog'
 
 it('五十音順は、漢字の名前を読みで並べ、同じキャラは実装順にする', () => {
   const names = sortByName(catalog.students).map(({ name }) => name)
@@ -43,4 +49,13 @@ it('知らない形の生徒データは読まない', () => {
   expect(parseCatalog({ schema: 1 })).toBeNull()
   expect(parseCatalog({ schema: 1, students: [] })).toBeNull()
   expect(parseCatalog(null)).toBeNull()
+})
+
+it('録り直しは、番号が一番大きいものだけを残す', () => {
+  const clips = ['a.g9', 'a.g10', 'b.g1'].map((ref) => ({
+    ref,
+    file: '',
+    image: 1,
+  }))
+  expect(latestClips(clips).map(({ ref }) => ref)).toEqual(['a.g10', 'b.g1'])
 })

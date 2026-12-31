@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { Student, StudentId } from '@/core/catalog'
+import { latestClips, type Student, type StudentId } from '@/core/catalog'
 import { CHALLENGE_LIMITS } from '@/core/challenge'
 import type { DraftQuestion } from '@/core/draft'
 import { studentImageUrl } from '@/platform/assets'
@@ -234,21 +234,26 @@ const VoiceChoice = ({
 }) => {
   const hear = useHear()
   const chosen = clips.find(({ ref }) => ref === clip)
+  // 今の声が 1 つなら、おまかせはそれを選ぶのと同じ
+  const latest = latestClips(clips)
+  const unset = latest.length === 1 ? latest[0].ref : ANY_VOICE
   return (
     <div className={css.voice}>
       {clips.length > 1 && (
         <Segment
           label="出す声"
           options={[
-            { value: ANY_VOICE, label: 'おまかせ' },
+            ...(unset === ANY_VOICE
+              ? [{ value: ANY_VOICE, label: 'おまかせ' }]
+              : []),
             ...clips.map(({ ref, label }, i) => ({
               value: ref,
               label: label ?? `音声${i + 1}`,
             })),
           ]}
-          value={chosen?.ref ?? ANY_VOICE}
+          value={chosen?.ref ?? unset}
           onChange={(ref) => {
-            onChange(ref || undefined)
+            onChange(ref === unset ? undefined : ref)
             hear(clips.filter((clip) => clip.ref === ref))
           }}
         />

@@ -72,16 +72,23 @@ describe('正解の選び方', () => {
     expect(new Set(seconds).size).toBeGreaterThan(50)
   })
 
-  it('音声が 2 つある生徒は、どちらも出る', () => {
-    const itsuko = studentNamed('イツコ')
-    const clips = Array.from({ length: 50 }, (_, seed) => {
-      const [question] = drawQuestions(
-        { mode: 'input', pool: students, targets: [itsuko], count: 1 },
-        seeded(seed),
-      )
-      return question.kind === 'input' ? question.voice.clip : ''
-    })
-    expect(new Set(clips).size).toBe(2)
+  it('声優が代わった生徒は今の声だけ、形態ごとに声がある生徒はどれも出る', () => {
+    const voicesOf = (name: string) => {
+      const targets = [studentNamed(name)]
+      const clips = Array.from({ length: 50 }, (_, seed) => {
+        const [question] = drawQuestions(
+          { mode: 'input', pool: students, targets, count: 1 },
+          seeded(seed),
+        )
+        return question.kind === 'input' ? question.voice.clip : ''
+      })
+      return [...new Set(clips)].sort()
+    }
+    expect(voicesOf('イツコ')).toEqual(['cherino_title.g2'])
+    expect(voicesOf('ムツエ（水着）')).toEqual([
+      'ch60003_title.g1',
+      'ch60004_title.g1',
+    ])
   })
 
   it('1 問目は最近の 1 問目を避ける。候補が足りなければ古い方から諦める', () => {

@@ -1,4 +1,4 @@
-import type { StudentId, VoicedStudent } from './catalog'
+import { latestClips, type StudentId, type VoicedStudent } from './catalog'
 import { sample, shuffle, type Random } from './random'
 import type { Question, Voice } from './round'
 import { characterOf } from './studentName'
@@ -35,10 +35,10 @@ export const maxQuestions = (
     : targetCount
 }
 
-/** 初代と現行、2 つの形態など、音声が複数ある生徒はどれか 1 つ。 */
+/** 形態ごとに声が分かれる生徒は、どれか 1 つ。 */
 export const drawVoice = (student: VoicedStudent, random: Random): Voice => ({
   student: student.id,
-  clip: sample(student.clips, random).ref,
+  clip: sample(latestClips(student.clips), random).ref,
 })
 
 export interface DrawRequest {

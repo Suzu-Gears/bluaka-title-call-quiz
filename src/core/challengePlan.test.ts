@@ -41,7 +41,7 @@ describe('今の生徒データで組む', () => {
     expect(seen.size).toBeGreaterThan(15)
   })
 
-  it('決まった音声だけが鳴る', () => {
+  it('前の声でも、決まっていればその声だけが鳴る', () => {
     for (let seed = 0; seed < 20; seed++) {
       expect(
         planOne({ t: 'i', a: itsuko, clip: 'cherino_title.g1' }, seed),
@@ -49,6 +49,17 @@ describe('今の生徒データで組む', () => {
         question: { voice: { clip: 'cherino_title.g1' }, hints: true },
         replaced: 0,
       })
+    }
+  })
+
+  it('決まっていなければ、今の声が鳴る', () => {
+    const now = { student: itsuko, clip: 'cherino_title.g2' }
+    for (let seed = 0; seed < 20; seed++) {
+      expect(planOne({ t: 'i', a: itsuko }, seed)).toMatchObject({
+        question: { voice: now },
+      })
+      const { question } = planOne({ t: 'm', e: [ichiko, itsuko] }, seed)
+      expect(question.kind === 'match' && question.voices).toContainEqual(now)
     }
   })
 
@@ -61,7 +72,7 @@ describe('今の生徒データで組む', () => {
     expect(optionsOf(question)).toHaveLength(4)
     expect(replaced).toBe(1)
     const lostClip = { a: itsuko, clip: 'gone.g1' }
-    const voice = { clip: expect.stringMatching(/^cherino_title/) }
+    const voice = { clip: 'cherino_title.g2' }
     expect(planOne({ t: 'i', lu: true, ...lostClip })).toMatchObject({
       question: { voice, hints: false },
       replaced: 1,
