@@ -21,7 +21,7 @@
     }
   ],
   "short_name": "タイトルコール",
-  "description": "ブルーアーカイブのタイトルコールクイズ",
+  "description": "ブルアカのタイトルコールを聴いて、生徒を当てるクイズゲームです。クイズの作成や共有もできます。生徒リストでは好きな生徒の声を聴けます。",
   "display": "standalone",
   "theme_color": "#f9fbfa",
   "background_color": "#f3fcfd"
