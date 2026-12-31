@@ -137,7 +137,7 @@ export const mergeRecords = (a: Records, b: Records): Records =>
       : b
 
 /**
- * 別々に使ってきた記録を 1 つにする（合言葉でつなぐとき、ファイルを読むとき）。
+ * 別々に使ってきた記録を 1 つにする（同期コードでつなぐとき、ファイルを読むとき）。
  * epoch は base に揃える。つなぐ前の「0 から」の回数は比べても意味が無い。
  */
 export const joinRecords = (base: Records, joining: Records): Records =>
