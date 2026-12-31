@@ -115,6 +115,7 @@ def main() -> None:
     shutil.rmtree(BLOCKS_DIR, ignore_errors=True)
     CORE_DIR.mkdir(parents=True)
     BLOCKS_DIR.mkdir(parents=True)
+    shutil.copy(AOMARU / 'LICENSE-Aomaru.txt', BLOCKS_DIR)
     shutil.copy(AOMARU / 'LICENSE-AomaruJP.txt', BLOCKS_DIR)
 
     css = ['/* tools/fonts/build.py が作る。手で直さない。 */\n']
