@@ -1,12 +1,12 @@
 @layer ui {
   .card {
     --board-r: var(--ba-r-card);
-    padding: 9px 9px 10px;
+    padding: 9px 5px 10px;
   }
 
   .label {
     display: block;
-    margin-top: 7px;
+    margin: 7px 4px 0;
     container-type: inline-size;
   }
 
