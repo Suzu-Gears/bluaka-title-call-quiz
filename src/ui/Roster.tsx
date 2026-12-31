@@ -2,6 +2,7 @@ import { Children, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { cx } from './cx'
 import css from './Roster.module.css'
+import { fitRuling } from './ruling'
 
 type Props = {
   /** 上の帯に置く RosterTools */
@@ -19,9 +20,29 @@ type Props = {
  * 薄れて消える。
  */
 export const Roster = ({ tools, search, cards, order }: Props) => {
+  const rootRef = useRef<HTMLDivElement>(null)
   const topRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
   const shownOrder = useRef(order)
+
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const top = topRef.current
+    const page = pageRef.current
+    if (!root || !top || !page) return
+    const rule = () => {
+      const columns = getComputedStyle(page).gridTemplateColumns
+      const { gap, row, slack } = fitRuling(parseFloat(columns))
+      root.style.setProperty('--rule-gap', `${gap}px`)
+      root.style.setProperty('--row', `${row}px`)
+      root.style.setProperty('--slack', `${slack}px`)
+    }
+    rule()
+    // 幅の変わり目だけ知りたいので、罫線に合わせて高さが変わる page は見ない
+    const observer = new ResizeObserver(rule)
+    observer.observe(top)
+    return () => observer.disconnect()
+  }, [])
 
   useLayoutEffect(() => {
     const top = topRef.current
@@ -39,16 +60,14 @@ export const Roster = ({ tools, search, cards, order }: Props) => {
   }, [order])
 
   return (
-    <div className={css.roster}>
+    <div ref={rootRef} className={css.roster}>
       <div ref={topRef} className={css.top}>
         <div className={css.head}>{tools}</div>
         <div className={cx(css.paper, css.edge)}>
-          <div className={css.rules} />
           {search && <div className={css.search}>{search}</div>}
         </div>
       </div>
       <div ref={pageRef} className={cx(css.paper, css.page)}>
-        <div className={css.rules} />
         {Children.count(cards) > 0 ? (
           cards
         ) : (
