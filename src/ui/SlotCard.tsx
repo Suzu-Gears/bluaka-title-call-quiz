@@ -33,7 +33,7 @@ export const SlotCard = ({ name, image, action, onClick }: Props) => (
       )}
       {action === 'remove' && (
         <span className={css.remove}>
-          <CloseIcon width="10" />
+          <CloseIcon width="0.625rem" />
         </span>
       )}
     </span>

@@ -6,14 +6,11 @@
   .text {
     fill: var(--ba-ink);
     stroke: var(--ba-white);
-    stroke-width: 4px;
-    stroke-linejoin: round;
     paint-order: stroke;
-    font-size: var(--ba-fs-xl);
   }
 
-  /* 出す条件は、Roster.module.css の広い画面とそろえる */
-  @media (width >= 744px) and (height >= 480px) {
+  /* 縦向きのスマートフォンでは、帯に入らない */
+  @media (width >= 600px) {
     .title {
       display: flex;
       flex: none;

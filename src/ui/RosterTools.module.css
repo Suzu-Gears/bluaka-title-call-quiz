@@ -21,6 +21,13 @@
     max-width: 208px;
   }
 
+  /* 条件は、Roster.module.css の広い画面とそろえる */
+  @media (width >= 744px) and (height >= 480px) {
+    .sort {
+      --ba-fs-sm: var(--ba-fs-lg);
+    }
+  }
+
   .bars {
     color: #3e444a;
   }

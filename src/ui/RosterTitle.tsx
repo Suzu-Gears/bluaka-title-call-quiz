@@ -1,12 +1,12 @@
 import css from './RosterTitle.module.css'
 
 /**
- * 生徒リストの帯の左に出す見出し。幅の広い画面でだけ見える。すぐ上のタブと
- * 同じ言葉なので、読み上げからは外す。
+ * 生徒リストの帯の左に出す見出し。縦向きのスマートフォンでは出さない。すぐ上の
+ * タブと同じ言葉なので、読み上げからは外す。
  */
 export const RosterTitle = () => (
   <p aria-hidden className={css.title}>
-    <svg viewBox="0 0 41 52" width="35" fill="none">
+    <svg viewBox="0 0 41 52" height="2.75rem" fill="none">
       {/* 青い台、後ろの紙、手前の紙 */}
       <path
         d="M14 1.2 37 9.2q3 1 2.6 3.8L35 48.5q-.6 3.3-3.8 2.2L7.5 42.6q-2.9-1.2-2.5-4.1L10 4q.8-3.7 4-2.8z"
@@ -40,8 +40,8 @@ export const RosterTitle = () => (
       </g>
     </svg>
     {/* 白い縁を字の下に敷く指定は、古い Chrome では SVG の字にだけ効く */}
-    <svg width="114" height="44" className={css.text}>
-      <text x="2" y="30">
+    <svg viewBox="0 0 114 44" height="2.75rem" className={css.text}>
+      <text x="2" y="30" fontSize="22" strokeWidth="4" strokeLinejoin="round">
         生徒リスト
       </text>
     </svg>

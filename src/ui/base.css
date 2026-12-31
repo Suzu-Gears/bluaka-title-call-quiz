@@ -55,6 +55,13 @@
 
 @layer base {
   html {
+    /* 1rem。ゲームと同じく、広い画面では全体を同じ倍率で拡大し、部品どうしの
+       大きさの比を iPad と PC でそろえる。基準は、ゲームと比が合っている
+       iPad mini の横向きの幅 1133px。高さの 704px は、低い画面向けの指定
+       (max-height: 700px)が、拡大した画面では要らない高さ。上限は 1.55 倍で、
+       24 インチの FHD の全画面でちょうど収まる。dvh にすると、アドレスバーが
+       出入りするたびに大きさが変わる */
+    font-size: clamp(16px, min(100vw / 1133, 100svh / 704) * 16, 24.8px);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }

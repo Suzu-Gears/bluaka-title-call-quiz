@@ -11,7 +11,6 @@
     --frame-w: 6px;
     --line-in: 4px;
     --page-in: 7px;
-    --col-gap: 8px;
     --card-min: 104px;
     /* 名前の字の大きさ。整数にする(ruling.ts) */
     --card-fs: var(--ba-fs-body);
@@ -114,7 +113,7 @@
       auto-fill,
       minmax(clamp(76px, (100% - 16px) / 3, var(--card-min)), 1fr)
     );
-    gap: var(--row-gap) var(--col-gap);
+    gap: var(--row-gap) 8px;
     align-items: start;
     margin-bottom: var(--frame-w);
     padding-block: 12px;
@@ -134,8 +133,7 @@
     text-align: center;
   }
 
-  /* タブレットや PC。ゲームと同じく、横向きなら画面が広くても 6 列のままで、
-     写真を大きくする */
+  /* タブレットや PC。ゲームと同じく、横向きなら 6 列にする */
   @media (width >= 744px) and (height >= 480px) {
     .roster {
       /* 拡大率 125% や 150% でも、紙の継ぎ目が画素の途中に来ない幅 */
@@ -143,31 +141,19 @@
       --line-in: 6px;
       --page-in: 16px;
       /* 1px は、割り算の端数で 5 列に落ちないための余り */
-      --card-min: max(144px, (100% - 5 * var(--col-gap)) / 6 - 1px);
+      --card-min: max(144px, (100% - 5 * 8px) / 6 - 1px);
       --card-fs: 16px;
     }
 
-    /* 細い線の外や、すぐ下には罫線を引かない */
-    .edge:has(.search) {
-      padding-top: 10px;
-    }
-
+    /* 写真との大きさの比は、ゲームに合わせる。上の余白は、細い線の外や
+       すぐ下に罫線が来ない高さ */
     .search {
-      padding-top: 2px;
-    }
-  }
+      --search-h: 52px;
+      --search-fs: var(--ba-fs-md);
+      --search-hint: var(--ba-fs-md);
 
-  @media (width >= 1360px) and (height >= 480px) {
-    .roster {
-      --col-gap: 12px;
-      --card-fs: 20px;
-    }
-  }
-
-  @media (width >= 1700px) and (height >= 480px) {
-    .roster {
-      --col-gap: 16px;
-      --card-fs: 26px;
+      max-width: max(440px, 43%);
+      padding-top: 6px;
     }
   }
 
@@ -190,7 +176,7 @@
     }
 
     .top:has(.search) + .page button {
-      scroll-margin-top: calc(var(--ba-h-bar) + var(--sat) + 139px);
+      scroll-margin-top: calc(var(--ba-h-bar) + var(--sat) + 149px);
     }
   }
 }

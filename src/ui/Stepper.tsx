@@ -151,7 +151,7 @@ export const Stepper = ({ label, value, min, max, onChange }: Props) => {
         className={cx(cell, css.minus)}
         {...holdProps(-1)}
       >
-        <MinusIcon width="16" />
+        <MinusIcon width="1rem" />
       </button>
       <div className={cx(shared.slant, css.value)}>
         <input
@@ -178,7 +178,7 @@ export const Stepper = ({ label, value, min, max, onChange }: Props) => {
         className={cx(cell, css.plus)}
         {...holdProps(1)}
       >
-        <PlusIcon width="16" />
+        <PlusIcon width="1rem" />
       </button>
       <button
         type="button"

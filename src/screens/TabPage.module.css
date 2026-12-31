@@ -52,11 +52,12 @@
       calc(var(--sal) + var(--ba-gutter));
   }
 
-  /* 生徒リストは、タブレットや PC ではゲームと同じく画面の幅まで広げる。
+  /* 生徒リストは、タブレットや PC では画面の幅まで広げる。ゲームと同じく、
+     横に長い画面では左右を空けて、写真と帯の大きさの比を保つ。
      広げる条件は Roster.module.css とそろえる */
   @media (width >= 744px) and (height >= 480px) {
     .wide {
-      --page-w: calc(100% - 32px);
+      --page-w: min(100% - 32px, 1216px);
     }
   }
 
