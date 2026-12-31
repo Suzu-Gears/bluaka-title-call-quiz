@@ -32,11 +32,10 @@ export const Roster = ({ tools, search, cards, order }: Props) => {
     const page = pageRef.current
     if (!root || !top || !page) return
     const rule = () => {
-      const columns = getComputedStyle(page).gridTemplateColumns
-      const smallest = getComputedStyle(root).getPropertyValue('--rule-min')
+      const { gridTemplateColumns, fontSize } = getComputedStyle(page)
       const { gap, row, slack } = fitRuling(
-        parseFloat(columns),
-        Number(smallest),
+        parseFloat(gridTemplateColumns),
+        parseFloat(fontSize),
       )
       root.style.setProperty('--rule-gap', `${gap}px`)
       root.style.setProperty('--row', `${row}px`)

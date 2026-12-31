@@ -6,44 +6,38 @@ import css from './RosterTitle.module.css'
  */
 export const RosterTitle = () => (
   <p aria-hidden className={css.title}>
-    <svg viewBox="0 0 36 46" width="32">
-      <g strokeLinejoin="round">
-        <path
-          d="M2.5 8.5 5.5 44 34 41.5V5H9.5V4a2.2 2.2 0 0 0-4.4 0v4z"
-          fill="var(--ba-white)"
-          stroke="var(--ba-white)"
-          strokeWidth="3.5"
-        />
-        <path
-          d="M2.5 8.5 5.5 44 34 41.5 20 8z"
-          fill="#5d7d9b"
-          stroke="var(--ba-navy-head)"
-        />
-        <path
-          d="M6 5h28v36H6z"
-          fill="var(--ba-white)"
-          stroke="var(--ba-navy-head)"
-        />
-      </g>
-      <path d="M8.5 8.5H20V20H8.5z" fill="#2ab6f4" />
+    <svg viewBox="0 0 41 52" width="35" fill="none">
+      {/* 青い台、後ろの紙、手前の紙 */}
+      <path
+        d="M14 1.2 37 9.2q3 1 2.6 3.8L35 48.5q-.6 3.3-3.8 2.2L7.5 42.6q-2.9-1.2-2.5-4.1L10 4q.8-3.7 4-2.8z"
+        fill="#1f78d6"
+        stroke="#1b4c8c"
+      />
+      <path
+        d="m14 3.5 21.7 7.5q1.5.6 1.3 2.2l-4.3 33q-.3 1.7-2 1.2L20 43.5z"
+        fill="#43b3fb"
+      />
+      <path d="m34.5 13-3.6 33.3-4-1z" fill="var(--ba-white)" />
+      <path
+        d="m10 3.8 23.6 6.8q2.2.7 1.8 2.8Q32.5 30 27.6 44q-.6 1.9-2.4 1.2L2 36.3q-1.8-.8-1-2.4Q8.5 20 10 3.8z"
+        fill="var(--ba-white)"
+        stroke="#3f638c"
+        strokeWidth=".8"
+      />
+      <path d="m14.8 8.3 13.1 4.6L24.2 28l-13.1-4.6z" fill="#2ba5f7" />
       <g fill="var(--ba-white)">
-        <circle cx="14.3" cy="12.7" r="2.3" />
-        <path d="M10.3 18.5c0-2.3 1.7-3.5 4-3.5s4 1.2 4 3.5z" />
+        <circle cx="19.9" cy="16" r="2.7" />
+        <path d="M13.9 22.9q1.5-4.3 4.9-4.5 3.4 1.2 3.1 7z" />
       </g>
       <path
-        d="M22.5 10h8.5M22.5 12.7h8.5M22.5 15.4h8.5M22.5 18.1h8.5"
-        stroke="#9fb9d6"
-        strokeWidth="1.2"
+        d="m6.6 26.7 19.7 7.1M5.9 29.5l19.6 7.2M5 32.3l11.8 4.3"
+        stroke="#2b86dc"
+        strokeWidth="1.1"
       />
-      <path d="M8.5 23h22.5v6H8.5z" fill="#a9c8e8" />
-      <path d="M8.5 31h22.5v6H8.5z" fill="#1cc4fd" />
-      <path
-        d="M9.5 11.5 8.5 4a1.3 1.3 0 0 0-2.7.3l.9 5.7"
-        fill="none"
-        stroke="#1d66b8"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-      />
+      <g strokeLinecap="round">
+        <path d="m17.2 5.3 8.8 3" stroke="#3f638c" strokeWidth="4" />
+        <path d="m17.2 5.3 8.8 3" stroke="#e4f4fd" strokeWidth="2.6" />
+      </g>
     </svg>
     {/* 白い縁を字の下に敷く指定は、古い Chrome では SVG の字にだけ効く */}
     <svg width="114" height="44" className={css.text}>
