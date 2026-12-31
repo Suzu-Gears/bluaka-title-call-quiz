@@ -614,7 +614,7 @@ test.describe('声が鳴らないとき', () => {
     await goNext(page, '結果を見る')
     await expect(page.getByText('100%')).toBeVisible()
     await expect(
-      page.getByText('音声が鳴らなかった1問は数えていません'),
+      page.getByText('再生できなかった1問は数えていません'),
     ).toBeVisible()
     await expect(page.getByText('間違えた問題')).toHaveCount(0)
     expect(await countAnswers(page)).toBe(1)

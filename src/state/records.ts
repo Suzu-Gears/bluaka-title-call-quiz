@@ -1,28 +1,21 @@
 import type { StudentId } from '@/core/catalog'
-import { isObject } from '@/core/json'
+import { isObject, isSameJson } from '@/core/json'
 import { readLegacy } from '@/core/legacy'
 import type { NameIndex } from '@/core/names'
 import {
   addAnswer,
   emptyRecords,
-  LEGACY_SHEET_ID,
-  legacySheetIdOf,
   mergeRecords,
   parseRecords,
   totalsOf,
   type NewAnswer,
   type Records,
-  type Sheet,
-  type SheetId,
   type Totals,
 } from '@/core/records'
-import { startOver, type Ledger } from '@/core/sync'
 import {
   clearOldRecords,
-  newId,
   onSavedElsewhere,
   readOld,
-  readOldText,
   readSaved,
   save,
 } from '@/platform/storage'
@@ -30,9 +23,10 @@ import {
 import { createStore } from '@/store'
 
 /** 端末に残す形。 */
-interface Saved extends Ledger {
-  /** 旧記録を入れる列。初めて読んだときに決め、後で変えない。 */
-  legacySheet?: SheetId
+interface Saved {
+  records: Records
+  /** 同期先に同じものがある。 */
+  synced: boolean
 }
 
 export const totalsStore = createStore<Totals>(
@@ -52,11 +46,9 @@ const read = (): Saved => {
   if (records === 'newer') {
     recordProblemStore.set('newer')
   }
-  return isObject(raw) &&
-    typeof raw.device === 'string' &&
-    typeof records === 'object'
-    ? ({ ...raw, records } as Saved)
-    : { device: newId(), records: emptyRecords() }
+  return isObject(raw) && typeof records === 'object'
+    ? { records, synced: raw.synced === true }
+    : { records: emptyRecords(), synced: false }
 }
 
 const write = (saved: Saved) => {
@@ -67,86 +59,67 @@ const write = (saved: Saved) => {
   totalsStore.set(totalsOf(saved.records))
 }
 
-/** 今の記録と、同期の控え。記録に手を付けられないときは null。 */
-export const readLedger = (): Ledger | null => {
+/** 今の記録。手を付けられないときは null。 */
+const readOwn = (): Saved | null => {
   const saved = read()
   return recordProblemStore.get() === 'newer' ? null : saved
 }
+
+export const readRecords = (): Records | null => readOwn()?.records ?? null
 
 /**
  * 記録を書き換えて、書いたものを返す。別のタブの分を消さないよう、毎回読み直して
  * から変える。記録に手を付けられないときは、何もせずに null を返す。
  */
-export const updateLedger = (
-  change: (ledger: Ledger) => Ledger,
-): Ledger | null => {
-  const saved = readLedger()
+export const updateRecords = (
+  change: (records: Records) => Records,
+): Records | null => {
+  const saved = readOwn()
   if (!saved) {
     return null
   }
-  const changed = change(saved)
-  if (changed === saved) {
-    return saved
+  const records = change(saved.records)
+  if (!isSameJson(records, saved.records)) {
+    write({ records, synced: false })
   }
-  write(changed)
-  return changed
+  return records
 }
+
+/** 同期先に届いた記録を控える。その後に増えていれば、まだ届いていない。 */
+export const markSynced = (records: Records): void => {
+  if (isSameJson(readRecords(), records)) {
+    write({ records, synced: true })
+  }
+}
+
+/** 同期先に届いていない記録があるか。 */
+export const hasUnsynced = (): boolean => readOwn()?.synced === false
 
 /** 答えを記録する。 */
 export const recordAnswers = (answers: readonly NewAnswer[]): void => {
   if (answers.length > 0) {
-    const now = Date.now() / 1000
-    updateLedger((ledger) => ({
-      ...ledger,
-      records: answers.reduce(
-        (records, answer) => addAnswer(records, ledger.device, answer, now),
-        ledger.records,
-      ),
-    }))
+    updateRecords((records) => answers.reduce(addAnswer, records))
   }
 }
 
 /** 記録を全部捨てる。同期していれば、ほかの端末の記録も 0 に戻る。 */
 export const resetRecords = (): void => {
-  if (updateLedger((ledger) => startOver(ledger, newId()))) {
+  if (updateRecords(({ epoch }) => emptyRecords(epoch + 1))) {
     clearOldRecords()
   }
 }
 
-/** 2.x の記録を、epoch 0 の記録にする。「0 から」の後に合わせても戻らない。 */
-export const legacyRecords = (sheetId: SheetId, sheet: Sheet): Records => ({
-  ...emptyRecords(),
-  sheets: { [sheetId]: sheet },
-})
-
 /**
- * 2.x の記録を合わせる。旧版でまだ遊んでいる間は増えるので、起動のたびに読む。
- * 同じ列に多い方で入れるので、何度読んでも二重に数えない。
+ * 生徒データがそろったときと、入れ替わったときに呼ぶ。
+ * 2.x の記録も合わせる。旧版でまだ遊んでいる間は増えるので、起動のたびに読む。
  */
-const adoptLegacy = (saved: Saved, names: NameIndex): Saved => {
-  const legacy = readLegacy(readOld('proficiency.v1'), names.find)
-  if (!legacy || Object.keys(legacy.sheet).length === 0) {
-    return saved
-  }
-  // 同期やファイルの読み込みをした記録は、ほかの端末の分と混ざっている
-  const isMixed =
-    readOldText('syncCode.v1') || readOldText('proficiencyUpdatedAt.v1')
-  const legacySheet =
-    saved.legacySheet ??
-    (isMixed ? LEGACY_SHEET_ID : legacySheetIdOf(saved.device))
-  return {
-    ...saved,
-    legacySheet,
-    records: mergeRecords(
-      saved.records,
-      legacyRecords(legacySheet, legacy.sheet),
-    ),
-  }
-}
-
-/** 生徒データがそろったときと、入れ替わったときに呼ぶ。 */
 export const openRecords = (names: NameIndex): void => {
-  write(adoptLegacy(read(), names))
+  const saved = read()
+  const legacy = readLegacy(readOld('proficiency.v1'), names.find)
+  const records = legacy
+    ? mergeRecords(saved.records, legacy.records)
+    : saved.records
+  write(isSameJson(records, saved.records) ? saved : { records, synced: false })
 }
 
 onSavedElsewhere('records', () => {

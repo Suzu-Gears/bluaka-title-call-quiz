@@ -1,16 +1,15 @@
 import type { Student } from './catalog'
 import { isObject } from './json'
-import { addSheets, KEPT_ANSWERS, type Sheet, type Tally } from './records'
+import { CLEAR_STREAK, emptyRecords, type Records, type Tally } from './records'
 
 /**
- * 2.x の記録（端末の保存、スプレッドシート、書き出しファイル）を列に直す。
+ * 2.x の記録（端末の保存、スプレッドシート、書き出しファイル）を今の形に直す。
  *
- * どの列に入れるかは、混ざったことがあるかで呼ぶ側が決める（records.ts）。
- * 同じ列へは必ず大きい方で入れるので、何度読んでも、旧版が残っていて増え
- * 続けても、二重に数えない。
+ * 合わせるときは多い方を採るので、何度読んでも、旧版が残っていて増え続けても、
+ * 二重に数えない。
  *
- * 起動時や同期先から読んだ分は、epoch 0 の記録として mergeRecords で合わせる。
- * 「0 から始める」の後に、消した記録が戻らない。利用者が選んだファイルだけは
+ * epoch は 0 にする。起動時や同期先から読んだ分を mergeRecords で合わせれば、
+ * 「0に戻す」の後に、消した記録が戻らない。利用者が選んだファイルだけは
  * joinRecords で合わせる。
  */
 
@@ -20,30 +19,19 @@ const toLegacyCount = (value: unknown): number => {
   return Number.isSafeInteger(count) && count > 0 ? count : 0
 }
 
-/**
- * 旧記録には時刻が無いので、「何回目の不正解の後の、何回目の正解か」を時刻の
- * 代わりにする。不正解の多い写しほど新しいとみなすことになり、2.1 の合わせ方と
- * 一致する。本物の時刻よりずっと小さいので、新しい回答は必ず後になる。
- */
 const toTally = (entry: Record<string, unknown>): Tally => {
   const correct = toLegacyCount(entry.correct)
-  const wrong = Math.max(0, toLegacyCount(entry.attempts) - correct)
-  // 2.x の初めは streak が無かった。無ければ 0 で、間違えた生徒は苦手になる
-  const run = Math.min(toLegacyCount(entry.streak), KEPT_ANSWERS)
-  const since = wrong * (KEPT_ANSWERS + 1)
   return {
     correct,
-    wrong,
+    wrong: Math.max(0, toLegacyCount(entry.attempts) - correct),
     named: 0,
-    // 0 が最後の不正解、1 からがその後に続いた正解
-    last: [run, run - 1]
-      .filter((step) => step >= (wrong === 0 ? 1 : 0))
-      .map((step) => ({ at: since + step, ok: step > 0 })),
+    // 2.x の初めは streak が無かった。無ければ 0 で、間違えた生徒は苦手になる
+    streak: Math.min(toLegacyCount(entry.streak), CLEAR_STREAK),
   }
 }
 
 export interface LegacyRecords {
-  sheet: Sheet
+  records: Records
   /** 生徒データに無い名前。生徒データに以前の名前が載れば、次に読んだときに入る。 */
   unknownNames: string[]
 }
@@ -58,7 +46,7 @@ export const readLegacy = (
   }
   // 書き出したファイルは { formatVersion, exportedAt, proficiency }
   const entries = isObject(raw.proficiency) ? raw.proficiency : raw
-  let sheet: Sheet = {}
+  const students: Records['students'] = {}
   const unknownNames: string[] = []
   for (const [name, entry] of Object.entries(entries)) {
     if (!isObject(entry)) {
@@ -69,12 +57,21 @@ export const readLegacy = (
       continue
     }
     const student = find(name)
-    if (student) {
-      // 以前の名前と今の名前が並んでいたら、どちらも本物の回答
-      sheet = addSheets(sheet, { [student.id]: tally })
-    } else {
+    if (!student) {
       unknownNames.push(name)
+      continue
     }
+    const { id } = student
+    const other = students[id]
+    // 以前の名前と今の名前が並んでいたら、どちらも本物の回答なので足す
+    students[id] = other
+      ? {
+          ...tally,
+          correct: tally.correct + other.correct,
+          wrong: tally.wrong + other.wrong,
+          streak: Math.max(tally.streak, other.streak),
+        }
+      : tally
   }
-  return { sheet, unknownNames }
+  return { records: { ...emptyRecords(), students }, unknownNames }
 }

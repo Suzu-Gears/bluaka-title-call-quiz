@@ -8,7 +8,7 @@ import {
   type DrawMode,
   type Mode,
 } from '@/core/draw'
-import { confusedWith, needsStudy, type Totals } from '@/core/records'
+import { needsStudy, type Totals } from '@/core/records'
 import {
   answerWith,
   challengeOf,
@@ -272,20 +272,11 @@ const draw = ({
   pool,
   targets,
   count,
-}: Pick<Plan, 'mode' | 'pool' | 'targets' | 'count'>): Question[] => {
-  const totals = totalsStore.get()
-  return drawQuestions(
-    {
-      mode,
-      pool,
-      targets,
-      count,
-      recentFirsts: readFirsts(),
-      confusedWith: (id) => confusedWith(totals, id),
-    },
+}: Pick<Plan, 'mode' | 'pool' | 'targets' | 'count'>): Question[] =>
+  drawQuestions(
+    { mode, pool, targets, count, recentFirsts: readFirsts() },
     Math.random,
   )
-}
 
 /** 今の設定で始める。始められなければ false。 */
 export const startQuiz = (): boolean => {

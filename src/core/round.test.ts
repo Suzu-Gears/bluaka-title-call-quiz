@@ -72,13 +72,12 @@ describe('進み方', () => {
 })
 
 describe('答え合わせ', () => {
-  it('正解と、取り違えた相手', () => {
+  it('正解と不正解', () => {
     expect(judge(choice, pick(ichiko.student))).toEqual([
       {
         student: ichiko.student,
         ok: true,
         named: false,
-        picked: ichiko.student,
       },
     ])
     expect(judge(choice, pick(niina.student))).toEqual([
@@ -86,18 +85,17 @@ describe('答え合わせ', () => {
         student: ichiko.student,
         ok: false,
         named: false,
-        picked: niina.student,
       },
     ])
   })
 
   it('名前の入力の正解は、その印を付ける', () => {
     expect(judge(input, pick(niina.student))).toEqual([
-      { student: niina.student, ok: true, named: true, picked: niina.student },
+      { student: niina.student, ok: true, named: true },
     ])
   })
 
-  it('スキップは不正解。相手は残さない', () => {
+  it('スキップは不正解', () => {
     expect(judge(match, { kind: 'skip' })).toEqual(
       [ichiko, niina, mitsue].map(({ student }) => ({
         student,
@@ -114,7 +112,6 @@ describe('答え合わせ', () => {
         student: ichiko.student,
         ok: true,
         named: false,
-        picked: ichiko.student,
       },
       { student: niina.student, ok: false, named: false },
       { student: mitsue.student, ok: false, named: false },
@@ -124,11 +121,7 @@ describe('答え合わせ', () => {
 
   it('組み合わせは声ごとに記録し、全部合って 1 問の正解', () => {
     const half = pick(ichiko.student, mitsue.student, niina.student)
-    expect(judge(match, half).map(({ ok, picked }) => [ok, picked])).toEqual([
-      [true, ichiko.student],
-      [false, mitsue.student],
-      [false, niina.student],
-    ])
+    expect(judge(match, half).map(({ ok }) => ok)).toEqual([true, false, false])
     expect(resultOf(match, half)).toBe('wrong')
     const all = pick(ichiko.student, niina.student, mitsue.student)
     expect(resultOf(match, all)).toBe('correct')

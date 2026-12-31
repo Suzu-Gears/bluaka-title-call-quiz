@@ -165,9 +165,7 @@ export const Result = ({ round }: { round: Round }) => {
         </Panel>
         {!challenge?.trial && <ShareButtons round={round} />}
         {silent > 0 && (
-          <p className={css.note}>
-            音声が鳴らなかった{silent}問は数えていません
-          </p>
+          <p className={css.note}>再生できなかった{silent}問は数えていません</p>
         )}
         {wrong.length > 0 && (
           <Panel title="間違えた問題">

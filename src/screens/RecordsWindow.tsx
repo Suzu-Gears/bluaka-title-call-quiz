@@ -6,7 +6,7 @@ import { totalsStore } from '@/state/records'
 import {
   addRecords,
   exportRecords,
-  readRecords,
+  parseRecordsText,
   type LoadedRecords,
 } from '@/state/recordsFile'
 import { linkStore, startFromZero } from '@/state/sync'
@@ -170,7 +170,7 @@ const LoadWindow = ({
     // 同じファイルを続けて選んでも、もう一度読めるようにする
     target.value = ''
     if (text !== undefined) {
-      const result = readRecords(text, names)
+      const result = parseRecordsText(text, names)
       if (typeof result === 'string') {
         showToast(result, { failed: true })
       } else {
@@ -180,7 +180,7 @@ const LoadWindow = ({
   }
 
   const loadText = () => {
-    const result = readRecords(text, names)
+    const result = parseRecordsText(text, names)
     if (typeof result === 'string') {
       setError(result)
     } else {

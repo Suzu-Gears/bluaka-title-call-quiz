@@ -82,11 +82,9 @@ export const readSaved = (page: Page, key: string) =>
 /** 記録に残った回答の数。 */
 export const countAnswers = async (page: Page): Promise<number> => {
   const saved = await readSaved(page, 'records')
-  return Object.values<Record<string, { correct: number; wrong: number }>>(
-    saved?.records.sheets ?? {},
-  )
-    .flatMap((sheet) => Object.values(sheet))
-    .reduce((sum, { correct, wrong }) => sum + correct + wrong, 0)
+  return Object.values<{ correct: number; wrong: number }>(
+    saved?.records.students ?? {},
+  ).reduce((sum, { correct, wrong }) => sum + correct + wrong, 0)
 }
 
 export const press = (page: Page, name: string | RegExp) =>
