@@ -1,6 +1,7 @@
 @layer screen {
   .main {
-    width: min(100%, var(--page-w, 720px));
+    /* ノッチなどを避ける余白の分は、幅の上限に含めない */
+    width: min(100%, var(--page-w, 720px + var(--sal) + var(--sar)));
     margin-inline: auto;
     padding: 0 calc(var(--sar) + var(--ba-gutter))
       calc(var(--action-bar-height, var(--sab)) + 16px)
