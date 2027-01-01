@@ -46,7 +46,7 @@
   }
 
   .tabs {
-    width: min(100%, 720px);
+    width: min(100%, 720px + var(--sal) + var(--sar));
     margin-inline: auto;
     padding: 12px calc(var(--sar) + var(--ba-gutter)) 0
       calc(var(--sal) + var(--ba-gutter));
