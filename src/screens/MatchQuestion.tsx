@@ -5,12 +5,11 @@ import { playVoice, voiceStore } from '@/platform/voice'
 import { nextVoiceOf } from '@/state/draft'
 import { isJustMoved, reply } from '@/state/quiz'
 import { useStore } from '@/store'
-import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
 import { PickCard } from '@/ui/PickCard'
 import { PickTray } from '@/ui/PickTray'
 import { Segment } from '@/ui/Segment'
-import { VoicePlayer } from '@/ui/VoicePlayer'
+import { VoiceBar, VoiceMessage } from '@/ui/VoicePlayer'
 
 import css from './MatchQuestion.module.css'
 import { NextButton, PassButton } from './QuestionPage'
@@ -93,14 +92,7 @@ export const MatchQuestion = ({ round, question }: Props) => {
   return (
     <>
       <div className={css.voice}>
-        <VoicePlayer
-          status={voice.status}
-          levels={answer && voice.levels}
-          progress={voice.progress}
-          onClick={() => hear(turn)}
-        >
-          {message}
-        </VoicePlayer>
+        <VoiceMessage>{message}</VoiceMessage>
         <Segment
           label="声"
           options={voices.map((_, i) => ({
@@ -130,10 +122,12 @@ export const MatchQuestion = ({ round, question }: Props) => {
             )
           })}
       </PickTray>
-      <ActionBar>
-        <Button variant="secondary" onClick={() => hear(turn)}>
-          もう一度聴く
-        </Button>
+      <VoiceBar
+        status={voice.status}
+        levels={answer && voice.levels}
+        progress={voice.progress}
+        onClick={() => hear(turn)}
+      >
         {answer ? (
           <NextButton key="next" round={round} />
         ) : unheard ? (
@@ -163,7 +157,7 @@ export const MatchQuestion = ({ round, question }: Props) => {
             スキップ
           </Button>
         )}
-      </ActionBar>
+      </VoiceBar>
     </>
   )
 }

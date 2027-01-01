@@ -182,7 +182,7 @@ interface Card {
 }
 
 export interface ResultCell extends Card {
-  /** 間違えたときの、自分の答え */
+  /** 間違えたときの、自分の回答 */
   mine?: Card
 }
 
@@ -193,7 +193,7 @@ const CELL_WIDTH = 184
 const CELL_HEIGHT = 262
 const IMAGE_WIDTH = 160
 const IMAGE_HEIGHT = (IMAGE_WIDTH * 226) / 200
-/** 「正解」と「自分の答え」を書く高さ。 */
+/** 「正解」と「自分の回答」を書く高さ。 */
 const LABEL_HEIGHT = 44
 const NAME_LINE = 26
 
@@ -257,7 +257,7 @@ const drawCard = (
   )
 }
 
-/** 間違えた問題は、正解と自分の答えの 2 枚になる。 */
+/** 間違えた問題は、正解と自分の回答の 2 枚になる。 */
 const cardsOf = (cell: ResultCell): Card[] =>
   cell.mine ? [cell, cell.mine] : [cell]
 
@@ -287,7 +287,7 @@ const toRows = (cells: readonly ResultCell[]) => {
   })
 }
 
-/** ふつうのクイズの結果。出た生徒を並べ、間違えた問題には自分の答えも添える。 */
+/** ふつうのクイズの結果。出た生徒を並べ、間違えた問題には自分の回答も添える。 */
 export const drawResult = async (
   score: ScoreLine,
   cells: readonly ResultCell[],
@@ -306,7 +306,7 @@ export const drawResult = async (
             (await loadImage(assetUrl('default-student-image.webp')))),
       ),
     ),
-    loadFonts(`QUIZ CLEAR0123456789/%…ほか問正解自分の答え？${names}`),
+    loadFonts(`QUIZ CLEAR0123456789/%…ほか問正解自分の回答？${names}`),
   ])
   const images = new Map(cards.map((card, i) => [card, loaded[i] || null]))
   const rows = toRows(shown)
@@ -350,7 +350,7 @@ export const drawResult = async (
         pen.fillStyle = PAIR
         pen.fill()
         write(pen, '正解', { x: a, y: y + 22, size: 24 })
-        write(pen, '自分の答え', { x: b, y: y + 22, size: 24 })
+        write(pen, '自分の回答', { x: b, y: y + 22, size: 24 })
         drawCard(pen, name, images.get(cell), {
           x: a,
           y: cardTop,

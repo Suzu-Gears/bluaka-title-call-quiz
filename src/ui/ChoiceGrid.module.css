@@ -1,8 +1,8 @@
 @layer ui {
   .grid {
-    /* カード以外が使う高さ。上の帯 48、目盛り 26、声の板 84、
+    /* カード以外が使う高さ。上の帯 48、目盛り 26、文の板 42、
        下の操作欄 76 と、すき間 */
-    --others: 268px;
+    --others: 226px;
     /* 画像の下の札と余白。1 段につき */
     --below: 69px;
     /* カードの左右の余白 */
@@ -29,12 +29,5 @@
     align-items: start;
     /* 印の z-index を外へ漏らさない */
     isolation: isolate;
-  }
-
-  /* 低い画面では、声の板が 58px になる */
-  @media (max-height: 700px) {
-    .grid {
-      --others: 242px;
-    }
   }
 }

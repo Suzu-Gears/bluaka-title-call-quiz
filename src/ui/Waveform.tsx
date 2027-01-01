@@ -22,7 +22,7 @@ export const Waveform = ({ levels = SILENCE, progress }: Props) => (
   <svg
     className={css.wave}
     viewBox={`0 0 ${BARS * PITCH - (PITCH - WIDTH)} ${HEIGHT}`}
-    // 板の幅と高さが変わっても、端から端まで広げる
+    // 置く所の幅と高さが変わっても、端から端まで広げる
     preserveAspectRatio="none"
     aria-hidden
   >

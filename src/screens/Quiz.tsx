@@ -18,7 +18,7 @@ import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
 import { cx } from '@/ui/cx'
-import { VoicePlayer } from '@/ui/VoicePlayer'
+import { VoiceBar, VoiceMessage, VoicePlayer } from '@/ui/VoicePlayer'
 
 import { ChoiceAnswer } from './ChoiceAnswer'
 import { MatchQuestion } from './MatchQuestion'
@@ -101,6 +101,26 @@ const SingleQuestion = ({ round, question }: SingleProps) => {
   /** 一度も聴けていないうちは、鳴らないことを板の文で伝えるので、知らせは出さない。 */
   const play = answer || voice.heard ? listen : playVoice
 
+  const voiceProps = {
+    status: voice.status,
+    // 形が答えの手がかりになるので、答えるまで見せない
+    levels: answer && voice.levels,
+    progress: voice.progress,
+    onClick: () => void play(clip.file),
+  }
+  const action = answer ? (
+    <NextButton
+      round={round}
+      // 名前を打って Enter で答えたら、もう一度の Enter で次へ進める
+      autoFocus={question.kind === 'input'}
+    />
+  ) : unheard ? (
+    <PassButton round={round} onListen={voiceProps.onClick} />
+  ) : (
+    <Button variant="plain" size="md" onClick={() => reply({ kind: 'skip' })}>
+      スキップ
+    </Button>
+  )
   const answerProps = {
     student,
     clip,
@@ -111,15 +131,12 @@ const SingleQuestion = ({ round, question }: SingleProps) => {
   return (
     <div className={cx(showRate && css.withRate)}>
       <div className={css.voice}>
-        <VoicePlayer
-          status={voice.status}
-          // 形が答えの手がかりになるので、答えるまで見せない
-          levels={answer && voice.levels}
-          progress={voice.progress}
-          onClick={() => void play(clip.file)}
-        >
-          {message}
-        </VoicePlayer>
+        {/* 名前の入力では、下の操作欄がキーボードに隠れる */}
+        {question.kind === 'input' ? (
+          <VoicePlayer {...voiceProps}>{message}</VoicePlayer>
+        ) : (
+          <VoiceMessage>{message}</VoiceMessage>
+        )}
       </div>
       {question.kind === 'choice' ? (
         <ChoiceAnswer {...answerProps} options={question.options} />
@@ -134,35 +151,13 @@ const SingleQuestion = ({ round, question }: SingleProps) => {
       {showRate && (
         <p className={css.rate}>{answer && <Rate student={student} />}</p>
       )}
-      <ActionBar>
-        <Button variant="secondary" onClick={() => void play(clip.file)}>
-          もう一度聴く
-        </Button>
-        {/* key を分ける。要素を使い回すと、フォーカスが移らない */}
-        {answer ? (
-          <NextButton
-            key="next"
-            round={round}
-            // 名前を打って Enter で答えたら、もう一度の Enter で次へ進める
-            autoFocus={question.kind === 'input'}
-          />
-        ) : unheard ? (
-          <PassButton
-            key="pass"
-            round={round}
-            onListen={() => void play(clip.file)}
-          />
-        ) : (
-          <Button
-            key="skip"
-            variant="plain"
-            size="md"
-            onClick={() => reply({ kind: 'skip' })}
-          >
-            スキップ
-          </Button>
-        )}
-      </ActionBar>
+      {question.kind === 'input' ? (
+        <ActionBar>
+          <div className={css.only}>{action}</div>
+        </ActionBar>
+      ) : (
+        <VoiceBar {...voiceProps}>{action}</VoiceBar>
+      )}
     </div>
   )
 }

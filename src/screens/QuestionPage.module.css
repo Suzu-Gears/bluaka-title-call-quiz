@@ -12,6 +12,13 @@
     padding-bottom: 12px;
   }
 
+  /* 下の操作欄に 1 つだけ置くボタン */
+  .only {
+    display: grid;
+    width: 216px;
+    margin-inline: auto;
+  }
+
   /* カードの大きさの計算で、下に空ける高さ */
   .withRate {
     --choice-foot: 28px;
