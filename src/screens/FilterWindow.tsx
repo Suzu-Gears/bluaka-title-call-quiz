@@ -38,7 +38,6 @@ export const FilterWindow = ({
       </>
     }
   >
-    <h3 className={css.head}>表示する生徒</h3>
     <div className={css.options}>
       <CheckGroup
         label="表示する生徒"

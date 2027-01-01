@@ -144,7 +144,7 @@ export const NameField = ({
                 </span>
               ))}
               <span className={css.name}>
-                <StudentName name={candidate.name} fit={8} fitNarrow={5} />
+                <StudentName name={candidate.name} fit={8} />
               </span>
             </li>
           ))}

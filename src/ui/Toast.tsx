@@ -53,46 +53,38 @@ export const useToastHost = (
   }, [ref, open, enter])
 }
 
-/** 知らせの置き場所。アプリ全体を 1 つで包む。知らせは 1 件ずつ順に出す。 */
+/** 知らせの置き場所。アプリ全体を 1 つで包む。新しい知らせは、前の知らせと入れ替わる。 */
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
-  const [queue, setQueue] = useState<Item[]>([])
+  const [item, setItem] = useState<Item>()
   const [hosts, setHosts] = useState<HTMLElement[]>([])
-  /** 触れているか、フォーカスがある。その間は消さない */
-  const [held, setHeld] = useState(false)
   const lastId = useRef(0)
 
   const show = useCallback<ShowToast>((message, options) => {
-    const item = { ...options, id: ++lastId.current, message }
-    // 同じ文は入れ替える。続けて押しても溜まらず、出し直したことも伝わる
-    setQueue((queue) => [...queue.filter((i) => i.message !== message), item])
+    setItem({ ...options, id: ++lastId.current, message })
   }, [])
-
-  const close = useCallback(
-    (id: number) => setQueue((queue) => queue.filter((i) => i.id !== id)),
-    [],
-  )
 
   const enter = useCallback((host: HTMLElement) => {
     setHosts((hosts) => [...hosts, host])
     // 次の操作を始めたら「元に戻す」は引っ込める。開いたウィンドウで直している
     // 問題の番号などが、戻すとずれるため
-    setQueue((queue) => queue.filter((i) => !i.action))
+    setItem((item) => (item?.action ? undefined : item))
     return () => setHosts((hosts) => hosts.filter((h) => h !== host))
   }, [])
 
-  const item = queue[0]
-  const id = item?.id
-  const duration = item?.action ? 6000 : 3000
   // 知らせの中で数えると、ウィンドウの開け閉めで置き場所が変わるたびに
   // 数え直しになり、いつまでも消えない
   useEffect(() => {
-    if (id === undefined || held) return
-    const timer = setTimeout(() => close(id), duration)
+    if (!item) return
+    const timer = setTimeout(
+      () => setItem(undefined),
+      item.action ? 6000 : 3000,
+    )
     return () => clearTimeout(timer)
-  }, [id, held, duration, close])
+  }, [item])
 
   const toast = item && (
-    <Toast key={item.id} item={item} onHold={setHeld} onClose={close} />
+    // 同じ文を続けて出しても読み上げるように、毎回作り直す
+    <Toast key={item.id} {...item} onClose={() => setItem(undefined)} />
   )
   const places = [document.body, ...hosts]
   return (
@@ -117,57 +109,28 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   )
 }
 
-type ToastProps = {
-  item: Item
-  onHold: (held: boolean) => void
-  onClose: (id: number) => void
-}
+type ToastProps = Omit<Item, 'id'> & { onClose: () => void }
 
-const Toast = ({ item, onHold, onClose }: ToastProps) => {
-  const { id, message, failed, action } = item
-  const [focused, setFocused] = useState(false)
-  const [touched, setTouched] = useState(false)
-  const focusedBefore = useRef<HTMLElement | null>(null)
-  const held = focused || touched
-
-  useEffect(() => {
-    onHold(held)
-    return () => onHold(false)
-  }, [held, onHold])
-
-  return (
-    <div
-      className={css.toast}
-      onFocus={(event) => {
-        setFocused(true)
-        focusedBefore.current = event.relatedTarget as HTMLElement | null
-      }}
-      onBlur={() => setFocused(false)}
-      // 指でも、触れると enter、離すと leave が来る
-      onPointerEnter={() => setTouched(true)}
-      onPointerLeave={() => setTouched(false)}
-    >
-      {failed && (
-        <>
-          <WrongIcon className={css.mark} />
-          <span className={shared.srOnly}>失敗</span>
-        </>
-      )}
-      <p className={css.message}>{message}</p>
-      {action && (
-        <button
-          type="button"
-          className={css.action}
-          onClick={() => {
-            // 押すとボタンごと消えるので、先にフォーカスを元へ戻す
-            focusedBefore.current?.focus({ preventScroll: true })
-            action.onClick()
-            onClose(id)
-          }}
-        >
-          {action.label}
-        </button>
-      )}
-    </div>
-  )
-}
+const Toast = ({ message, failed, action, onClose }: ToastProps) => (
+  <div className={css.toast}>
+    {failed && (
+      <>
+        <WrongIcon className={css.mark} />
+        <span className={shared.srOnly}>失敗</span>
+      </>
+    )}
+    <p className={css.message}>{message}</p>
+    {action && (
+      <button
+        type="button"
+        className={css.action}
+        onClick={() => {
+          onClose()
+          action.onClick()
+        }}
+      >
+        {action.label}
+      </button>
+    )}
+  </div>
+)

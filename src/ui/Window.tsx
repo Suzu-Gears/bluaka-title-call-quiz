@@ -1,6 +1,5 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
-import { cx } from './cx'
 import { IconButton } from './IconButton'
 import { CloseIcon, HelpIcon } from './icons'
 import { useToastHost } from './Toast'

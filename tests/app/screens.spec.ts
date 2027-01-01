@@ -218,33 +218,27 @@ test('生徒リスト: 帯のボタンへ Tab で移っても、見ている場�
   expect(await page.evaluate(() => scrollY)).toBe(500)
 })
 
-test('生徒リスト: 横向きや拡大表示でも、帯のボタンとカードが隠れない', async ({
+test('生徒リスト: 横向きでも、帯のボタンとカードが隠れない', async ({
   page,
 }) => {
   await openApp(page)
-  for (const [width, height] of [
-    [667, 375],
-    // 幅 375px の 200%
-    [188, 406],
-  ]) {
-    await page.setViewportSize({ width, height })
-    const last = page.getByRole('button', { name: '降順' })
-    for (const name of ['検索', 'フィルター', '並べ替え 実装順', '降順']) {
-      const button = page.getByRole('button', { name, exact: true })
-      await expect(button, `${name} 幅 ${width}px`).toBeInViewport({ ratio: 1 })
-    }
-    const tools = (await last.boundingBox())!
-    const card = (await page
-      .getByRole('button', { name: / CV\./ })
-      .first()
-      .boundingBox())!
-    expect(card.y).toBeGreaterThan(tools.y + tools.height)
-    const hit = await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.ariaLabel,
-      [card.x + card.width / 2, card.y + 4],
-    )
-    expect(hit, `幅 ${width}px`).toContain(' CV.')
+  await page.setViewportSize({ width: 667, height: 375 })
+  const last = page.getByRole('button', { name: '降順' })
+  for (const name of ['検索', 'フィルター', '並べ替え 実装順', '降順']) {
+    const button = page.getByRole('button', { name, exact: true })
+    await expect(button, name).toBeInViewport({ ratio: 1 })
   }
+  const tools = (await last.boundingBox())!
+  const card = (await page
+    .getByRole('button', { name: / CV\./ })
+    .first()
+    .boundingBox())!
+  expect(card.y).toBeGreaterThan(tools.y + tools.height)
+  const hit = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.ariaLabel,
+    [card.x + card.width / 2, card.y + 4],
+  )
+  expect(hit).toContain(' CV.')
 })
 
 test('生徒リスト: 検索欄を閉じると、検索も終わる', async ({ page }) => {
@@ -304,28 +298,12 @@ test('生徒リスト: 押した瞬間に枠が付き、鳴り終わるか、外
   await expect(card).not.toHaveAttribute('aria-current')
 })
 
-test('生徒リスト: 声が鳴らないときと、まだ無いときは知らせる', async ({
-  page,
-}) => {
-  const [failing, silent] = catalog.students
+test('生徒リスト: 声が鳴らないときは知らせる', async ({ page }) => {
+  const [{ name, cv }] = catalog.students
   await openApp(page)
   await page.route('**/audio/**', (route) => route.abort())
-  await page.route('**/data/catalog.json', (route) =>
-    route.fulfill({
-      json: {
-        ...catalog,
-        students: catalog.students.map((student) =>
-          student === silent ? { ...student, clips: [] } : student,
-        ),
-      },
-    }),
-  )
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  await press(page, `${failing.name} CV.${failing.cv}`)
+  await press(page, `${name} CV.${cv}`)
   await expect(page.getByText('音声を再生できません')).toBeVisible()
-  await press(page, `${silent.name} CV.${silent.cv} 音声なし`)
-  await expect(page.getByText(`${silent.name}の音声は準備中です`)).toBeVisible()
 })
 
 test('生徒データを読み直せたら、フォーカスが見出しに移る', async ({ page }) => {

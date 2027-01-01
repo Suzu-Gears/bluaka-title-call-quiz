@@ -19,7 +19,6 @@ import { Roster } from '@/ui/Roster'
 import { RosterCard } from '@/ui/RosterCard'
 import { RosterTools } from '@/ui/RosterTools'
 import { TextField } from '@/ui/TextField'
-import { useToast } from '@/ui/Toast'
 
 import { FilterWindow } from './FilterWindow'
 import { KIND_OPTIONS } from './labels'
@@ -161,7 +160,6 @@ type EntryProps = {
 
 const Entry = ({ student, image, playing, heard, onListen }: EntryProps) => {
   const listen = useListen()
-  const showToast = useToast()
   const clips = clipsOf(student, image)
   // 声優が替わった生徒は、今の声優の声から聴かせる
   const clip: Clip | undefined =
@@ -182,13 +180,7 @@ const Entry = ({ student, image, playing, heard, onListen }: EntryProps) => {
       cv={clip?.cv ?? student.cv}
       mute={!clip}
       playing={playing}
-      onClick={() => {
-        if (clip) {
-          hear(clip)
-        } else {
-          showToast(`${student.name}の音声は準備中です`)
-        }
-      }}
+      onClick={() => clip && hear(clip)}
       version={
         clips.length > 1
           ? {

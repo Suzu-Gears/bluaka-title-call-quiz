@@ -60,11 +60,7 @@ export const RosterCard = ({
       <span className={cx(cards.caption, css.caption)}>
         <span className={css.marker}>
           {/* 🔇 の分だけ、1 行に入る字数が減る */}
-          <StudentName
-            name={name}
-            fit={mute ? 6 : 7}
-            fitNarrow={mute ? 5 : 6}
-          />
+          <StudentName name={name} fit={mute ? 6 : 7} />
         </span>
         {mute && <span className={css.mute}>🔇</span>}
       </span>

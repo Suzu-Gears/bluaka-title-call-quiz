@@ -50,11 +50,4 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .press:active:not(:disabled, [aria-disabled='true']) {
-      transform: none;
-      filter: brightness(0.94);
-    }
-  }
 }
