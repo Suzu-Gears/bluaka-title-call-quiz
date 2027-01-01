@@ -10,6 +10,8 @@ type Props = {
   /** 実行するボタンの文。 */
   action: string
   disabled?: boolean
+  /** 実行を始めたら取り消せない操作で、始めた後に立てる。 */
+  cancelDisabled?: boolean
   onConfirm: () => void
   onClose: () => void
   onHelp?: () => void
@@ -23,6 +25,7 @@ export const ConfirmWindow = ({
   title,
   action,
   disabled,
+  cancelDisabled,
   onConfirm,
   onClose,
   onHelp,
@@ -35,7 +38,12 @@ export const ConfirmWindow = ({
     onHelp={onHelp}
     actions={
       <>
-        <Button variant="plain" size="md" onClick={onClose}>
+        <Button
+          variant="plain"
+          size="md"
+          disabled={cancelDisabled}
+          onClick={onClose}
+        >
           キャンセル
         </Button>
         <Button variant="secondary" disabled={disabled} onClick={onConfirm}>
