@@ -23,20 +23,21 @@
     pointer-events: none;
   }
 
+  /* ロゴは画面の中央。幅が足りないスマホでは、歯車の分だけ左へ寄る */
   .head {
-    display: flex;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: minmax(12px, 1fr) minmax(0, 300px) minmax(52px, 1fr);
     align-items: center;
-    justify-content: space-between;
+    justify-items: end;
     padding: calc(var(--sat) + 8px) calc(var(--sar) + 4px) 8px
-      calc(var(--sal) + 16px);
+      calc(var(--sal) + 4px);
     background: var(--ba-bar);
     box-shadow: var(--ba-sh-bar);
   }
 
   .logo {
-    flex: 0 1 300px;
-    min-width: 0;
+    grid-column: 2;
+    justify-self: stretch;
     outline: none;
   }
 
