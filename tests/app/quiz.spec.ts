@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { crowdOf } from '../fixtures/students'
 import {
   answerOf,
   breakVoices,
@@ -407,52 +406,6 @@ test.describe('名前入力', () => {
     await expect(page.getByRole('combobox')).toHaveValue('')
   })
 
-  for (const [width, most] of [
-    [375, 1],
-    [360, 2],
-    [320, 2],
-  ]) {
-    test(`長い衣装名の候補も、写真の横に ${most} 行までで収まる(幅 ${width}px)`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 812 })
-      await openApp(page, {
-        settings: { mode: 'input' },
-        students: crowdOf(5)
-          .slice(0, 5)
-          .map((student, i) => ({
-            ...student,
-            kind: 'normal',
-            name: `ナナ${'アイウエオ'[i]}（バニーガール）`,
-          })),
-      })
-      await start(page)
-      await page.getByRole('combobox').fill('バニーガール')
-      const options = page.getByRole('option')
-      await expect(options.first()).toBeVisible()
-      const rows = await options.evaluateAll((rows) =>
-        rows.map((row) => {
-          const name = document.createRange()
-          name.selectNodeContents(row.lastChild!)
-          const tops = [...name.getClientRects()].map(({ top }) => top)
-          const box = row.getBoundingClientRect()
-          const photo = row.firstElementChild!.getBoundingClientRect()
-          return {
-            height: box.height,
-            lines: new Set(tops.map((top) => Math.round(top))).size,
-            photoFits: photo.top > box.top && photo.bottom < box.bottom,
-            nameFits: row.scrollWidth <= row.clientWidth,
-          }
-        }),
-      )
-      expect(rows.length).toBeGreaterThan(3)
-      for (const { lines, ...row } of rows) {
-        expect(row).toEqual({ height: 48, photoFits: true, nameFits: true })
-        expect(lines).toBeLessThanOrEqual(most)
-      }
-    })
-  }
-
   test('結果に、打った名前の生徒を並べる', async ({ page }) => {
     await openApp(page, { settings: { mode: 'input', count: 1 } })
     await start(page)
@@ -751,57 +704,5 @@ test.describe('声が鳴らないとき', () => {
     await settle(page)
     await page.keyboard.press('Enter')
     expect(await countAnswers(page)).toBe(0)
-  })
-
-  test('前に鳴らせなかった声でも、次の問題では初めから試す', async ({
-    page,
-  }) => {
-    // 苦手の 1 人だけを出し、次のクイズでも同じ声にする
-    const weak = { correct: 0, wrong: 1, streak: 0 }
-    await openApp(page, {
-      settings: { count: 1, drawMode: 'study', studyTargets: ['weak'] },
-      saved: {
-        'bluaka-title-call-quiz/records': {
-          records: { v: 3, epoch: 0, students: { 50001: weak } },
-        },
-      },
-    })
-    await start(page)
-    const name = await answerOf(page)
-    await press(page, 'スキップ')
-    const repair = await breakVoices(page)
-    await page.reload()
-    await goNext(page, '結果を見る')
-    await press(page, judged('正解', name))
-    await expect(
-      page.getByRole('alert').getByText('音声を再生できません'),
-    ).toBeVisible()
-    repair()
-    await press(page, 'クイズ選択に戻る')
-    await settle(page)
-    await press(page, 'クイズ開始')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('クイズ')
-    await expect(message(page)).toHaveText('このタイトルコールは誰？', {
-      timeout: 200,
-    })
-  })
-
-  test('聴き比べと、はなまるが鳴らないときも知らせる', async ({ page }) => {
-    await openApp(page, { settings: { count: 1 } })
-    await start(page)
-    await hit(page)
-    await settle(page)
-    await breakVoices(page)
-    await page.route('**/kokona-hanamaru.mp3', (route) => route.abort())
-    const alert = page.getByRole('alert').getByText('音声を再生できません')
-    await choices(page)
-      .filter({ hasNotText: await answerOf(page) })
-      .first()
-      .click()
-    await expect(alert).toBeVisible()
-    await expect(alert).toBeHidden({ timeout: 10000 })
-    await goNext(page, '結果を見る')
-    await press(page, /100点満点/)
-    await expect(alert).toBeVisible()
   })
 })

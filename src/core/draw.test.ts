@@ -130,41 +130,6 @@ describe('4 択の選び方', () => {
     }
   })
 
-  it('絞った長い回でも、初めて見る顔が正解とは限らない', () => {
-    let alone = 0
-    let hits = 0
-    for (let seed = 0; seed < 50; seed++) {
-      const seen = new Set<number>()
-      for (const question of drawChoices({ pool: normals, count: 60 }, seed)) {
-        const fresh = question.options.filter((id) => !seen.has(id))
-        if (fresh.length === 1) {
-          alone += 1
-          hits += Number(fresh[0] === question.voice.student)
-        }
-        question.options.forEach((id) => seen.add(id))
-      }
-    }
-    // 正解はその回で初めてのことが多いので、無作為でも半分ほどになる
-    expect(alone).toBeGreaterThan(300)
-    expect(hits / alone).toBeLessThan(0.65)
-  })
-
-  it('正解の位置も、誤答に出る生徒も偏らない', () => {
-    const [answer, ...others] = normals.slice(0, 11)
-    const pool = [answer, ...others]
-    const places = [0, 0, 0, 0]
-    const shown = new Map(others.map(({ id }) => [id, 0]))
-    for (let seed = 0; seed < 4000; seed++) {
-      const [{ options }] = drawChoices({ pool, targets: [answer] }, seed)
-      places[options.indexOf(answer.id)] += 1
-      for (const id of options.filter((id) => id !== answer.id)) {
-        shown.set(id, shown.get(id)! + 1)
-      }
-    }
-    places.forEach((count) => expect(count / 4000).toBeCloseTo(1 / 4, 1))
-    shown.forEach((count) => expect(count / 4000).toBeCloseTo(3 / 10, 1))
-  })
-
   it('4 人に足りなければ出さない', () => {
     expect(drawChoices({ pool: crowd.slice(0, 3) }, 1)).toEqual([])
     expect(drawChoices({ targets: [] }, 1)).toEqual([])

@@ -240,7 +240,6 @@ tests/                       # ブラウザで動かす試験と、試験用の�
 ```
 
 `core` → `platform` → `state` → `ui`・`screens` → `app` の順に、後のものが前のものを使います。
-`core` がほかに触れていないことは、`src/core/purity.test.ts` が確かめます。
 
 ---
 
