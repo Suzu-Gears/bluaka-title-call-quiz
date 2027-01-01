@@ -42,10 +42,7 @@ export interface ChallengeSource {
 
 export type Source =
   /** kinds は出題した生徒の種類。名前の候補を、この中から出す。 */
-  | { kind: 'normal'; kinds: StudentKind[] }
-  /** of は、挑戦状の復習のときの、元の挑戦状。 */
-  | { kind: 'retry'; kinds: StudentKind[]; of?: ChallengeSource }
-  | ChallengeSource
+  { kind: 'normal'; kinds: StudentKind[] } | ChallengeSource
 
 export interface Round {
   /** 保存に残る形の版。問題や答えの種類を増やすときも上げる。 */
@@ -67,11 +64,7 @@ export const startRound = (
 
 /** この回の元になった挑戦状。ふつうのクイズなら undefined。 */
 export const challengeOf = ({ source }: Round): ChallengeSource | undefined =>
-  source.kind === 'challenge'
-    ? source
-    : source.kind === 'retry'
-      ? source.of
-      : undefined
+  source.kind === 'challenge' ? source : undefined
 
 export type Phase = 'asking' | 'answered' | 'finished'
 
@@ -136,17 +129,6 @@ export const scoreOf = ({ questions, replies }: Round): Score => {
 /** 正答率（%）。1 問でも間違えていたら 100 にしない。 */
 export const percentOf = ({ correct, total }: Score): number =>
   Math.floor((correct * 100) / total)
-
-/** 間違えた生徒。「間違えた生徒だけもう一度」に使う。 */
-export const missedStudents = ({ questions, replies }: Round): StudentId[] => [
-  ...new Set(
-    replies.flatMap((reply, i) =>
-      judge(questions[i], reply)
-        .filter(({ ok }) => !ok)
-        .map(({ student }) => student),
-    ),
-  ),
-]
 
 /**
  * 保存しておいた続きを、今の生徒データで再開できる形にする。

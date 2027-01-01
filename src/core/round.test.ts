@@ -5,7 +5,6 @@ import {
   answerWith,
   goNext,
   judge,
-  missedStudents,
   percentOf,
   phaseOf,
   resultOf,
@@ -49,7 +48,7 @@ const play = (questions: Question[], replies: Reply[]): Round =>
 
 describe('進み方', () => {
   it('答える → 答え合わせ → 次へ → 結果', () => {
-    let round = startRound('r', { kind: 'retry', kinds: ['normal'] }, [
+    let round = startRound('r', { kind: 'normal', kinds: ['normal'] }, [
       choice,
       input,
     ])
@@ -136,18 +135,6 @@ describe('答え合わせ', () => {
       [silent, pick(niina.student), { kind: 'skip' }],
     )
     expect(scoreOf(round)).toEqual({ correct: 1, total: 2 })
-    expect(missedStudents(round)).toEqual([
-      ichiko.student,
-      niina.student,
-      mitsue.student,
-    ])
-  })
-
-  it('何度間違えた生徒も、「もう一度」では 1 回だけ', () => {
-    const skip: Reply = { kind: 'skip' }
-    expect(
-      missedStudents(play([input, match, input], [skip, skip, skip])),
-    ).toEqual([niina.student, ichiko.student, mitsue.student])
   })
 })
 

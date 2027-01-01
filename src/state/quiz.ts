@@ -1,5 +1,4 @@
 import type { StudentId, VoicedStudent } from '@/core/catalog'
-import { hasVoice } from '@/core/catalog'
 import { decodeChallenge, type Challenge } from '@/core/challenge'
 import { planChallenge } from '@/core/challengePlan'
 import {
@@ -14,7 +13,6 @@ import {
   challengeOf,
   goNext,
   judge,
-  missedStudents,
   phaseOf,
   resumeRound,
   scoreOf,
@@ -315,36 +313,6 @@ export const retryChallenge = async ({
   if (typeof decoded === 'object') {
     startChallenge(decoded.challenge, { code, trial })
   }
-}
-
-const modeOf = (question: Question): Mode =>
-  question.kind !== 'input' ? 'choice' : question.hints ? 'input' : 'blind'
-
-/** 間違えた生徒だけで、もう一度始める。答え方は元の回と同じにする。 */
-export const retryMissed = (round: Round): boolean => {
-  const roll = rollStore.get()
-  if (typeof roll === 'string') {
-    return false
-  }
-  const studentsOf = (ids: readonly StudentId[]) =>
-    ids.flatMap((id) => roll.byId.get(id) ?? []).filter(hasVoice)
-  const appeared = studentsOf(
-    round.questions.flatMap((question) => [
-      ...voicesOf(question).map(({ student }) => student),
-      ...(question.kind === 'choice' ? question.options : []),
-    ]),
-  )
-  const kinds = [...new Set(appeared.map(({ kind }) => kind))]
-  const targets = studentsOf(missedStudents(round))
-  return begin(
-    { kind: 'retry', kinds, of: challengeOf(round) },
-    draw({
-      mode: modeOf(round.questions[0]),
-      pool: roll.voiced.filter(({ kind }) => kinds.includes(kind)),
-      targets,
-      count: targets.length,
-    }),
-  )
 }
 
 /** 結果の画面を離れる。二度押しの 2 回目で、次のクイズを始めない。 */

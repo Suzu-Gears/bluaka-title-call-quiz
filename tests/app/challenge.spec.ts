@@ -224,7 +224,7 @@ test('組み合わせ: 途中で飛ばしても、選んだ生徒の正誤は記
   await press(page, 'スキップ')
   await expect(message(page)).toHaveText('不正解…')
   await goNext(page, '結果を見る')
-  await expect(page.getByRole('button', { name: '2人を復習' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('リザルト')
   const { records } = await readSaved(page, 'records')
   const tallies = Object.entries<{ correct: number }>(records.students)
   expect(tallies.filter(([, { correct }]) => correct === 1)).toEqual([

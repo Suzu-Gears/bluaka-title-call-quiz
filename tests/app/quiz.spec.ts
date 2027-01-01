@@ -47,7 +47,6 @@ test('4択: 1回遊んで、結果まで進む', async ({ page }) => {
   await expect(page.getByText('33%')).toBeVisible()
   await expect(page.getByText('達成: 最後まで回答する')).toBeAttached()
   await expect(page.getByText('未達成: 半分以上正解する')).toBeAttached()
-  await expect(page.getByRole('button', { name: '2人を復習' })).toBeVisible()
   expect(await countAnswers(page)).toBe(3)
 })
 
@@ -263,7 +262,6 @@ test('満点なら、ココナのはなまるが出る', async ({ page }) => {
     return document.documentElement.scrollWidth - innerWidth
   })
   expect(overflow).toBeLessThanOrEqual(0)
-  await expect(page.getByRole('button', { name: /人を復習/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     '任務',
     '正解した問題',
@@ -333,19 +331,6 @@ test('間違えた問題は、正解と自分の答えを並べて、聴き比�
     () => document.documentElement.scrollWidth - innerWidth,
   )
   expect(overflow).toBe(0)
-})
-
-test('間違えた生徒だけで、もう一度始められる', async ({ page }) => {
-  await openApp(page, { settings: { count: 2 } })
-  await start(page)
-  const first = await answerOf(page)
-  await press(page, 'スキップ')
-  await goNext(page)
-  await hit(page)
-  await goNext(page, '結果を見る')
-  await press(page, '1人を復習')
-  await expect(page.getByRole('banner')).toContainText('1 / 1')
-  expect(await answerOf(page)).toBe(first)
 })
 
 test('何回遊んでリストに戻っても、端末の「戻る」の履歴が増えない', async ({
@@ -811,7 +796,16 @@ test.describe('声が鳴らないとき', () => {
   test('前に鳴らせなかった声でも、次の問題では初めから試す', async ({
     page,
   }) => {
-    await openApp(page, { settings: { count: 1 } })
+    // 苦手の 1 人だけを出し、次のクイズでも同じ声にする
+    const weak = { correct: 0, wrong: 1, named: 0, streak: 0 }
+    await openApp(page, {
+      settings: { count: 1, drawMode: 'study', studyTargets: ['weak'] },
+      saved: {
+        'bluaka-title-call-quiz/records': {
+          records: { v: 3, epoch: 0, students: { 50001: weak } },
+        },
+      },
+    })
     await start(page)
     const name = await answerOf(page)
     await press(page, 'スキップ')
@@ -823,7 +817,10 @@ test.describe('声が鳴らないとき', () => {
       page.getByRole('alert').getByText('音声を再生できません'),
     ).toBeVisible()
     repair()
-    await press(page, '1人を復習')
+    await press(page, 'クイズ選択に戻る')
+    await settle(page)
+    await press(page, 'クイズ開始')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('クイズ')
     await expect(message(page)).toHaveText('このタイトルコールは誰？', {
       timeout: 200,
     })

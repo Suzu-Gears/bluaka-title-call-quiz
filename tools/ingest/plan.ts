@@ -1,6 +1,6 @@
 import type { StudentId } from '@/core/catalog'
 
-import { compose, filesToServe } from '../data/compose'
+import { filesToServe } from '../data/compose'
 import {
   formsOf,
   imageFile,

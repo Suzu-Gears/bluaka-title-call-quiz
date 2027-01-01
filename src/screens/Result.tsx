@@ -4,7 +4,6 @@ import { challengeUrl, decodeChallenge } from '@/core/challenge'
 import { draftOf } from '@/core/draft'
 import {
   challengeOf,
-  missedStudents,
   percentOf,
   resultOf,
   scoreOf,
@@ -24,7 +23,6 @@ import {
   leaveResult,
   PERFECT_VOICE,
   retryChallenge,
-  retryMissed,
 } from '@/state/quiz'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
@@ -103,7 +101,6 @@ export const Result = ({ round }: { round: Round }) => {
   const { correct, total } = scoreOf(round)
   const silent = round.questions.length - total
   const perfect = isPerfect(round)
-  const missed = missedStudents(round).length
   const challenge = challengeOf(round)
 
   const answered = answersOf(round, byId)
@@ -178,11 +175,6 @@ export const Result = ({ round }: { round: Round }) => {
                 mine: mineCard(answer),
               }))}
             />
-            <div className={css.buttons}>
-              <Button variant="plain" onClick={() => retryMissed(round)}>
-                {missed}人を復習
-              </Button>
-            </div>
           </Panel>
         )}
         {right.length > 0 && (
@@ -233,14 +225,12 @@ const ShareButtons = ({ round }: { round: Round }) => {
   const { byId } = useRoll()
   const editCopy = useEditCopy()
   const [sharing, setSharing] = useState(false)
-  const { questions, source } = round
   const { correct, total } = scoreOf(round)
   if (total === 0) {
     return null
   }
 
-  // 復習は、挑戦状の一部しか出していないので、ふつうの結果として渡す
-  const challenge = source.kind === 'challenge' ? source : undefined
+  const challenge = challengeOf(round)
   const perfect = isPerfect(round)
   const score = {
     correct,
@@ -302,7 +292,7 @@ const ShareButtons = ({ round }: { round: Round }) => {
             variant="plain"
             onClick={() => {
               if (!isJustMoved()) {
-                editCopy(draftOf(questions, byId), questions.length)
+                editCopy(draftOf(round.questions, byId), round.questions.length)
               }
             }}
           >
