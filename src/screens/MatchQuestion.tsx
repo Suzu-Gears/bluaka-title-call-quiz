@@ -68,10 +68,11 @@ export const MatchQuestion = ({ round, question }: Props) => {
     picks.map((pick, i) => (i === at ? id : pick))
 
   const press = (id: StudentId) => {
+    if (isJustMoved()) {
+      return
+    }
     if (answer) {
-      if (!isJustMoved()) {
-        hear(voices.findIndex(({ student }) => student.id === id))
-      }
+      hear(voices.findIndex(({ student }) => student.id === id))
       return
     }
     const at = picks.indexOf(id)

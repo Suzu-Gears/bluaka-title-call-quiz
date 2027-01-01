@@ -19,6 +19,7 @@ import { voiceStore } from '@/platform/voice'
 import type { Roll } from '@/state/catalog'
 import { placeStore } from '@/state/nav'
 import {
+  isJustMoved,
   isPerfect,
   leaveResult,
   PERFECT_VOICE,
@@ -296,7 +297,11 @@ const ShareButtons = ({ round }: { round: Round }) => {
         {!challenge && (
           <Button
             variant="plain"
-            onClick={() => editCopy(draftOf(questions, byId), questions.length)}
+            onClick={() => {
+              if (!isJustMoved()) {
+                editCopy(draftOf(questions, byId), questions.length)
+              }
+            }}
           >
             挑戦状にする
           </Button>
