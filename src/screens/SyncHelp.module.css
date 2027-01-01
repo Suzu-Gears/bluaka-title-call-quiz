@@ -4,9 +4,13 @@
     gap: 10px;
     padding-inline: 4px;
     line-height: 1.6;
-    /* 使えるブラウザでは、語の途中と、最後の 1〜2 字だけの行を避ける */
-    text-wrap: pretty;
-    word-break: auto-phrase;
+    /* 語の途中で折らない。折ってよい所には `<wbr>` を入れる */
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+
+  .help span {
+    display: inline-block;
   }
 
   .help > h3:not(:first-child) {
