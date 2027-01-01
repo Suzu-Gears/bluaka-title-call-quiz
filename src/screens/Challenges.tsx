@@ -10,7 +10,12 @@ import {
   openChallenge,
   type Arrival,
 } from '@/state/arrival'
-import { forgetReceived, madeStore, receivedStore } from '@/state/challenges'
+import {
+  addMade,
+  forgetReceived,
+  madeStore,
+  receivedStore,
+} from '@/state/challenges'
 import { go } from '@/state/nav'
 import { isUnfinished, roundStore, startChallenge } from '@/state/quiz'
 import { useStore } from '@/store'
@@ -26,7 +31,6 @@ import css from './Challenges.module.css'
 import { summaryOf, titleOf } from './labels'
 import { ResumeButton } from './ResumeButton'
 import { InviteWindow } from './ShareWindow'
-import { useEditCopy } from './useEditCopy'
 
 type Opened = Exclude<Arrival, string>
 
@@ -157,7 +161,6 @@ const ArrivalWindow = ({
   onShare: () => void
 }) => {
   const showToast = useToast()
-  const editCopy = useEditCopy()
   const round = useStore(roundStore)
   const { author, desc, q } = challenge
   const notes = [
@@ -217,7 +220,7 @@ const ArrivalWindow = ({
             variant="plain"
             onClick={() => {
               closeArrival()
-              editCopy(parseDraft(challenge), q.length)
+              go('maker', addMade(parseDraft(challenge)))
             }}
           >
             編集する

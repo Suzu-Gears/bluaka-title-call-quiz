@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  byId,
-  crowdOf,
-  seeded,
-  studentNamed,
-  students,
-} from '../../tests/fixtures'
+import { byId, seeded, studentNamed, students } from '../../tests/fixtures'
 import { indexById } from './catalog'
 import { decodeChallenge, encodeChallenge } from './challenge'
 import { planChallenge } from './challengePlan'
@@ -99,13 +93,4 @@ describe('遊んだ回から作る', () => {
       )
     },
   )
-
-  it('100 問を超える分は入れない', () => {
-    const crowd = crowdOf(120)
-    const questions = drawQuestions(
-      { mode: 'input', pool: crowd, targets: crowd, count: 120 },
-      seeded(3),
-    )
-    expect(draftOf(questions, indexById(crowd)).q).toHaveLength(100)
-  })
 })

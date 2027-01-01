@@ -185,7 +185,7 @@ export const Maker = () => {
           />
         </div>
 
-        <SectionHead>問題</SectionHead>
+        <SectionHead>問題（{max}問まで）</SectionHead>
         {quiz.q.length > 0 && (
           <ol className={css.questions}>
             {quiz.q.map((question, i) => {
