@@ -26,9 +26,6 @@ export interface Roll {
 
 export const rollStore = createStore<Roll | 'loading' | 'failed'>('loading')
 
-/** 出題中に届いた生徒データ。生徒の並びが途中で変わらないよう、終わるまで待つ。 */
-let waiting: Catalog | null = null
-
 const adopt = ({ builtAt, students }: Catalog) =>
   rollStore.set({
     builtAt,
@@ -37,14 +34,6 @@ const adopt = ({ builtAt, students }: Catalog) =>
     byId: indexById(students),
     names: indexNames(students),
   })
-
-/** 待たせていた生徒データがあれば入れ替える。 */
-export const adoptWaiting = (): void => {
-  if (waiting) {
-    adopt(waiting)
-    waiting = null
-  }
-}
 
 const fetchCatalog = async (): Promise<Catalog | null> => {
   try {
@@ -59,13 +48,13 @@ const fetchCatalog = async (): Promise<Catalog | null> => {
   }
 }
 
-/** 今の生徒データを取りに行く。取れなければ、手元のものを使い続ける。 */
+/**
+ * 今の生徒データを取りに行く。取れなければ、手元のものを使い続ける。
+ * 出題中に届いたら、生徒の並びが途中で変わらないよう、次に開くときから使う。
+ */
 export const refreshCatalog = async (isBusy: () => boolean): Promise<void> => {
-  const current = rollStore.get()
-  if (current === 'failed') {
-    rollStore.set('loading')
-  }
   const catalog = await fetchCatalog()
+  const current = rollStore.get()
   if (!catalog) {
     if (typeof current === 'string') {
       rollStore.set('failed')
@@ -73,12 +62,11 @@ export const refreshCatalog = async (isBusy: () => boolean): Promise<void> => {
     return
   }
   save('catalog', catalog)
-  if (typeof current !== 'string' && current.builtAt === catalog.builtAt) {
-    return
-  }
-  waiting = catalog
-  if (typeof rollStore.get() === 'string' || !isBusy()) {
-    adoptWaiting()
+  if (
+    typeof current === 'string' ||
+    (current.builtAt !== catalog.builtAt && !isBusy())
+  ) {
+    adopt(catalog)
   }
 }
 

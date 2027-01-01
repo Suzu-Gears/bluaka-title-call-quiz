@@ -17,57 +17,24 @@ const mutsue = student({
   ],
 })
 
-describe('読み', () => {
-  it('漢字の名前と衣装を、同じ表でかなにする', () => {
-    const readings = { 試験ハナコ: 'シケンハナコ', 水着: 'ミズギ' }
-    const data = dataOf(
-      [
-        student({ id: 1, name: '試験ハナコ' }),
-        student({ id: 2, name: 'ムツエ（水着）' }),
-        student({ id: 3, name: 'イチコ' }),
-      ],
-      { readings },
-    )
-    expect(studentsOf(data).map(({ reading }) => reading)).toEqual([
-      'シケンハナコ',
-      'ムツエ（ミズギ）',
-      undefined,
-    ])
-  })
-})
-
 describe('名前と声優の直し', () => {
-  it('改名した生徒は、前の名前でも引ける', () => {
-    const data = dataOf([student({ id: 1, formerNames: ['イチコ（旧）'] })])
-    expect(studentsOf(data)[0].formerNames).toEqual(['イチコ（旧）'])
-  })
-
-  it('名前を固定している間は、取得元の新しい名前を別名として持つ', () => {
-    const renamed = student({
-      id: 1,
-      name: 'イチコ社長',
-      formerNames: ['イチコ'],
-    })
-    const data = dataOf([renamed], {
+  it('手書きの設定の名前と声優を優先する', () => {
+    const data = dataOf([student({ id: 1, name: 'イチコ社長' })], {
       students: { 1: { name: 'イチコ', cv: '直した声優' } },
     })
     expect(studentsOf(data)[0]).toMatchObject({
       name: 'イチコ',
       cv: '直した声優',
-      formerNames: ['イチコ社長'],
     })
   })
 })
 
 describe('形態と Id', () => {
-  it('形態の Id と SchaleDB の新しい Id でも同じ生徒を引ける', () => {
-    const data = dataOf([mutsue], {
-      students: { 10143: { schaledbIds: [10999] } },
-    })
-    expect(studentsOf(data)[0]).toMatchObject({
+  it('形態の Id でも同じ生徒を引ける', () => {
+    expect(studentsOf(dataOf([mutsue]))[0]).toMatchObject({
       id: 10143,
       images: [10143, 10144],
-      otherIds: [10144, 10999],
+      otherIds: [10144],
     })
   })
 
@@ -128,13 +95,12 @@ describe('載せない・止める・外す', () => {
     expect(filesOf(data)).toEqual([])
   })
 
-  it('外した音声は出題しないが、更新前の PWA のために配る', () => {
+  it('外した音声は出題しない', () => {
     const data = dataOf([mutsue], {
       clips: { 'np0288_title.g1': { exclude: '同じ録音' } },
     })
     expect(studentsOf(data)[0].clips.map(({ ref }) => ref)).toEqual([
       'ch0355_title.g1',
     ])
-    expect(filesOf(data)).toContain('audio/10144/np0288_title.g1.mp3')
   })
 })

@@ -136,9 +136,6 @@ export const SyncWindow = ({ onClose }: Pick<WindowProps, 'onClose'>) => {
               />
             </dl>
           )}
-          {!passphrase && !ended && (
-            <p className={css.note}>ほかの端末と記録を同期できます。</p>
-          )}
           <p role="status" className={css.note} hidden={!note}>
             {note}
           </p>
@@ -276,13 +273,7 @@ const PassphraseWindow = ({
   return (
     <Window open title="同期コード" onClose={onClose} onHelp={onHelp}>
       <div className={css.window}>
-        <p>
-          ほかの端末で入力すると
-          <wbr />
-          記録が同期されます。
-          <br />
-          他人には教えないでください。
-        </p>
+        <p>他人には教えないでください。</p>
         {saved ? (
           <SecretField plain label="同期コード" value={shown} />
         ) : (

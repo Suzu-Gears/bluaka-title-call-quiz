@@ -8,10 +8,8 @@ import type { Question } from './round'
 const plan = (challenge: Challenge, seed = 1) =>
   planChallenge(challenge, students, seeded(seed))
 
-const planOne = (question: ChallengeQuestion, seed = 1) => {
-  const { questions, ...counts } = plan({ title: '', q: [question] }, seed)
-  return { question: questions[0], ...counts }
-}
+const planOne = (question: ChallengeQuestion, seed = 1) =>
+  plan({ title: '', q: [question] }, seed)[0]
 
 describe('今の生徒データで組む', () => {
   const ichiko = studentNamed('イチコ').id
@@ -27,10 +25,7 @@ describe('今の生徒データで組む', () => {
     const places = new Set<number>()
     const seen = new Set<number>()
     for (let seed = 0; seed < 40; seed++) {
-      const { question } = planOne(
-        { t: 'c', a: ichiko, o: [niina], r: 2 },
-        seed,
-      )
+      const question = planOne({ t: 'c', a: ichiko, o: [niina], r: 2 }, seed)
       const options = optionsOf(question)
       expect(new Set(options).size).toBe(4)
       expect(options).toEqual(expect.arrayContaining([ichiko, niina]))
@@ -45,41 +40,30 @@ describe('今の生徒データで組む', () => {
     for (let seed = 0; seed < 20; seed++) {
       expect(
         planOne({ t: 'i', a: itsuko, clip: 'cherino_title.g1' }, seed),
-      ).toMatchObject({
-        question: { voice: { clip: 'cherino_title.g1' }, hints: true },
-        replaced: 0,
-      })
+      ).toMatchObject({ voice: { clip: 'cherino_title.g1' }, hints: true })
     }
   })
 
   it('決まっていなければ、今の声が鳴る', () => {
     const now = { student: itsuko, clip: 'cherino_title.g2' }
     for (let seed = 0; seed < 20; seed++) {
-      expect(planOne({ t: 'i', a: itsuko }, seed)).toMatchObject({
-        question: { voice: now },
-      })
-      const { question } = planOne({ t: 'm', e: [ichiko, itsuko] }, seed)
+      expect(planOne({ t: 'i', a: itsuko }, seed)).toMatchObject({ voice: now })
+      const question = planOne({ t: 'm', e: [ichiko, itsuko] }, seed)
       expect(question.kind === 'match' && question.voices).toContainEqual(now)
     }
   })
 
-  it('いない誤答や無くなった音声は補い、数を知らせる', () => {
-    const { question, replaced } = planOne({
-      t: 'c',
-      a: ichiko,
-      o: [niina, 1, 2],
-    })
+  it('いない誤答や無くなった音声は補う', () => {
+    const question = planOne({ t: 'c', a: ichiko, o: [niina, 1, 2] })
     expect(optionsOf(question)).toHaveLength(4)
-    expect(replaced).toBe(1)
     const lostClip = { a: itsuko, clip: 'gone.g1' }
     const voice = { clip: 'cherino_title.g2' }
     expect(planOne({ t: 'i', lu: true, ...lostClip })).toMatchObject({
-      question: { voice, hints: false },
-      replaced: 1,
+      voice,
+      hints: false,
     })
     expect(planOne({ t: 'c', o: [niina], ...lostClip })).toMatchObject({
-      question: { voice },
-      replaced: 1,
+      voice,
     })
   })
 
@@ -91,15 +75,10 @@ describe('今の生徒データで組む', () => {
       { t: 'i', a: niina },
     ]
     for (let seed = 0; seed < 10; seed++) {
-      const { questions, ...counts } = planChallenge(
-        { title: '', q },
-        few,
-        seeded(seed),
-      )
+      const questions = planChallenge({ title: '', q }, few, seeded(seed))
       expect(questions.map((question) => optionsOf(question).sort())).toEqual([
         [ichiko, itsuko].sort(),
       ])
-      expect(counts).toEqual({ missing: 1, replaced: 1 })
     }
   })
 
@@ -108,13 +87,13 @@ describe('今の生徒データで組む', () => {
       { a: nanase, o: [60002, niina] },
       { a: ichiko, o: [nanase, 60002] },
     ]) {
-      const options = optionsOf(planOne({ t: 'c', a, o }).question)
+      const options = optionsOf(planOne({ t: 'c', a, o }))
       expect(options).toHaveLength(3)
       expect(new Set(options).size).toBe(3)
     }
   })
 
-  it('正解の生徒がいない問題は出さず、数を知らせる', () => {
+  it('正解の生徒がいない問題は出さない', () => {
     expect(
       plan({
         title: '',
@@ -125,14 +104,14 @@ describe('今の生徒データで組む', () => {
           { t: 'i', a: ichiko },
         ],
       }),
-    ).toMatchObject({ questions: [{ kind: 'input' }], missing: 3 })
+    ).toMatchObject([{ kind: 'input' }])
   })
 
   it('組み合わせは、声と札が同じ顔ぶれで、並びが違う', () => {
     const e = [ichiko, niina, itsuko]
     const orders = new Set<string>()
     for (let seed = 0; seed < 30; seed++) {
-      const { question } = planOne({ t: 'm', e }, seed)
+      const question = planOne({ t: 'm', e }, seed)
       if (question.kind !== 'match') {
         throw new Error('組み合わせではない')
       }
@@ -148,7 +127,7 @@ describe('今の生徒データで組む', () => {
     const ids = students.slice(0, 20).map(({ id }) => id)
     const q = ids.map((a) => ({ t: 'i' as const, a }))
     const order = (challenge: Challenge) =>
-      plan(challenge).questions.map((question) =>
+      plan(challenge).map((question) =>
         question.kind === 'input' ? question.voice.student : 0,
       )
     expect(order({ title: '', q })).toEqual(ids)

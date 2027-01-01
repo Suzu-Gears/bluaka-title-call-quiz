@@ -2,13 +2,10 @@ import type { StudentId } from '@/core/catalog'
 
 import {
   formsOf,
-  LEDGER_FILE,
-  OVERRIDES_FILE,
   parseFile,
   type Ledger,
   type StudentRecord,
 } from '../data/ledger'
-import { SITE } from '../data/published'
 import {
   applyChanges,
   idOf,
@@ -19,10 +16,11 @@ import {
 import type { Result } from './ingest'
 import { imageUrl } from './schale'
 
-/** 端末とビルドのログに出す文。前提を知らなくても、何をすればよいかが分かるように書く。 */
+/** 端末とビルドのログに出す文。直し方や断り方は README の 11 章にある。 */
 
 type ChangeOf<K extends Change['kind']> = Extract<Change, { kind: K }>
 
+const SITE = 'https://bluaka-title-call-quiz.pages.dev'
 const STUDENTS_URL = 'https://schaledb.com/data/jp/students.min.json'
 
 const ofKind = <K extends Change['kind']>(changes: Change[], kind: K) =>
@@ -33,17 +31,15 @@ const findStudent = (ledger: Ledger, id: StudentId) =>
 
 /** 1 つずつの変更を、元のデータの場所と一緒に書く。 */
 const detailsOf = (changes: Change[]): string[] => [
-  ...[
-    ...ofKind(changes, 'add').map(({ record }) => record),
-    ...ofKind(changes, 'edit'),
-  ].map(({ id, name, cv }) => `${name}（${id}、${cv}）`),
+  ...ofKind(changes, 'add').map(
+    ({ record: { id, name, cv } }) => `${name}（${id}、${cv}）`,
+  ),
   ...ofKind(changes, 'voice').map(({ clip, url }) => `${clip.file} ← ${url}`),
   ...ofKind(changes, 'confirm').map(({ file }) => file),
 ]
 
 const summaryOf = (ledger: Ledger, changes: Change[]): string => {
   const added = ofKind(changes, 'add').map(({ record }) => record)
-  const edits = ofKind(changes, 'edit')
   const confirms = ofKind(changes, 'confirm')
   const voiced = applyChanges(ledger, changes).students.filter(
     ({ id }) =>
@@ -57,12 +53,6 @@ const summaryOf = (ledger: Ledger, changes: Change[]): string => {
   return [
     ...phrase(added, 'を追加'),
     ...phrase(voiced, 'の音声を追加'),
-    ...phrase(edits.filter(needsReview), 'の名前か声優を更新'),
-    // 確かめなくてよいのは、変わった所を全部、手書きの設定で固定してあるときだけ
-    ...phrase(
-      edits.filter((edit) => !needsReview(edit)),
-      'の SchaleDB での名前か声優を記録（手書きの設定で固定してあるので、画面は変わらない）',
-    ),
     ...(confirms.length > 0
       ? [
           `音声 ${confirms.length} 本の MD5 を記録（同じ録音なので、画面は変わらない）`,
@@ -83,73 +73,10 @@ const sourcesOf = (
       return [`生徒データ ${STUDENTS_URL}`]
     case 'voice':
       return [
-        `${change.clip.from === 'wiki' ? '音声のある wiki のページ' : '音声'} ${change.url}`,
+        `${change.clip.from === 'wiki' ? '音声のある wiki のページ' : '音声'}（${parseFile(change.clip.file).ref}） ${change.url}`,
         ...(current?.clips ?? []).map(({ file }) => `今の音声 ${SITE}/${file}`),
       ]
   }
-}
-
-const effectOf = (
-  change: Reviewed,
-  current: StudentRecord | undefined,
-): string => {
-  if (change.kind === 'add') {
-    const { name, cv } = change.record
-    return `一覧に「${name}」（${cv}）が増える`
-  }
-  if (change.kind === 'edit') {
-    return `一覧とクイズで「${change.name}」（${change.cv}）になる`
-  }
-  const { ref, clipId } = parseFile(change.clip.file)
-  const known = (current?.clips ?? []).map(({ file }) => parseFile(file))
-  const previous = known.filter((clip) => clip.clipId === clipId).at(-1)
-  if (previous) {
-    return `出題には新しい音声（${ref}）が使われる。前の音声（${previous.ref}）も残るので、見分けられるように ${jsonLine('clips', previous.ref, { label: '初代' })} のように書く。声優が代わったのなら、前の声優の cv も書く`
-  }
-  return known.length > 0
-    ? `今の音声に加えて、${ref} も出題される`
-    : `${ref} が出題される`
-}
-
-const jsonLine = (section: string, key: string | number, value: object) =>
-  `"${section}" の中に "${key}": ${JSON.stringify(value)}`
-
-/** SchaleDB は、どの形態の声も 1 つ目の形態の下に載せる。ほかの形態の声なら、人が書く行。 */
-const ownersOf = (
-  change: Reviewed,
-  { forms = [] }: StudentRecord,
-): string[] => {
-  if (change.kind !== 'voice') {
-    return []
-  }
-  const { folder, ref } = parseFile(change.clip.file)
-  return forms
-    .filter((id) => id !== folder)
-    .map((id) => `${id} の声なら ${jsonLine('clips', ref, { owner: id })}`)
-}
-
-/** 次からも出さないために、overrides.json へ書く行。 */
-const refusalsOf = (
-  change: Reviewed,
-  current: StudentRecord | undefined,
-): string[] => {
-  if (change.kind === 'add') {
-    return [jsonLine('students', change.record.id, { skip: '載せない理由' })]
-  }
-  // まだ一覧にいない生徒なら、skip だけで音声も断れる
-  if (!current) {
-    return []
-  }
-  if (change.kind === 'voice') {
-    const { ref } = parseFile(change.clip.file)
-    return [jsonLine('clips', ref, { exclude: '使わない理由' })]
-  }
-  const { id, name, cv } = current
-  const fixed = {
-    ...(name !== change.name && { name }),
-    ...(cv !== change.cv && { cv }),
-  }
-  return [jsonLine('students', id, fixed)]
 }
 
 const section = (title: string, lines: string[]): string[] =>
@@ -162,12 +89,12 @@ const reviewLines = (ledger: Ledger, reviewed: Reviewed[]): string[] => {
   const after = applyChanges(ledger, reviewed)
   return [...new Set(reviewed.map(idOf))].flatMap((id) => {
     const current = findStudent(ledger, id)
-    const student = current ?? findStudent(after, id)!
+    const { name } = current ?? findStudent(after, id)!
     const changes = reviewed.filter((change) => idOf(change) === id)
     const labeled = (label: string, lines: string[]) =>
       [...new Set(lines)].map((line) => `  ${label}: ${line}`)
     return [
-      `${id} ${student.name}`,
+      `${id} ${name}`,
       ...labeled(
         '確かめること',
         changes.flatMap(({ review }) => review),
@@ -176,50 +103,25 @@ const reviewLines = (ledger: Ledger, reviewed: Reviewed[]): string[] => {
         '開いて確かめる',
         changes.flatMap((change) => sourcesOf(change, current)),
       ),
-      ...labeled(
-        '足すと',
-        changes.map((change) => effectOf(change, current)),
-      ),
-      ...labeled(
-        '声の主',
-        changes.flatMap((change) => ownersOf(change, student)),
-      ),
-      ...labeled(
-        '次からも出さないなら',
-        changes.flatMap((change) => refusalsOf(change, current)),
-      ),
     ]
   })
 }
 
-/** 見つかったことの全部。others は、一覧には入らず R2 に置くだけのファイル。 */
+/** 見つかったことの全部。 */
 export const describeResult = (
   ledger: Ledger,
   { changes, notes, troubles }: Result,
-  others: string[] = [],
 ): string => {
   const ready = changes.filter((change) => !needsReview(change))
   const reviewed = changes.filter(needsReview)
-  const needsEdit = reviewed.length > 0 || troubles.length > 0
   return [
     ...section(`足すもの: ${summaryOf(ledger, ready)}`, detailsOf(ready)),
-    ...section('R2 に置くだけのもの', others),
     ...section(
       '確かめてから足すもの',
       reviewLines(applyChanges(ledger, ready), reviewed),
     ),
     ...section('見てほしいこと', troubles),
     ...section('ほかに分かったこと', notes),
-    ...(needsEdit
-      ? section(
-          '書く所（npm run data:edit で直す。次のデプロイでサイトに出る）',
-          [
-            OVERRIDES_FILE,
-            `${LEDGER_FILE}（students.json と書いてあるものだけ）`,
-            'students["10158"].cv は、"students" の中に "10158": {"cv":"…"} と書くという意味',
-          ],
-        )
-      : []),
-    ...(changes.length + others.length === 0 ? ['足すものはありません'] : []),
+    ...(changes.length === 0 ? ['足すものはありません'] : []),
   ].join('\n\n')
 }

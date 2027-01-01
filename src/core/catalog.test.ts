@@ -9,12 +9,12 @@ import {
   type Student,
 } from './catalog'
 
-it('五十音順は、漢字の名前を読みで並べ、同じキャラは実装順にする', () => {
+it('五十音順は、漢字の名前を最後に並べ、同じキャラは実装順にする', () => {
   const names = sortByName(catalog.students).map(({ name }) => name)
   expect(names.slice(0, 3)).toEqual(['アオイロ', 'イチコ', 'イツコ'])
-  const around = (name: string) =>
-    [-1, 1].map((step) => names[names.indexOf(name) + step][0])
-  expect(around('試験ハナコ')).toEqual(['サ', 'ト'])
+  expect(names.slice(-4).sort()).toEqual(
+    ['仮名三郎', '架空太郎', '見本次郎', '試験ハナコ'].sort(),
+  )
   // 五十音なら（ドレス）が先になる
   expect(names.indexOf('ムツエ（水着）')).toBeLessThan(
     names.indexOf('ムツエ（ドレス）'),
@@ -29,7 +29,7 @@ it('五十音順では、濁点の付く字も、付かない字と同じ所に�
   expect(sortByName([shin, jiko])).toEqual([jiko, shin])
 })
 
-it('形態の Id や以前の Id からも引ける', () => {
+it('形態の Id からも引ける', () => {
   expect(byId.get(60002)).toBe(studentNamed('ナナセ（夜会）'))
   expect(byId.get(1)).toBeUndefined()
 
@@ -39,7 +39,7 @@ it('形態の Id や以前の Id からも引ける', () => {
   }
   const mixed = indexById([studentNamed('ヨツバ'), renamed])
   expect(mixed.get(9)).toBe(renamed)
-  // 今の Id が、ほかの生徒の以前の Id より優先
+  // 自分の Id が、ほかの生徒の形態の Id より優先
   expect(mixed.get(studentNamed('ヨツバ').id)?.name).toBe('ヨツバ')
 })
 

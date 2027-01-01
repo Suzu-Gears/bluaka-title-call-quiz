@@ -1,10 +1,9 @@
-import { mkdir, readdir, rm, rmdir, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 import type { Catalog } from '@/core/catalog'
 
 import { compose, filesToServe } from './compose'
-import { toEntries } from './final'
 import type { Data } from './ledger'
 import { md5 } from './md5'
 import { folderMedia, openMedia, type Media } from './media'
@@ -19,23 +18,6 @@ import { openStore } from './store'
 const write = async (path: string, content: Uint8Array | string) => {
   await mkdir(dirname(path), { recursive: true })
   await writeFile(path, content)
-}
-
-/** wanted に無いファイルと、空になったフォルダを消す。 */
-const prune = async (root: string, folder: string, wanted: Set<string>) => {
-  const entries = await readdir(join(root, folder), { withFileTypes: true })
-  for (const entry of entries) {
-    const path = `${folder}/${entry.name}`
-    if (entry.isDirectory()) {
-      await prune(root, path, wanted)
-    } else if (!wanted.has(path)) {
-      await rm(join(root, path))
-    }
-  }
-  const left = await readdir(join(root, folder))
-  if (left.length === 0) {
-    await rmdir(join(root, folder))
-  }
 }
 
 export const build = async (
@@ -66,18 +48,12 @@ export const build = async (
     await write(join(publicDir, file), bytes)
   })
 
-  for (const folder of ['audio', 'image']) {
-    await mkdir(join(publicDir, folder), { recursive: true })
-    await prune(publicDir, folder, new Set(files))
+  const catalog: Catalog = {
+    schema: 1,
+    builtAt,
+    students: compose(ledger, overrides),
   }
-  const students = compose(ledger, overrides)
-  const catalog: Catalog = { schema: 1, builtAt, students }
   await write(join(publicDir, 'data/catalog.json'), JSON.stringify(catalog))
-  const final = { schemaVersion: 2, builtAt, entries: toEntries(students) }
-  await write(
-    join(publicDir, 'data/final.json'),
-    JSON.stringify(final, null, 2),
-  )
   return { files: files.length, fetched: stale.length }
 }
 

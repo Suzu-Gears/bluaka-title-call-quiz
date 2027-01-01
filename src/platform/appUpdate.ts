@@ -41,12 +41,10 @@ const isReachable = async (): Promise<boolean> => {
 
 /**
  * キャッシュを消して、アプリを取り直す。通信できないときに消すと、次から
- * 開けなくなるので、何もせずに false を返す。確かめている間にやめたときも同じ。
+ * 開けなくなるので、何もせずに false を返す。
  */
-export const clearCaches = async (
-  isCancelled = () => false,
-): Promise<boolean> => {
-  if (!(await isReachable()) || isCancelled()) {
+export const clearCaches = async (): Promise<boolean> => {
+  if (!(await isReachable())) {
     return false
   }
   await appUpdater.clearCaches()

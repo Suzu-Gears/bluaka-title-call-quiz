@@ -94,20 +94,6 @@ describe('wiki の音声', () => {
     ])
   })
 
-  it('手書きの設定に書いた名前のページの音声を使う', async () => {
-    world.describe(YAEKO.id, { name: 'YaekoBand', ogg: ogg() })
-    const first = await world.ingest()
-    expect(first.troubles).toEqual([expect.stringContaining('この生徒の wiki')])
-
-    world.accept(first.ready)
-    world.data.overrides.students[YAEKO.id] = { wiki: 'YaekoBand' }
-    const { ready, troubles } = await world.ingest()
-    expect(summarize(ready)).toEqual([
-      '音声 audio/10156/ch0358_title.g1.mp3 wiki',
-    ])
-    expect(troubles).toEqual([])
-  })
-
   it('変換の結果だけが違う音声が置いてあれば、それを使う', async () => {
     world.describe(YAEKO.id, { name: 'Yaeko', ogg: ogg() })
     world.stored.set('audio/10156/ch0358_title.g1.mp3', sound(YAEKO.id))
@@ -117,30 +103,6 @@ describe('wiki の音声', () => {
       '音声 audio/10156/ch0358_title.g1.mp3 wiki',
     ])
     expect(world.placed).toEqual(['image/10156.webp'])
-  })
-
-  it('断った後で SchaleDB に別の録音が載ったら、人が見る', async () => {
-    world.describe(YAEKO.id, { name: 'Yaeko', ogg: ogg() })
-    await world.ingest()
-    world.data.overrides.clips['ch0358_title.g1'] = { exclude: '別の台詞' }
-    world.sing(YAEKO.id, 'ch0358_title', sound(777))
-    const { reviewed } = await world.ingest()
-    expect(summarize(reviewed)).toEqual([
-      '音声 audio/10156/ch0358_title.g2.mp3 schaledb',
-    ])
-  })
-
-  it('断った録音が、後から SchaleDB に別の名前で載っても、人が見る', async () => {
-    world.describe(YAEKO.id, { name: 'Yaeko', ogg: ogg() })
-    const [added] = (await world.ingest()).changes
-    world.accept([added])
-    world.data.overrides.clips['ch0358_title.g1'] = { exclude: '別の台詞' }
-    world.sing(YAEKO.id, 'yaeko_title', sound(YAEKO.id))
-    const { ready, reviewed } = await world.ingest()
-    expect(ready).toEqual([])
-    expect(reviewed[0].review).toEqual([
-      expect.stringContaining('ch0358_title.g1'),
-    ])
   })
 
   it('出題から外した音声と同じ録音が別の名前で載ったら、人が見る', async () => {
@@ -222,27 +184,13 @@ describe('録り直し', () => {
     expect(world.placed).toEqual([])
   })
 
-  it('断ったら出ない。断った録音も置き、同じ名前の別の録音とは見分ける', async () => {
+  it('断ったら出ず、R2 にも置かない', async () => {
     world.sing(10000, 'ichiko_title', rerecorded())
     world.data.overrides.clips['ichiko_title.g2'] = {
       exclude: '雑音が入っている',
     }
-    // 断ってから日があくと、同じ名前で正しい録音に替わっていることがある
-    const refused = await world.ingest()
-    expect(refused.changes).toEqual([])
-    expect(refused.troubles).toEqual([
-      expect.stringMatching(
-        /ichiko_title\.g2 は断ってある.*https:.*ichiko_title\.mp3/,
-      ),
-    ])
-    expect(world.placed).toEqual([G2])
     expect(await world.ingest()).toMatchObject({ changes: [], troubles: [] })
-    expect(world.placed).toEqual([G2])
-
-    world.sing(10000, 'ichiko_title', sound(778))
-    expect(summarize((await world.ingest()).reviewed)).toEqual([
-      '音声 audio/10000/ichiko_title.g3.mp3 schaledb',
-    ])
+    expect(world.placed).toEqual([])
   })
 
   it('確かめられない音声があれば、何本かをまとめて知らせ、残りは確かめる', async () => {

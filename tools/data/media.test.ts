@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { md5 } from './md5'
-import { bucketMedia, folderMedia, previewMedia, type Media } from './media'
+import { bucketMedia, folderMedia, type Media } from './media'
 import { openBucket } from './r2'
 
 const VOICE = 'audio/10000/ichiko_title.g1.mp3'
@@ -22,41 +22,11 @@ afterEach(() => rm(root, { recursive: true }))
 describe('フォルダ', () => {
   it('決まった形の名前だけを、中身の MD5 と一緒に並べる', async () => {
     const media = folderMedia(root)
-    await media.put(VOICE, bytes)
+    await mkdir(join(root, 'audio/10000'), { recursive: true })
+    await writeFile(join(root, VOICE), bytes)
     await writeFile(join(root, 'audio/10000/.DS_Store'), '')
     await writeFile(join(root, 'index.json'), '{}')
     expect(await media.list()).toEqual(new Map([[VOICE, md5(bytes)]]))
-  })
-
-  it('上書きしない', async () => {
-    const media = folderMedia(root)
-    await media.put(VOICE, bytes)
-    await expect(media.put(VOICE, Buffer.from('別の音声'))).rejects.toThrow()
-    expect(await media.get(VOICE)).toEqual(bytes)
-  })
-
-  it('フォルダの外や、決まった形でない名前には置かない', async () => {
-    const media = folderMedia(root)
-    for (const file of ['../a.mp3', 'audio/10000/../../a.g1.mp3', 'meta/a']) {
-      await expect(media.put(file, bytes)).rejects.toThrow('置けない名前')
-    }
-  })
-})
-
-describe('試すときの置き場所', () => {
-  let original: Media
-  let preview: Media
-  beforeEach(async () => {
-    original = folderMedia(join(root, 'original'))
-    preview = previewMedia(original, join(root, 'preview'))
-    await original.put(VOICE, bytes)
-  })
-
-  it('置いたものはフォルダに出て読め、元の置き場所は変わらない', async () => {
-    await preview.put(NEW_VOICE, Buffer.from('新しい音声'))
-    expect(String(await preview.get(VOICE))).toBe('音声')
-    expect(String(await preview.get(NEW_VOICE))).toBe('新しい音声')
-    expect([...(await original.list()).keys()]).toEqual([VOICE])
   })
 })
 
@@ -127,12 +97,14 @@ describe('R2', () => {
       'if-none-match': '*',
       'content-type': 'audio/mpeg',
     })
-    await expect(media.put(VOICE, Buffer.from('別の音声'))).rejects.toThrow()
+    await expect(media.put(VOICE, bytes)).rejects.toThrow()
   })
 
-  it('同じ中身が先に置いてあれば、置けたことにする', async () => {
-    await media.put(VOICE, bytes)
-    expect(puts).toHaveLength(1)
+  it('決まった形でない名前には置かない', async () => {
+    for (const file of ['../a.mp3', 'audio/10000/../../a.g1.mp3', 'meta/a']) {
+      await expect(media.put(file, bytes)).rejects.toThrow('置けない名前')
+    }
+    expect(puts).toEqual([])
   })
 })
 

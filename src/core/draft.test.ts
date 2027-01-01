@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  byId,
-  crowdOf,
-  seeded,
-  studentNamed,
-  students,
-} from '../../tests/fixtures'
-import { indexById } from './catalog'
+import { byId, seeded, studentNamed, students } from '../../tests/fixtures'
 import { decodeChallenge, encodeChallenge } from './challenge'
 import { planChallenge } from './challengePlan'
 import {
@@ -78,7 +71,7 @@ describe('遊んだ回から作る', () => {
       throw new Error(decoded)
     }
     expect(decoded.unreadable).toBe(0)
-    return planChallenge(decoded.challenge, students, seeded(9)).questions
+    return planChallenge(decoded.challenge, students, seeded(9))
   }
 
   /** 並びは毎回変わるので、顔ぶれで比べる。 */
@@ -99,13 +92,4 @@ describe('遊んだ回から作る', () => {
       )
     },
   )
-
-  it('100 問を超える分は入れない', () => {
-    const crowd = crowdOf(120)
-    const questions = drawQuestions(
-      { mode: 'input', pool: crowd, targets: crowd, count: 120 },
-      seeded(3),
-    )
-    expect(draftOf(questions, indexById(crowd)).q).toHaveLength(100)
-  })
 })

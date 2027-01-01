@@ -83,7 +83,7 @@ export const Roster = ({ tools, search, cards, order }: Props) => {
           cards
         ) : (
           <p role="status" className={css.empty}>
-            当てはまる生徒がいません
+            条件に該当する生徒がいません
           </p>
         )}
       </div>

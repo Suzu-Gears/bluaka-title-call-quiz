@@ -111,14 +111,12 @@ export const resetRecords = (): void => {
 
 /**
  * 生徒データがそろったときと、入れ替わったときに呼ぶ。
- * 2.x の記録も合わせる。旧版でまだ遊んでいる間は増えるので、起動のたびに読む。
+ * 2.x の記録も合わせる。
  */
 export const openRecords = (names: NameIndex): void => {
   const saved = read()
   const legacy = readLegacy(readOld('proficiency.v1'), names.find)
-  const records = legacy
-    ? mergeRecords(saved.records, legacy.records)
-    : saved.records
+  const records = legacy ? mergeRecords(saved.records, legacy) : saved.records
   write(isSameJson(records, saved.records) ? saved : { records, synced: false })
 }
 

@@ -55,10 +55,7 @@ def data_strings() -> list[str]:
 def screen_text() -> str:
     """画面のコードから、コメントと試験を除いた文字列。"""
     text = (ROOT / 'index.html').read_text(encoding='utf-8')
-    # src/parts は開発用の部品一覧で、公開する画面には出ない
     for path in sorted((ROOT / 'src').rglob('*')):
-        if 'parts' in path.parts:
-            continue
         if path.suffix in {'.ts', '.tsx'} and '.test.' not in path.name:
             source = path.read_text(encoding='utf-8')
             source = re.sub(r'/\*.*?\*/', '', source, flags=re.S)
@@ -139,9 +136,6 @@ def main() -> None:
     css.append(font_face(f'./{path.name}', core))
     (CORE_DIR / 'fonts.css').write_text('\n'.join(css), encoding='utf-8')
     print(f'最初に読む分: {len(core)} 字, {path.stat().st_size:,} bytes')
-
-    # 2.x の画面が読む名前。まだ更新していない端末のために配る
-    shutil.copy(path, BLOCKS_DIR / 'kosugi-maru-core.woff2')
 
 
 if __name__ == '__main__':

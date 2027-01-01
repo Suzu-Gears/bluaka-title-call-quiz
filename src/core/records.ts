@@ -1,9 +1,8 @@
 import type { StudentId } from './catalog'
 import { isObject, toCount } from './json'
-import { sumSheets } from './recordsV2'
 
 /**
- * 回答の記録。生徒ごとに 4 つの数を持つ。
+ * 回答の記録。生徒ごとに 3 つの数を持つ。
  *
  * 2 つの記録を合わせるときは、生徒ごとに、それぞれの数の多い方を採る（streak だけは
  * largerTally を参照）。何度、どの順で合わせても結果が変わらないので、送った返事が届かなくても、もう一度合わせればよい。
@@ -16,8 +15,6 @@ import { sumSheets } from './recordsV2'
 export interface Tally {
   correct: number
   wrong: number
-  /** correct のうち、名前の入力で正解した数。 */
-  named: number
   /** 最後の不正解の後に、続けて正解した数。CLEAR_STREAK で止める。 */
   streak: number
 }
@@ -37,7 +34,7 @@ export interface Records {
 /** この数だけ続けて正解すると「苦手」から外れる。 */
 export const CLEAR_STREAK = 2
 
-const NO_ANSWERS: Tally = { correct: 0, wrong: 0, named: 0, streak: 0 }
+const NO_ANSWERS: Tally = { correct: 0, wrong: 0, streak: 0 }
 
 export const emptyRecords = (epoch = 0): Records => ({
   v: 3,
@@ -50,7 +47,6 @@ export const emptyRecords = (epoch = 0): Records => ({
 const largerTally = (a: Tally, b: Tally): Tally => ({
   correct: Math.max(a.correct, b.correct),
   wrong: Math.max(a.wrong, b.wrong),
-  named: Math.max(a.named, b.named),
   // 不正解の多い方が、後の回答まで知っている
   streak:
     a.wrong === b.wrong
@@ -85,11 +81,9 @@ export type Totals = ReadonlyMap<StudentId, Tally>
 export const totalsOf = ({ students }: Records): Totals =>
   new Map(Object.entries(students).map(([id, tally]) => [Number(id), tally]))
 
-/** まだ正解していない → 攻略済み（1回でも正解）→ 完全攻略（名前の入力で正解）。 */
-export type Mastery = 'none' | 'cleared' | 'mastered'
-
-export const masteryOf = (tally: Tally = NO_ANSWERS): Mastery =>
-  tally.correct === 0 ? 'none' : tally.named === 0 ? 'cleared' : 'mastered'
+/** 1 回でも正解した。 */
+export const isCleared = ({ correct }: Tally = NO_ANSWERS): boolean =>
+  correct > 0
 
 /** 間違えた後で、まだ続けて正解していない。 */
 export const isWeak = ({ wrong, streak }: Tally = NO_ANSWERS): boolean =>
@@ -101,20 +95,18 @@ export type StudyTarget = 'uncleared' | 'weak'
 export const needsStudy = (
   tally: Tally | undefined,
   target: StudyTarget,
-): boolean => (target === 'weak' ? isWeak(tally) : masteryOf(tally) === 'none')
+): boolean => (target === 'weak' ? isWeak(tally) : !isCleared(tally))
 
 /* ---- 書き足す ---- */
 
 export interface NewAnswer {
   student: StudentId
   ok: boolean
-  /** 名前の入力で答えた。 */
-  named: boolean
 }
 
 export const addAnswer = (
   records: Records,
-  { student, ok, named }: NewAnswer,
+  { student, ok }: NewAnswer,
 ): Records => {
   const tally = records.students[student] ?? NO_ANSWERS
   return {
@@ -124,7 +116,6 @@ export const addAnswer = (
       [student]: {
         correct: tally.correct + Number(ok),
         wrong: tally.wrong + Number(!ok),
-        named: tally.named + Number(ok && named),
         streak: ok ? Math.min(tally.streak + 1, CLEAR_STREAK) : 0,
       },
     },
@@ -141,11 +132,8 @@ const parseTallies = (raw: Record<string, unknown>): Tallies =>
       }
       const correct = toCount(tally.correct)
       const wrong = toCount(tally.wrong)
-      const named = Math.min(toCount(tally.named), correct)
       const streak = Math.min(toCount(tally.streak), CLEAR_STREAK)
-      return correct + wrong > 0
-        ? [[id, { correct, wrong, named, streak }]]
-        : []
+      return correct + wrong > 0 ? [[id, { correct, wrong, streak }]] : []
     }),
   )
 
@@ -160,13 +148,7 @@ export const parseRecords = (raw: unknown): Records | 'newer' | 'broken' => {
   if (raw.v > 3) {
     return 'newer'
   }
-  const students =
-    raw.v === 3
-      ? raw.students
-      : raw.v === 2 && isObject(raw.sheets)
-        ? sumSheets(raw.sheets)
-        : null
-  return isObject(students)
-    ? { v: 3, epoch: toCount(raw.epoch), students: parseTallies(students) }
+  return raw.v === 3 && isObject(raw.students)
+    ? { v: 3, epoch: toCount(raw.epoch), students: parseTallies(raw.students) }
     : 'broken'
 }

@@ -31,13 +31,6 @@
     isolation: isolate;
   }
 
-  /* 拡大表示で 2 列が入らないとき。左の列が画面の外に切れるのを防ぐ */
-  @media (max-width: 259px) {
-    .grid {
-      grid-template-columns: calc(var(--image-w) + var(--pad));
-    }
-  }
-
   /* 低い画面では、声の板が 58px になる */
   @media (max-height: 700px) {
     .grid {

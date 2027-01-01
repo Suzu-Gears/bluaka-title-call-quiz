@@ -11,20 +11,13 @@
     box-shadow: var(--ba-sh-rim);
     color: var(--ba-ink);
     text-align: left;
-    text-decoration: none;
     transition: transform var(--ba-t-press);
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .row:active:not(:disabled) {
-    filter: brightness(0.96);
   }
 
   /* 幅が広いので、縮みはほかの部品より小さくする */
-  @media (prefers-reduced-motion: no-preference) {
-    .row:active:not(:disabled) {
-      transform: scale(0.98);
-    }
+  .row:active {
+    transform: scale(0.98);
+    filter: brightness(0.96);
   }
 
   .title,
@@ -56,14 +49,5 @@
   .arrow {
     flex: none;
     color: var(--ba-blue);
-  }
-
-  .row:disabled {
-    background: var(--ba-off);
-    color: var(--ba-off-ink);
-  }
-
-  .row:disabled .arrow {
-    visibility: hidden;
   }
 }

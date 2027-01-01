@@ -13,8 +13,4 @@
   .button:focus-visible {
     outline-offset: 2px;
   }
-
-  .button:is(:disabled, [aria-disabled='true']) {
-    color: var(--ba-line-strong);
-  }
 }

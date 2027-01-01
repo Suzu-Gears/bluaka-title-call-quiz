@@ -62,12 +62,6 @@ describe('音声があるとき', () => {
     })
     expect(await findTitleCall(web, nanase, TODAY)).not.toBeNull()
   })
-
-  it('手書きの設定に書いた名前があれば、それで探す', async () => {
-    const web = webOf({ [PAGE]: page(withVoice), [AUDIO]: ogg })
-    const student = { ...yotsuba, english: '', wiki: 'Kokono (Magical)' }
-    expect(await findTitleCall(web, student, TODAY)).not.toBeNull()
-  })
 })
 
 describe('まだ無いとき', () => {
@@ -110,7 +104,7 @@ describe('読めなかったとき', () => {
     for (const english of ['Kokono (Magical)', '']) {
       await expectUnreadable(
         findTitleCall(web, { ...yotsuba, english }, TODAY),
-        'overrides.json',
+        '見つかりません',
       )
     }
   })

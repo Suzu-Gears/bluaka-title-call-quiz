@@ -11,19 +11,6 @@ export const useRoll = (): Roll => {
   return roll
 }
 
-/** この声のファイルの、声の主とその声。 */
-export const speakerOf = (
-  { students }: Roll,
-  file: string,
-): { student: Student; clip: Clip } | undefined => {
-  for (const student of students) {
-    const clip = student.clips.find((clip) => clip.file === file)
-    if (clip) {
-      return { student, clip }
-    }
-  }
-}
-
 /** 声優。「初代 CV.○○」のように、声が複数ある生徒ではどれかも示す。 */
 export const creditOf = ({ cv }: Student, clip: Clip): string =>
   [clip.label, `CV.${clip.cv ?? cv}`].filter(Boolean).join(' ')

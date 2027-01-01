@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { crowdOf } from '../fixtures/students'
 import {
   answerOf,
   breakVoices,
@@ -47,7 +46,6 @@ test('4択: 1回遊んで、結果まで進む', async ({ page }) => {
   await expect(page.getByText('33%')).toBeVisible()
   await expect(page.getByText('達成: 最後まで回答する')).toBeAttached()
   await expect(page.getByText('未達成: 半分以上正解する')).toBeAttached()
-  await expect(page.getByRole('button', { name: '2人を復習' })).toBeVisible()
   expect(await countAnswers(page)).toBe(3)
 })
 
@@ -128,10 +126,14 @@ test('答え合わせの後に押すと、その生徒の声を聴ける。記�
 }) => {
   await openApp(page, { settings: { count: 1 } })
   await start(page)
-  await choices(page).nth(0).click()
-  await page.waitForTimeout(900)
-  await choices(page).nth(1).click()
-  await expect(page.getByRole('button', { name: '停止' })).toBeVisible()
+  await hit(page)
+  await settle(page)
+  const asked = page.waitForRequest('**/audio/**')
+  await choices(page)
+    .filter({ hasNotText: await answerOf(page) })
+    .first()
+    .click()
+  await asked
   expect(await countAnswers(page)).toBe(1)
 })
 
@@ -206,20 +208,6 @@ test('Enter を押し続けても、答え合わせを飛ばさない', async ({
   await expect(page.getByRole('banner')).toContainText('2 / 2')
 })
 
-test('聴き比べている間は、その生徒の名前と声優を出す', async ({ page }) => {
-  await openApp(page, { settings: { count: 1 } })
-  await start(page)
-  await hit(page)
-  await settle(page)
-  const other = choices(page)
-    .filter({ hasNotText: await answerOf(page) })
-    .first()
-  const name = (await other.textContent())!
-  await other.click()
-  await expect(message(page)).toContainText(`${name} `)
-  await expect(message(page)).not.toContainText('正解！')
-})
-
 test('出題中に戻ると確かめ、中断しても続きから再開できる', async ({ page }) => {
   await openApp(page, { settings: { count: 2 } })
   await start(page)
@@ -263,7 +251,6 @@ test('満点なら、ココナのはなまるが出る', async ({ page }) => {
     return document.documentElement.scrollWidth - innerWidth
   })
   expect(overflow).toBeLessThanOrEqual(0)
-  await expect(page.getByRole('button', { name: /人を復習/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     '任務',
     '正解した問題',
@@ -333,19 +320,6 @@ test('間違えた問題は、正解と自分の答えを並べて、聴き比�
     () => document.documentElement.scrollWidth - innerWidth,
   )
   expect(overflow).toBe(0)
-})
-
-test('間違えた生徒だけで、もう一度始められる', async ({ page }) => {
-  await openApp(page, { settings: { count: 2 } })
-  await start(page)
-  const first = await answerOf(page)
-  await press(page, 'スキップ')
-  await goNext(page)
-  await hit(page)
-  await goNext(page, '結果を見る')
-  await press(page, '1人を復習')
-  await expect(page.getByRole('banner')).toContainText('1 / 1')
-  expect(await answerOf(page)).toBe(first)
 })
 
 test('何回遊んでリストに戻っても、端末の「戻る」の履歴が増えない', async ({
@@ -432,53 +406,6 @@ test.describe('名前入力', () => {
     await expect(page.getByRole('combobox')).toHaveValue('')
   })
 
-  for (const [width, most] of [
-    [375, 1],
-    [360, 2],
-    [320, 2],
-    [300, 2],
-  ]) {
-    test(`長い衣装名の候補も、写真の横に ${most} 行までで収まる(幅 ${width}px)`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 812 })
-      await openApp(page, {
-        settings: { mode: 'input' },
-        students: crowdOf(5)
-          .slice(0, 5)
-          .map((student, i) => ({
-            ...student,
-            kind: 'normal',
-            name: `ナナ${'アイウエオ'[i]}（バニーガール）`,
-          })),
-      })
-      await start(page)
-      await page.getByRole('combobox').fill('バニーガール')
-      const options = page.getByRole('option')
-      await expect(options.first()).toBeVisible()
-      const rows = await options.evaluateAll((rows) =>
-        rows.map((row) => {
-          const name = document.createRange()
-          name.selectNodeContents(row.lastChild!)
-          const tops = [...name.getClientRects()].map(({ top }) => top)
-          const box = row.getBoundingClientRect()
-          const photo = row.firstElementChild!.getBoundingClientRect()
-          return {
-            height: box.height,
-            lines: new Set(tops.map((top) => Math.round(top))).size,
-            photoFits: photo.top > box.top && photo.bottom < box.bottom,
-            nameFits: row.scrollWidth <= row.clientWidth,
-          }
-        }),
-      )
-      expect(rows.length).toBeGreaterThan(3)
-      for (const { lines, ...row } of rows) {
-        expect(row).toEqual({ height: 48, photoFits: true, nameFits: true })
-        expect(lines).toBeLessThanOrEqual(most)
-      }
-    })
-  }
-
   test('結果に、打った名前の生徒を並べる', async ({ page }) => {
     await openApp(page, { settings: { mode: 'input', count: 1 } })
     await start(page)
@@ -539,17 +466,6 @@ test.describe('つづきから', () => {
     expect(await countAnswers(page)).toBe(1)
   })
 
-  test('別のタブで進むと、こちらも同じ所へ進む', async ({ page, context }) => {
-    await openApp(page, { settings: { count: 3 } })
-    await start(page)
-    const other = await context.newPage()
-    await openApp(other)
-    await press(other, 'クイズ')
-    await press(other, 'つづける')
-    await press(page, 'スキップ')
-    await expect(message(other)).toContainText('不正解…')
-  })
-
   test('2つのタブで同じ問題に答えても、記録は1回だけ増える', async ({
     page,
     context,
@@ -557,10 +473,6 @@ test.describe('つづきから', () => {
     await openApp(page, { settings: { count: 3 } })
     await start(page)
     const other = await context.newPage()
-    // 進んだことがまだ伝わっていないタブで、同じ問題に答えさせる
-    await other.addInitScript(() =>
-      addEventListener('storage', (e) => e.stopImmediatePropagation(), true),
-    )
     await openApp(other)
     await press(other, 'クイズ')
     await press(other, 'つづける')
@@ -760,27 +672,13 @@ test.describe('声が鳴らないとき', () => {
     ).toBeVisible()
   })
 
-  test('設定を開いて戻っても、鳴らなかった問題には答えさせない', async ({
-    page,
-  }) => {
-    await openApp(page, { settings: { count: 1 } })
-    await breakVoices(page)
-    await start(page)
-    await expect(message(page)).toHaveText('音声を再生できません')
-    await closeWindow(page, '再生エラー')
-    await press(page, '設定')
-    await press(page, '戻る')
-    await expect(message(page)).toHaveText('音声を再生できません')
-    await expect(choices(page).first()).toBeDisabled()
-    await expect(page.getByRole('button', { name: 'スキップ' })).toHaveCount(0)
-  })
-
   test('一度聴けた問題は、聴き直せなくても答えられる', async ({ page }) => {
     await openApp(page, { settings: { count: 1 } })
     await start(page)
-    await expect(
-      page.getByRole('button', { name: '再生', exact: true }),
-    ).toBeVisible()
+    // 一度鳴るのを待つ。鳴ったところまで、波形に色が付く
+    await page.waitForFunction(() =>
+      document.querySelector('main [class*=heard]'),
+    )
     await page.evaluate(() => {
       HTMLMediaElement.prototype.play = () => Promise.reject(new Error())
     })
@@ -806,45 +704,5 @@ test.describe('声が鳴らないとき', () => {
     await settle(page)
     await page.keyboard.press('Enter')
     expect(await countAnswers(page)).toBe(0)
-  })
-
-  test('前に鳴らせなかった声でも、次の問題では初めから試す', async ({
-    page,
-  }) => {
-    await openApp(page, { settings: { count: 1 } })
-    await start(page)
-    const name = await answerOf(page)
-    await press(page, 'スキップ')
-    const repair = await breakVoices(page)
-    await page.reload()
-    await goNext(page, '結果を見る')
-    await press(page, judged('正解', name))
-    await expect(
-      page.getByRole('alert').getByText('音声を再生できません'),
-    ).toBeVisible()
-    repair()
-    await press(page, '1人を復習')
-    await expect(message(page)).toHaveText('このタイトルコールは誰？', {
-      timeout: 200,
-    })
-  })
-
-  test('聴き比べと、はなまるが鳴らないときも知らせる', async ({ page }) => {
-    await openApp(page, { settings: { count: 1 } })
-    await start(page)
-    await hit(page)
-    await settle(page)
-    await breakVoices(page)
-    await page.route('**/kokona-hanamaru.mp3', (route) => route.abort())
-    const alert = page.getByRole('alert').getByText('音声を再生できません')
-    await choices(page)
-      .filter({ hasNotText: await answerOf(page) })
-      .first()
-      .click()
-    await expect(alert).toBeVisible()
-    await expect(alert).toBeHidden({ timeout: 10000 })
-    await goNext(page, '結果を見る')
-    await press(page, /100点満点/)
-    await expect(alert).toBeVisible()
   })
 })

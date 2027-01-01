@@ -10,7 +10,12 @@ import {
   openChallenge,
   type Arrival,
 } from '@/state/arrival'
-import { forgetReceived, madeStore, receivedStore } from '@/state/challenges'
+import {
+  addMade,
+  forgetReceived,
+  madeStore,
+  receivedStore,
+} from '@/state/challenges'
 import { go } from '@/state/nav'
 import { isUnfinished, roundStore, startChallenge } from '@/state/quiz'
 import { useStore } from '@/store'
@@ -25,14 +30,9 @@ import { Window } from '@/ui/Window'
 import css from './Challenges.module.css'
 import { summaryOf, titleOf } from './labels'
 import { ResumeButton } from './ResumeButton'
-import { InviteWindow } from './ShareWindow'
-import { useEditCopy } from './useEditCopy'
-
-type Opened = Exclude<Arrival, string>
 
 const FAILURES = {
   broken: '挑戦状を開けません。URLが途中で切れていないか確認してください。',
-  newer: 'アプリを更新すると開けます。',
   empty: 'この挑戦状には出題できる生徒がいません。',
 }
 
@@ -43,7 +43,6 @@ export const Challenges = () => {
   const arrival = useStore(arrivalStore)
   const round = useStore(roundStore)
   const [pasting, setPasting] = useState(false)
-  const [sharing, setSharing] = useState<Opened>()
   return (
     <>
       <div className={css.lists}>
@@ -93,18 +92,7 @@ export const Challenges = () => {
           <p>{FAILURES[arrival]}</p>
         </Window>
       ) : (
-        arrival && (
-          <ArrivalWindow
-            arrival={arrival}
-            onShare={() => {
-              closeArrival()
-              setSharing(arrival)
-            }}
-          />
-        )
-      )}
-      {sharing && (
-        <InviteWindow {...sharing} onClose={() => setSharing(undefined)} />
+        arrival && <ArrivalWindow {...arrival} />
       )}
     </>
   )
@@ -150,19 +138,14 @@ const PasteWindow = ({ onClose }: { onClose: () => void }) => {
 }
 
 const ArrivalWindow = ({
-  arrival: { code, challenge, missing, replaced, unreadable },
-  onShare,
-}: {
-  arrival: Opened
-  onShare: () => void
-}) => {
+  code,
+  challenge,
+  unreadable,
+}: Exclude<Arrival, string>) => {
   const showToast = useToast()
-  const editCopy = useEditCopy()
   const round = useStore(roundStore)
   const { author, desc, q } = challenge
   const notes = [
-    missing > 0 && `${missing}問は生徒のデータがないため出題されません。`,
-    replaced > 0 && `${replaced}問は一部の生徒や音声を差し替えて出題します。`,
     unreadable > 0 && `${unreadable}問は読み込めません。`,
     isUnfinished(round) && '途中のクイズは終了します。',
   ].filter(Boolean)
@@ -210,14 +193,11 @@ const ArrivalWindow = ({
           </ul>
         )}
         <div className={css.buttons}>
-          <Button variant="plain" onClick={onShare}>
-            共有する
-          </Button>
           <Button
             variant="plain"
             onClick={() => {
               closeArrival()
-              editCopy(parseDraft(challenge), q.length)
+              go('maker', addMade(parseDraft(challenge)))
             }}
           >
             編集する

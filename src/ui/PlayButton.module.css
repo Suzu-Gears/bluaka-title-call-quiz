@@ -34,17 +34,6 @@
     }
   }
 
-  /* 止まった 1/4 の線は進み具合に見えるので、1 周の薄い線にする */
-  @media (prefers-reduced-motion: reduce) {
-    .ring {
-      opacity: 0.5;
-    }
-
-    .ring circle {
-      stroke-dasharray: none;
-    }
-  }
-
   @media (max-height: 700px) {
     .button {
       width: 48px;

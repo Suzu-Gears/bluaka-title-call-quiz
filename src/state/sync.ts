@@ -50,9 +50,8 @@ interface Link {
   lastSyncAt?: number
   /** 同期コードが使えなくなって、同期が止まった。 */
   ended?: 'moved' | 'deleted'
-  /** 2.x の同期コード。旧同期先を読むのに使う。 */
+  /** 2.x の同期コード。旧同期先を読み終えたら消す。 */
   oldCode?: string
-  oldReadAt?: number
 }
 
 const readLink = (): Link | null => {
@@ -73,12 +72,6 @@ const setLink = (link: Link) => {
 const patchLink = (patch: Partial<Link>) => setLink({ ...readLink(), ...patch })
 
 onSavedElsewhere('sync', () => linkStore.set(readLink() ?? {}))
-
-/** つなぎ先が替わっても、旧同期先は読み続ける。 */
-const oldSourceOf = (link: Link | null): Link => ({
-  oldCode: link?.oldCode,
-  oldReadAt: link?.oldReadAt,
-})
 
 /* ---- 1 回の同期 ---- */
 
@@ -159,18 +152,15 @@ const exchange = async (): Promise<void> => {
 
 /* ---- 旧同期先 ---- */
 
-const DAY = 24 * 60 * 60 * 1000
-
-/** 旧同期先を 1 日 1 回読む。読めなければ、次の機会に読む。 */
+/** 旧同期先を 1 度だけ読む。読めなければ、次の機会に読む。 */
 const readOldSync = async (): Promise<void> => {
-  const { joining, oldCode, oldReadAt = 0 } = readLink() ?? {}
+  const { joining, oldCode } = readLink() ?? {}
   const roll = rollStore.get()
   if (
     // つなぎ終わるまでは、同期先が 0 に戻した後かどうか分からない
     joining ||
     !oldCode ||
-    typeof roll === 'string' ||
-    Math.abs(Date.now() - oldReadAt) < DAY
+    typeof roll === 'string'
   ) {
     return
   }
@@ -181,9 +171,9 @@ const readOldSync = async (): Promise<void> => {
       return
     }
     if (legacy) {
-      updateRecords((mine) => mergeRecords(mine, legacy.records))
+      updateRecords((mine) => mergeRecords(mine, legacy))
     }
-    patchLink({ oldReadAt: Date.now() })
+    patchLink({ oldCode: undefined })
   } catch {
     // 旧同期先は、いずれ止まる。読めなくても、今の同期には関わらない
   }
@@ -191,22 +181,16 @@ const readOldSync = async (): Promise<void> => {
 
 /* ---- いつ同期するか ---- */
 
-/** 失敗したときに、もう一度試すまでの間（ms）。続くたびに倍にする。 */
-const RETRY_FIRST = 10_000
-const RETRY_MAX = 5 * 60_000
 /** 画面に戻ったとき、前の同期からこれより短ければ飛ばす（ms）。 */
 const FRESH_FOR = 60_000
 
 let running: Promise<void> | null = null
 let again = false
-let failures = 0
-let retry: ReturnType<typeof setTimeout> | undefined
 
 const syncOnce = async (): Promise<void> => {
   const before = readLink()?.passphrase
   try {
     await exchange()
-    failures = 0
     patchLink({ lastSyncAt: Date.now() })
     syncStatusStore.set('idle')
   } catch (error) {
@@ -223,23 +207,18 @@ const syncOnce = async (): Promise<void> => {
         setLink({
           ended: problem,
           joining: link?.joining,
-          ...(problem === 'moved' && oldSourceOf(link)),
+          ...(problem === 'moved' && { oldCode: link?.oldCode }),
         })
       }
       syncStatusStore.set('idle')
       return
     }
     syncStatusStore.set(problem)
-    if (problem === 'failed' || problem === 'busy') {
-      const delay = Math.min(RETRY_MAX, RETRY_FIRST * 2 ** failures++)
-      retry = setTimeout(() => void syncNow(), delay)
-    }
   }
 }
 
 /** 今すぐ同期する。同期の途中なら、終わってからもう一度行う。 */
 export const syncNow = (): Promise<void> => {
-  clearTimeout(retry)
   if (!readLink()?.passphrase) {
     return Promise.resolve()
   }
@@ -330,7 +309,8 @@ const connect = (link: Link) => {
   }
   updateRecords((records) => ({ ...records, epoch: 0 }))
   setLink({
-    ...(!wasReset && oldSourceOf(readLink())),
+    // つなぎ先が替わっても、まだ読んでいない旧同期先は後で読む
+    ...(!wasReset && { oldCode: readLink()?.oldCode }),
     ...link,
     joining: true,
   })
@@ -351,7 +331,7 @@ export const joinWith = async (
     return 'malformed'
   }
   const link: Link = {
-    ...(isOldCode(passphrase) && { oldCode: passphrase, oldReadAt: undefined }),
+    ...(isOldCode(passphrase) && { oldCode: passphrase }),
     passphrase,
   }
   try {
@@ -387,7 +367,6 @@ export const rotatePassphrase = async (): Promise<boolean> => {
 
 /** この端末の同期をやめる。手元の記録は残す。 */
 export const quitSync = (): void => {
-  clearTimeout(retry)
   setLink({})
   syncStatusStore.set('idle')
 }
@@ -415,7 +394,7 @@ export const startFromZero = async (): Promise<void> => {
   resetRecords()
   if (readLink()) {
     // 旧同期先から戻ってこないようにする
-    patchLink({ oldCode: undefined, oldReadAt: undefined })
+    patchLink({ oldCode: undefined })
   }
   await syncNow()
 }

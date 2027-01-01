@@ -1,5 +1,3 @@
-import { refreshCatalog } from '@/state/catalog'
-import { Button } from '@/ui/Button'
 import { ProgressBar } from '@/ui/ProgressBar'
 
 import css from './Loading.module.css'
@@ -10,15 +8,7 @@ type Props = { failed: boolean }
 export const Loading = ({ failed }: Props) => (
   <main className={css.main}>
     {failed ? (
-      <>
-        <p role="alert">データを読み込めません。通信状況を確認してください</p>
-        <Button
-          variant="secondary"
-          onClick={() => void refreshCatalog(() => false)}
-        >
-          もう一度読み込む
-        </Button>
-      </>
+      <p role="alert">データを読み込めません。通信状況を確認してください</p>
     ) : (
       <ProgressBar label="読み込み中" />
     )}

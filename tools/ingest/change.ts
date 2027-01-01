@@ -21,18 +21,6 @@ export const needsReview = (change: Change): change is Reviewed =>
 export const idOf = (change: Change): StudentId =>
   change.kind === 'add' ? change.record.id : change.id
 
-const renamed = (
-  student: StudentRecord,
-  { name, cv }: { name: string; cv: string },
-): StudentRecord => ({
-  ...student,
-  name,
-  cv,
-  ...(name !== student.name && {
-    formerNames: [...(student.formerNames ?? []), student.name],
-  }),
-})
-
 const applyChange = (
   students: StudentRecord[],
   change: Change,
@@ -46,7 +34,11 @@ const applyChange = (
     case 'add':
       return [...students, change.record]
     case 'edit':
-      return update(change.id, (student) => renamed(student, change))
+      return update(change.id, (student) => ({
+        ...student,
+        name: change.name,
+        cv: change.cv,
+      }))
     case 'voice':
       return update(change.id, (student) => ({
         ...student,

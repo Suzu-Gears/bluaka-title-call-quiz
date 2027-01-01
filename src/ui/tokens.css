@@ -48,9 +48,7 @@
     --ba-ok-face: #b6ee67;
     --ba-ng: #cb1a24;
 
-    /* 小札と星 */
-    --ba-info: #0077b8;
-    --ba-done: #707070;
+    /* 通知の点と星 */
     --ba-dot: #fb4415;
     --ba-star-light: #fffbe0;
     --ba-star: #fff07a;

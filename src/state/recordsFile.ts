@@ -36,8 +36,6 @@ export interface LoadedRecords {
   records: Records
   /** 記録のある生徒の数。 */
   count: number
-  /** 名前が分からず、除いた生徒の数。 */
-  unknown: number
 }
 
 const BROKEN = '記録を読み込めません'
@@ -49,13 +47,11 @@ const parse = (raw: unknown, names: NameIndex): LoadedRecords | string => {
       ? 'アプリを更新してから読み込んでください'
       : records === 'broken'
         ? BROKEN
-        : { records, count: totalsOf(records).size, unknown: 0 }
+        : { records, count: totalsOf(records).size }
   }
-  const legacy = readLegacy(raw, names.find)
-  const count = legacy ? totalsOf(legacy.records).size : 0
-  return legacy && count > 0
-    ? { records: legacy.records, count, unknown: legacy.unknownNames.length }
-    : BROKEN
+  const records = readLegacy(raw, names.find)
+  const count = records ? totalsOf(records).size : 0
+  return records && count > 0 ? { records, count } : BROKEN
 }
 
 /** 書き出した文字を読む。まだ合わせない。読めなければ、その理由を返す。 */

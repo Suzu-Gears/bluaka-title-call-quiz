@@ -42,10 +42,7 @@ export interface ChallengeSource {
 
 export type Source =
   /** kinds は出題した生徒の種類。名前の候補を、この中から出す。 */
-  | { kind: 'normal'; kinds: StudentKind[] }
-  /** of は、挑戦状の復習のときの、元の挑戦状。 */
-  | { kind: 'retry'; kinds: StudentKind[]; of?: ChallengeSource }
-  | ChallengeSource
+  { kind: 'normal'; kinds: StudentKind[] } | ChallengeSource
 
 export interface Round {
   /** 保存に残る形の版。問題や答えの種類を増やすときも上げる。 */
@@ -67,11 +64,7 @@ export const startRound = (
 
 /** この回の元になった挑戦状。ふつうのクイズなら undefined。 */
 export const challengeOf = ({ source }: Round): ChallengeSource | undefined =>
-  source.kind === 'challenge'
-    ? source
-    : source.kind === 'retry'
-      ? source.of
-      : undefined
+  source.kind === 'challenge' ? source : undefined
 
 export type Phase = 'asking' | 'answered' | 'finished'
 
@@ -104,7 +97,6 @@ export const judge = (question: Question, reply: Reply): NewAnswer[] => {
   return voicesOf(question).map(({ student }, i) => ({
     student,
     ok: picks[i] === student,
-    named: question.kind === 'input',
   }))
 }
 
@@ -137,25 +129,14 @@ export const scoreOf = ({ questions, replies }: Round): Score => {
 export const percentOf = ({ correct, total }: Score): number =>
   Math.floor((correct * 100) / total)
 
-/** 間違えた生徒。「間違えた生徒だけもう一度」に使う。 */
-export const missedStudents = ({ questions, replies }: Round): StudentId[] => [
-  ...new Set(
-    replies.flatMap((reply, i) =>
-      judge(questions[i], reply)
-        .filter(({ ok }) => !ok)
-        .map(({ student }) => student),
-    ),
-  ),
-]
-
 /**
- * 保存しておいた続きを、今の生徒データで再開できる形にする。
- * 生徒や音声が無くなった問題は外す。残らないか、知らない形なら null。
+ * 保存しておいた続きを、今の生徒データで再開できるときだけ返す。
+ * 生徒や音声が無くなった問題があるか、知らない形なら null。
  */
 export const resumeRound = (
   saved: unknown,
   students: ReadonlyMap<StudentId, Student>,
-): { round: Round; removed: number } | null => {
+): Round | null => {
   const round = saved as Round | null
   if (
     round?.v !== 1 ||
@@ -172,18 +153,7 @@ export const resumeRound = (
     ) &&
     (question.kind !== 'choice' ||
       question.options.every((id) => students.has(id)))
-  const keep = round.questions.map(isPlayable)
-  const questions = round.questions.filter((_, i) => keep[i])
-  if (questions.length === 0) {
-    return null
-  }
-  return {
-    round: {
-      ...round,
-      questions,
-      replies: round.replies.filter((_, i) => keep[i]),
-      at: keep.slice(0, round.at).filter(Boolean).length,
-    },
-    removed: round.questions.length - questions.length,
-  }
+  return round.questions.length > 0 && round.questions.every(isPlayable)
+    ? round
+    : null
 }

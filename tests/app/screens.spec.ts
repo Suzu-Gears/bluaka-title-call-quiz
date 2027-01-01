@@ -218,33 +218,27 @@ test('生徒リスト: 帯のボタンへ Tab で移っても、見ている場�
   expect(await page.evaluate(() => scrollY)).toBe(500)
 })
 
-test('生徒リスト: 横向きや拡大表示でも、帯のボタンとカードが隠れない', async ({
+test('生徒リスト: 横向きでも、帯のボタンとカードが隠れない', async ({
   page,
 }) => {
   await openApp(page)
-  for (const [width, height] of [
-    [667, 375],
-    // 幅 375px の 200%
-    [188, 406],
-  ]) {
-    await page.setViewportSize({ width, height })
-    const last = page.getByRole('button', { name: '降順' })
-    for (const name of ['検索', 'フィルター', '並べ替え 実装順', '降順']) {
-      const button = page.getByRole('button', { name, exact: true })
-      await expect(button, `${name} 幅 ${width}px`).toBeInViewport({ ratio: 1 })
-    }
-    const tools = (await last.boundingBox())!
-    const card = (await page
-      .getByRole('button', { name: / CV\./ })
-      .first()
-      .boundingBox())!
-    expect(card.y).toBeGreaterThan(tools.y + tools.height)
-    const hit = await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.ariaLabel,
-      [card.x + card.width / 2, card.y + 4],
-    )
-    expect(hit, `幅 ${width}px`).toContain(' CV.')
+  await page.setViewportSize({ width: 667, height: 375 })
+  const last = page.getByRole('button', { name: '降順' })
+  for (const name of ['検索', 'フィルター', '並べ替え 実装順', '降順']) {
+    const button = page.getByRole('button', { name, exact: true })
+    await expect(button, name).toBeInViewport({ ratio: 1 })
   }
+  const tools = (await last.boundingBox())!
+  const card = (await page
+    .getByRole('button', { name: / CV\./ })
+    .first()
+    .boundingBox())!
+  expect(card.y).toBeGreaterThan(tools.y + tools.height)
+  const hit = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.ariaLabel,
+    [card.x + card.width / 2, card.y + 4],
+  )
+  expect(hit).toContain(' CV.')
 })
 
 test('生徒リスト: 検索欄を閉じると、検索も終わる', async ({ page }) => {
@@ -304,43 +298,12 @@ test('生徒リスト: 押した瞬間に枠が付き、鳴り終わるか、外
   await expect(card).not.toHaveAttribute('aria-current')
 })
 
-test('生徒リスト: 声が鳴らないときと、まだ無いときは知らせる', async ({
-  page,
-}) => {
-  const [failing, silent] = catalog.students
+test('生徒リスト: 声が鳴らないときは知らせる', async ({ page }) => {
+  const [{ name, cv }] = catalog.students
   await openApp(page)
   await page.route('**/audio/**', (route) => route.abort())
-  await page.route('**/data/catalog.json', (route) =>
-    route.fulfill({
-      json: {
-        ...catalog,
-        students: catalog.students.map((student) =>
-          student === silent ? { ...student, clips: [] } : student,
-        ),
-      },
-    }),
-  )
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  await press(page, `${failing.name} CV.${failing.cv}`)
+  await press(page, `${name} CV.${cv}`)
   await expect(page.getByText('音声を再生できません')).toBeVisible()
-  await press(page, `${silent.name} CV.${silent.cv} 音声なし`)
-  await expect(page.getByText(`${silent.name}の音声は準備中です`)).toBeVisible()
-})
-
-test('生徒データを読み直せたら、フォーカスが見出しに移る', async ({ page }) => {
-  let broken = true
-  await openApp(page)
-  await page.route('**/data/catalog.json', (route) =>
-    broken ? route.abort() : route.fallback(),
-  )
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  const retry = page.getByRole('button', { name: 'もう一度読み込む' })
-  await retry.focus()
-  broken = false
-  await retry.press('Enter')
-  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
 })
 
 test.describe('オフライン用データ', () => {
@@ -460,66 +423,6 @@ test('設定: 通信できないときは、アプリを開けなくならない
   expect(await readSaved(page, 'settings')).toMatchObject({ count: 1 })
 })
 
-test('設定: 初期化は、通信を待っている間にもやめられる', async ({ page }) => {
-  await openApp(page, { settings: { count: 1 } })
-  // 保存してある音声の代わり
-  const cacheName = 'bluaka-title-call-quiz-assets-v1'
-  await page.evaluate(
-    async (name) => (await caches.open(name)).put('/声', new Response('')),
-    cacheName,
-  )
-  let deliver = () => {}
-  const delivered = new Promise<void>((resolve) => (deliver = resolve))
-  await page.route('**/version.json*', async (route) => {
-    await delivered
-    await route.fallback()
-  })
-  await press(page, '設定')
-  await openItem(page, '困ったとき')
-  await press(page, 'データ初期化')
-  await press(page, 'OK')
-  await press(page, 'キャンセル')
-  const clear = page.getByRole('button', {
-    name: 'キャッシュクリア',
-    exact: true,
-  })
-  await expect(clear).toBeDisabled()
-  deliver()
-  await expect(clear).toBeEnabled()
-  expect(await readSaved(page, 'settings')).toMatchObject({ count: 1 })
-  expect(await page.evaluate((n) => caches.has(n), cacheName)).toBe(true)
-})
-
-test('設定: キャッシュを消し始めた後にやめても、消えたことを伝える', async ({
-  page,
-}) => {
-  await openApp(page)
-  let started = () => {}
-  const deleting = new Promise<void>((resolve) => (started = resolve))
-  let deliver = () => {}
-  const delivered = new Promise<void>((resolve) => (deliver = resolve))
-  await page.exposeFunction('waitToDelete', () => {
-    started()
-    return delivered
-  })
-  await page.evaluate(() => {
-    CacheStorage.prototype.delete = async () => {
-      await (
-        window as unknown as { waitToDelete(): Promise<void> }
-      ).waitToDelete()
-      return true
-    }
-  })
-  await press(page, '設定')
-  await openItem(page, '困ったとき')
-  await press(page, 'キャッシュクリア')
-  await press(page, 'OK')
-  await deleting
-  await press(page, 'キャンセル')
-  deliver()
-  await expect(page.getByText('キャッシュを削除しました')).toBeVisible()
-})
-
 test('保存できない端末では、そのことを伝え、最後まで遊べる', async ({
   page,
 }) => {
@@ -536,16 +439,12 @@ test('保存できない端末では、そのことを伝え、最後まで遊�
   await expect(message(page)).toContainText('正解')
 })
 
-test('生徒データを読めないときは、読み直せる', async ({ page }) => {
-  let fail = true
+test('生徒データを読めないときは、そのことを伝える', async ({ page }) => {
   await page.route('**/data/catalog.json', (route) =>
-    fail ? route.fulfill({ body: '<!doctype html>' }) : route.continue(),
+    route.fulfill({ body: '<!doctype html>' }),
   )
   await page.goto('/')
-  await expect(warning(page)).toBeVisible()
-  fail = false
-  await press(page, 'もう一度読み込む')
-  await expect(page.getByRole('button', { name: '検索' })).toBeVisible()
+  await expect(warning(page)).toContainText('データを読み込めません')
 })
 
 test.describe('画面の収まり', () => {

@@ -1,20 +1,13 @@
 import type { StudentId, VoicedStudent } from '@/core/catalog'
-import { hasVoice } from '@/core/catalog'
 import { decodeChallenge, type Challenge } from '@/core/challenge'
 import { planChallenge } from '@/core/challengePlan'
-import {
-  drawQuestions,
-  maxQuestions,
-  type DrawMode,
-  type Mode,
-} from '@/core/draw'
+import { drawQuestions, maxQuestions, type Mode } from '@/core/draw'
 import { needsStudy, type Totals } from '@/core/records'
 import {
   answerWith,
   challengeOf,
   goNext,
   judge,
-  missedStudents,
   phaseOf,
   resumeRound,
   scoreOf,
@@ -28,7 +21,7 @@ import {
   type Source,
 } from '@/core/round'
 import { studentImageUrl } from '@/platform/assets'
-import { newId, onSavedElsewhere, readSaved, save } from '@/platform/storage'
+import { newId, readSaved, save } from '@/platform/storage'
 import { playVoice, prepareVoices, resetVoice } from '@/platform/voice'
 
 import { createStore } from '@/store'
@@ -56,7 +49,6 @@ const KEPT_FIRSTS = 5
 
 export interface Plan {
   mode: Mode
-  drawMode: DrawMode
   /** 出てよい生徒。 */
   pool: VoicedStudent[]
   /** 正解になる生徒。 */
@@ -78,7 +70,7 @@ export const planFor = (
       studyTargets.some((target) => needsStudy(totals.get(id), target)),
   )
   const max = maxQuestions(mode, drawMode, pool.length, targets.length)
-  return { mode, drawMode, pool, targets, max, count: Math.min(count, max) }
+  return { mode, pool, targets, max, count: Math.min(count, max) }
 }
 
 /* ---- 声と画像 ---- */
@@ -123,10 +115,7 @@ const present = ({ questions, at }: Round, first = 0) => {
 
 /* ---- 保存と読み直し ---- */
 
-/** 今の生徒データに無くて、続きの回から外した問題の数。 */
-export const removedStore = createStore(0)
-
-const readRound = (): ReturnType<typeof resumeRound> => {
+const readRound = (): Round | null => {
   const roll = rollStore.get()
   try {
     return typeof roll === 'string'
@@ -142,12 +131,11 @@ const readRound = (): ReturnType<typeof resumeRound> => {
 export const openRound = (): void => {
   const shown = roundStore.get()
   const saved = readRound()
-  if (saved?.round.id !== shown?.id || saved?.round.at !== shown?.at) {
+  if (saved?.id !== shown?.id || saved?.at !== shown?.at) {
     // 前の問題の声を残すと、今の問題の声と取り違える
     resetVoice()
   }
-  removedStore.set(saved?.removed ?? 0)
-  roundStore.set(saved?.round ?? null)
+  roundStore.set(saved)
 }
 
 /** 回が最後に動いたか、結果の画面を離れた時刻。 */
@@ -155,7 +143,6 @@ let movedAt = -Infinity
 
 const keep = (round: Round) => {
   save('round', round)
-  removedStore.set(0)
   roundStore.set(round)
   movedAt = performance.now()
 }
@@ -178,7 +165,7 @@ const takeRound = (phase: Phase): Round | null => {
   if (!round || phaseOf(round) !== phase || isJustMoved()) {
     return null
   }
-  const saved = readRound()?.round
+  const saved = readRound()
   if (
     saved?.id !== round.id ||
     saved.at !== round.at ||
@@ -299,10 +286,9 @@ export const startChallenge = (
   if (typeof roll === 'string') {
     return false
   }
-  const { questions } = planChallenge(challenge, roll.students, Math.random)
   return begin(
     { kind: 'challenge', title: challenge.title, ...source },
-    questions,
+    planChallenge(challenge, roll.students, Math.random),
   )
 }
 
@@ -315,36 +301,6 @@ export const retryChallenge = async ({
   if (typeof decoded === 'object') {
     startChallenge(decoded.challenge, { code, trial })
   }
-}
-
-const modeOf = (question: Question): Mode =>
-  question.kind !== 'input' ? 'choice' : question.hints ? 'input' : 'blind'
-
-/** 間違えた生徒だけで、もう一度始める。答え方は元の回と同じにする。 */
-export const retryMissed = (round: Round): boolean => {
-  const roll = rollStore.get()
-  if (typeof roll === 'string') {
-    return false
-  }
-  const studentsOf = (ids: readonly StudentId[]) =>
-    ids.flatMap((id) => roll.byId.get(id) ?? []).filter(hasVoice)
-  const appeared = studentsOf(
-    round.questions.flatMap((question) => [
-      ...voicesOf(question).map(({ student }) => student),
-      ...(question.kind === 'choice' ? question.options : []),
-    ]),
-  )
-  const kinds = [...new Set(appeared.map(({ kind }) => kind))]
-  const targets = studentsOf(missedStudents(round))
-  return begin(
-    { kind: 'retry', kinds, of: challengeOf(round) },
-    draw({
-      mode: modeOf(round.questions[0]),
-      pool: roll.voiced.filter(({ kind }) => kinds.includes(kind)),
-      targets,
-      count: targets.length,
-    }),
-  )
 }
 
 /** 結果の画面を離れる。二度押しの 2 回目で、次のクイズを始めない。 */
@@ -369,5 +325,3 @@ export const resumeQuiz = (): void => {
     present(round, Array.isArray(draft) ? nextVoiceOf(draft) : 0)
   }
 }
-
-onSavedElsewhere('round', openRound)

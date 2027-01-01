@@ -55,6 +55,11 @@
     max-width: 200px;
   }
 
+  .limit {
+    color: var(--ba-ink);
+    text-align: center;
+  }
+
   .panel {
     display: grid;
     gap: 8px;

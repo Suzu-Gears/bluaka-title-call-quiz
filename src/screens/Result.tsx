@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from 'react'
 
-import { challengeUrl, decodeChallenge } from '@/core/challenge'
+import {
+  CHALLENGE_LIMITS,
+  challengeUrl,
+  decodeChallenge,
+} from '@/core/challenge'
 import { draftOf } from '@/core/draft'
 import {
   challengeOf,
-  missedStudents,
   percentOf,
   resultOf,
   scoreOf,
@@ -17,14 +20,14 @@ import { pageUrl } from '@/platform/share'
 import { drawInvitation, drawResult } from '@/platform/shareImage'
 import { voiceStore } from '@/platform/voice'
 import type { Roll } from '@/state/catalog'
-import { placeStore } from '@/state/nav'
+import { addMade } from '@/state/challenges'
+import { go, placeStore } from '@/state/nav'
 import {
   isJustMoved,
   isPerfect,
   leaveResult,
   PERFECT_VOICE,
   retryChallenge,
-  retryMissed,
 } from '@/state/quiz'
 import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
@@ -42,7 +45,6 @@ import { RecordNotice } from './RecordNotice'
 import css from './Result.module.css'
 import { useRoll } from './roll'
 import { HASHTAG, ShareWindow } from './ShareWindow'
-import { useEditCopy } from './useEditCopy'
 import { useHear, useListen } from './useListen'
 
 const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -103,7 +105,6 @@ export const Result = ({ round }: { round: Round }) => {
   const { correct, total } = scoreOf(round)
   const silent = round.questions.length - total
   const perfect = isPerfect(round)
-  const missed = missedStudents(round).length
   const challenge = challengeOf(round)
 
   const answered = answersOf(round, byId)
@@ -178,11 +179,6 @@ export const Result = ({ round }: { round: Round }) => {
                 mine: mineCard(answer),
               }))}
             />
-            <div className={css.buttons}>
-              <Button variant="plain" onClick={() => retryMissed(round)}>
-                {missed}人を復習
-              </Button>
-            </div>
           </Panel>
         )}
         {right.length > 0 && (
@@ -231,16 +227,14 @@ export const Result = ({ round }: { round: Round }) => {
 /** 結果を渡すボタンと、遊んだ問題を挑戦状にするボタン。 */
 const ShareButtons = ({ round }: { round: Round }) => {
   const { byId } = useRoll()
-  const editCopy = useEditCopy()
   const [sharing, setSharing] = useState(false)
-  const { questions, source } = round
   const { correct, total } = scoreOf(round)
   if (total === 0) {
     return null
   }
 
-  // 復習は、挑戦状の一部しか出していないので、ふつうの結果として渡す
-  const challenge = source.kind === 'challenge' ? source : undefined
+  const challenge = challengeOf(round)
+  const tooMany = round.questions.length > CHALLENGE_LIMITS.questions
   const perfect = isPerfect(round)
   const score = {
     correct,
@@ -300,9 +294,10 @@ const ShareButtons = ({ round }: { round: Round }) => {
         {!challenge && (
           <Button
             variant="plain"
+            disabled={tooMany}
             onClick={() => {
               if (!isJustMoved()) {
-                editCopy(draftOf(questions, byId), questions.length)
+                go('maker', addMade(draftOf(round.questions, byId)))
               }
             }}
           >
@@ -310,6 +305,11 @@ const ShareButtons = ({ round }: { round: Round }) => {
           </Button>
         )}
       </div>
+      {!challenge && tooMany && (
+        <p className={css.limit}>
+          挑戦状にできるのは{CHALLENGE_LIMITS.questions}問までです
+        </p>
+      )}
       {sharing && (
         <ShareWindow
           title="結果を共有"

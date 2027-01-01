@@ -112,7 +112,7 @@ export const toChallenge = (draft: Draft): Challenge => ({
   q: draft.q.map(parseQuestion).filter((question) => question !== null),
 })
 
-/** 遊んだ回と同じ問題を、同じ誤答と声で作る。先頭の 100 問まで。 */
+/** 遊んだ回と同じ問題を、同じ誤答と声で作る。 */
 export const draftOf = (
   questions: readonly Question[],
   students: ReadonlyMap<StudentId, Student>,
@@ -124,24 +124,22 @@ export const draftOf = (
   }
   return {
     ...EMPTY_DRAFT,
-    q: questions
-      .slice(0, CHALLENGE_LIMITS.questions)
-      .map((question): DraftQuestion => {
-        if (question.kind === 'match') {
-          return { t: 'm', e: question.cards }
-        }
-        const { voice } = question
-        const a = voice.student
-        const clip = clipOf(voice)
-        return question.kind === 'input'
-          ? { t: 'i', a, lu: !question.hints, clip }
-          : {
-              t: 'c',
-              a,
-              o: question.options.filter((id) => id !== a),
-              r: 0,
-              clip,
-            }
-      }),
+    q: questions.map((question): DraftQuestion => {
+      if (question.kind === 'match') {
+        return { t: 'm', e: question.cards }
+      }
+      const { voice } = question
+      const a = voice.student
+      const clip = clipOf(voice)
+      return question.kind === 'input'
+        ? { t: 'i', a, lu: !question.hints, clip }
+        : {
+            t: 'c',
+            a,
+            o: question.options.filter((id) => id !== a),
+            r: 0,
+            clip,
+          }
+    }),
   }
 }

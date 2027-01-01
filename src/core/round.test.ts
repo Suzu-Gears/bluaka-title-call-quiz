@@ -5,7 +5,6 @@ import {
   answerWith,
   goNext,
   judge,
-  missedStudents,
   percentOf,
   phaseOf,
   resultOf,
@@ -49,7 +48,7 @@ const play = (questions: Question[], replies: Reply[]): Round =>
 
 describe('進み方', () => {
   it('答える → 答え合わせ → 次へ → 結果', () => {
-    let round = startRound('r', { kind: 'retry', kinds: ['normal'] }, [
+    let round = startRound('r', { kind: 'normal', kinds: ['normal'] }, [
       choice,
       input,
     ])
@@ -77,21 +76,13 @@ describe('答え合わせ', () => {
       {
         student: ichiko.student,
         ok: true,
-        named: false,
       },
     ])
     expect(judge(choice, pick(niina.student))).toEqual([
       {
         student: ichiko.student,
         ok: false,
-        named: false,
       },
-    ])
-  })
-
-  it('名前の入力の正解は、その印を付ける', () => {
-    expect(judge(input, pick(niina.student))).toEqual([
-      { student: niina.student, ok: true, named: true },
     ])
   })
 
@@ -100,7 +91,6 @@ describe('答え合わせ', () => {
       [ichiko, niina, mitsue].map(({ student }) => ({
         student,
         ok: false,
-        named: false,
       })),
     )
   })
@@ -111,10 +101,9 @@ describe('答え合わせ', () => {
       {
         student: ichiko.student,
         ok: true,
-        named: false,
       },
-      { student: niina.student, ok: false, named: false },
-      { student: mitsue.student, ok: false, named: false },
+      { student: niina.student, ok: false },
+      { student: mitsue.student, ok: false },
     ])
     expect(resultOf(match, part)).toBe('wrong')
   })
@@ -136,51 +125,13 @@ describe('答え合わせ', () => {
       [silent, pick(niina.student), { kind: 'skip' }],
     )
     expect(scoreOf(round)).toEqual({ correct: 1, total: 2 })
-    expect(missedStudents(round)).toEqual([
-      ichiko.student,
-      niina.student,
-      mitsue.student,
-    ])
-  })
-
-  it('何度間違えた生徒も、「もう一度」では 1 回だけ', () => {
-    const skip: Reply = { kind: 'skip' }
-    expect(
-      missedStudents(play([input, match, input], [skip, skip, skip])),
-    ).toEqual([niina.student, ichiko.student, mitsue.student])
   })
 })
 
 describe('つづきから', () => {
-  const gone: Question = {
-    kind: 'input',
-    voice: { student: 1, clip: 'gone.g1' },
-    hints: true,
-  }
-
   it('保存して読み直しても同じ所から始まる', () => {
     const round = play([choice, input, match], [pick(ichiko.student)])
-    expect(resumeRound(JSON.parse(JSON.stringify(round)), byId)).toEqual({
-      round,
-      removed: 0,
-    })
-  })
-
-  it('いなくなった生徒の問題を外しても、答えと成績がずれない', () => {
-    const round = play(
-      [gone, choice, input, gone, match],
-      [{ kind: 'skip' }, pick(ichiko.student)],
-    )
-    const resumed = resumeRound(round, byId)
-    expect(resumed?.removed).toBe(2)
-    expect(resumed?.round).toEqual(
-      play([choice, input, match], [pick(ichiko.student)]),
-    )
-  })
-
-  it('答え合わせの途中の問題が外れたら、次の問題から始まる', () => {
-    const round = answerWith(play([gone, choice], []), { kind: 'skip' })
-    expect(resumeRound(round, byId)?.round).toEqual(play([choice], []))
+    expect(resumeRound(JSON.parse(JSON.stringify(round)), byId)).toEqual(round)
   })
 
   it('正答率は、1 問でも間違えていたら 100 にしない', () => {
@@ -206,12 +157,11 @@ describe('つづきから', () => {
     expect(resumeRound(saved, byId)).toBeNull()
   })
 
-  it('音声か選択肢が欠けた問題も外す。何も残らなければ null', () => {
-    const noClip: Question = { ...choice, voice: { ...ichiko, clip: 'old.g1' } }
-    const noOption: Question = { ...choice, options: [ichiko.student, 1] }
-    expect(resumeRound(play([noClip, noOption], []), byId)).toBeNull()
-    expect(
-      resumeRound(play([noClip, input, noOption], []), byId)?.removed,
-    ).toBe(2)
+  it.each<[string, Question]>([
+    ['生徒', { ...input, voice: { student: 1, clip: 'gone.g1' } }],
+    ['音声', { ...choice, voice: { ...ichiko, clip: 'old.g1' } }],
+    ['選択肢', { ...choice, options: [ichiko.student, 1] }],
+  ])('%sが欠けた問題が 1 つでもあれば始めない', (_, question) => {
+    expect(resumeRound(play([match, question], []), byId)).toBeNull()
   })
 })

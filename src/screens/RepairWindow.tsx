@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { clearCaches } from '@/platform/appUpdate'
 import { clearStorage } from '@/platform/storage'
@@ -18,27 +18,16 @@ export const RepairWindow = ({ onClose }: { onClose: () => void }) => {
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState<'cache' | 'data'>()
   const { passphrase } = useStore(linkStore)
-  /** やめたか。通信を待っている間に、閉じたり離れたりしたらやめる。 */
-  const cancelled = useRef(false)
-  const cancel = () => {
-    cancelled.current = true
-  }
-  useEffect(() => cancel, [])
-  const close = () => {
-    cancel()
-    setConfirming(undefined)
-  }
+  const close = () => setConfirming(undefined)
 
-  /** 消せたら true。消し始めた後にやめても、キャッシュは戻らないので true。 */
+  /** 消せたら true。 */
   const clear = async () => {
-    cancelled.current = false
-    const isCancelled = () => cancelled.current
     setBusy(true)
-    const cleared = await clearCaches(isCancelled)
+    const cleared = await clearCaches()
     setBusy(false)
     if (cleared) {
       recheckDownloads()
-    } else if (!isCancelled()) {
+    } else {
       showToast('通信できないため削除できません', { failed: true })
     }
     return cleared
@@ -52,14 +41,11 @@ export const RepairWindow = ({ onClose }: { onClose: () => void }) => {
   }
 
   const reset = async () => {
-    if (!(await clear())) return
-    if (cancelled.current) {
-      showToast('キャッシュを削除しました')
-      return
+    if (await clear()) {
+      clearStorage()
+      history.replaceState(null, '')
+      location.reload()
     }
-    clearStorage()
-    history.replaceState(null, '')
-    location.reload()
   }
 
   return (
@@ -90,6 +76,7 @@ export const RepairWindow = ({ onClose }: { onClose: () => void }) => {
         title="キャッシュクリア"
         action="OK"
         disabled={busy}
+        cancelDisabled={busy}
         onConfirm={() => void clearOnly()}
         onClose={close}
       >
@@ -114,6 +101,7 @@ export const RepairWindow = ({ onClose }: { onClose: () => void }) => {
         title="データ初期化"
         action="OK"
         disabled={busy}
+        cancelDisabled={busy}
         onConfirm={() => void reset()}
         onClose={close}
       >

@@ -1,10 +1,7 @@
 import type { StudentId } from '@/core/catalog'
 
-import { compose, filesToServe } from '../data/compose'
 import {
   formsOf,
-  imageFile,
-  isVoiceFile,
   parseFile,
   type ClipRecord,
   type Ledger,
@@ -33,10 +30,6 @@ export interface Newcomer {
 export interface Work {
   /** 一覧にいない生徒。 */
   newcomers: Newcomer[]
-  /** 一覧にあるのに、置いていないファイル。 */
-  missing: string[]
-  /** 一覧の生徒のために置く画像。別の Id で載っている分も、人が forms に書く前に置く。 */
-  images: { id: StudentId; name: string }[]
   /** 音声がまだ無い生徒と、見つかった音声を人が見る理由。 */
   silent: { student: StudentRecord; review: string[] }[]
   /** 既に声のある生徒に増えた、知らない音声。 */
@@ -57,7 +50,6 @@ export interface WorkInput {
   snapshot: Snapshot
   /** 置いてある音声と画像の名前。 */
   stored: ReadonlySet<string>
-  today: string
 }
 
 /** 一覧の生徒と、SchaleDB での同じ生徒。 */
@@ -68,15 +60,6 @@ interface Match {
 
 const MAX_LOST = 4
 const MAX_NEWCOMERS = 8
-
-/** SchaleDB のどの Id がこの生徒か。 */
-export const idsOf = (
-  student: StudentRecord,
-  overrides: Overrides,
-): StudentId[] => [
-  ...formsOf(student),
-  ...(overrides.students[student.id]?.schaledbIds ?? []),
-]
 
 const isSkipped = (overrides: Overrides, id: StudentId) =>
   Boolean(overrides.students[id]?.skip)
@@ -97,30 +80,27 @@ const someOf = (names: string[]) =>
 
 const matchStudents = (
   students: StudentRecord[],
-  { overrides, snapshot }: WorkInput,
+  { snapshot }: WorkInput,
 ): Match[] => {
   const sources = new Map(snapshot.students.map((s) => [s.id, s]))
   return students.flatMap((student) => {
-    const id = idsOf(student, overrides).find((id) => sources.has(id))
+    const id = formsOf(student).find((id) => sources.has(id))
     return id === undefined ? [] : [{ student, source: sources.get(id)! }]
   })
 }
 
-/** 一覧にあるものが SchaleDB から大きく欠けていたら、入力の方を疑って止める。 */
-const findLost = (
+/** 一覧にあるものが SchaleDB から大きく欠けていたら、入力の方を疑って止める。返すのは消えた音声。 */
+const findLostClips = (
   students: StudentRecord[],
   matches: Match[],
-  { overrides, snapshot }: WorkInput,
+  { snapshot }: WorkInput,
 ) => {
   const present = matches.map(({ student }) => student)
-  const lost = students.filter(
-    (student) =>
-      !present.includes(student) && !overrides.students[student.id]?.gone,
-  )
+  const lost = students.filter((student) => !present.includes(student))
   if (lost.length > MAX_LOST) {
     const names = someOf(lost.map(({ id, name }) => `${name}（${id}）`))
     throw new Error(
-      `SchaleDB から生徒が ${lost.length} 人消えています（${names}）。本当に消えたのなら、overrides.json の students[Id].gone に理由を書くと進みます`,
+      `SchaleDB から生徒が ${lost.length} 人消えています（${names}）。本当に消えたのなら、tools/ingest/plan.ts の MAX_LOST を増やすと進みます`,
     )
   }
   const lostClips = present
@@ -134,52 +114,30 @@ const findLost = (
       `SchaleDB から音声が ${lostClips.length} 本消えています（${names}）。本当に消えたのなら、students.json のその音声から schaledbMd5 を消すと進みます`,
     )
   }
-  return { lost, lostClips }
+  return lostClips
 }
 
-const describeNamesake = (
-  student: StudentRecord,
-  ids: StudentId[],
-  stored: ReadonlySet<string>,
-) => {
-  // 画像が R2 に無いまま forms に書くと、ビルドが失敗する
-  const hasImages = ids.every((id) => stored.has(imageFile(id)))
-  return [
-    `${student.name} はもう一覧にいますが、SchaleDB に別の Id（${ids}）でも載っています。どちらかを書くまで、新しい音声は出しません。`,
-    `Id が変わったのなら、overrides.json の students["${student.id}"].schaledbIds に [${ids}] を書いてください。`,
-    `形態が増えたのなら、${hasImages ? '' : '先に y と答えて画像を R2 に置き、そのあと '}students.json の ${student.name} に "forms":[${[...formsOf(student), ...ids]}] を書いてください`,
-  ].join('')
-}
-
-/** 一覧に足す行。声優が空の間は、人が書いたもので足せる。 */
-const toRecord = (
-  sources: SchaleStudent[],
-  { overrides, today }: WorkInput,
-): StudentRecord => {
+/** 一覧に足す行。 */
+const toRecord = (sources: SchaleStudent[]): StudentRecord => {
   const [{ name, cv, devName }] = sources
   const forms = sources.map(({ id }) => id)
-  const id = Math.min(...forms)
   return {
-    id,
+    id: Math.min(...forms),
     name,
-    cv: cv || (overrides.students[id]?.cv ?? ''),
+    cv,
     ...(forms.length > 1 && { forms }),
     ...(/^CH9\d{3}/.test(devName) && { collab: true }),
-    since: today,
     clips: [],
   }
 }
 
-const findNewcomers = (input: WorkInput) => {
-  const { ledger, overrides, snapshot, stored } = input
-  const known = new Set(ledger.students.flatMap((s) => idsOf(s, overrides)))
+const findNewcomers = ({ ledger, overrides, snapshot }: WorkInput) => {
+  const known = new Set(ledger.students.flatMap(formsOf))
   const byName = new Map(
     ledger.students.flatMap((student) =>
-      [
-        student.name,
-        overrides.students[student.id]?.name ?? student.name,
-        ...(student.formerNames ?? []),
-      ].map((name) => [name, student]),
+      [student.name, overrides.students[student.id]?.name ?? student.name].map(
+        (name) => [name, student],
+      ),
     ),
   )
   const unknown = snapshot.students
@@ -187,27 +145,27 @@ const findNewcomers = (input: WorkInput) => {
     .sort((a, b) => a.order - b.order)
 
   const found: Omit<Newcomer, 'review'>[] = []
-  /** 一覧の生徒 → 別の Id で載っているもの。 */
-  const relisted = new Map<StudentRecord, SchaleStudent[]>()
+  /** 別の Id でも載っている、一覧の生徒。 */
+  const relisted = new Set<StudentRecord>()
   const notes: string[] = []
   const troubles: string[] = []
   for (const name of new Set(unknown.map((source) => source.name))) {
     const group = unknown.filter((source) => source.name === name)
     const ids = group.map(({ id }) => id)
     const namesake = byName.get(name)
-    const record = toRecord(group, input)
+    const record = toRecord(group)
     if (ids.some((id) => isSkipped(overrides, id))) {
       // 形態が分かれる生徒は、どれかの Id に skip を書けば全部を外す
       notes.push(`${name} は、載せないと決めてあります`)
     } else if (namesake) {
-      relisted.set(namesake, [...(relisted.get(namesake) ?? []), ...group])
-      troubles.push(describeNamesake(namesake, ids, stored))
+      relisted.add(namesake)
+      troubles.push(
+        `${name} が、SchaleDB に別の Id（${ids}）でも載っています。新しい音声を出すには、増えた形態の Id を students.json の forms に書いてください`,
+      )
     } else if (!group.every(({ released }) => released)) {
       notes.push(`${name} は未実装です`)
     } else if (!record.cv) {
-      troubles.push(
-        `${name} は、SchaleDB の声優がまだ空なので足していません。急ぐときは overrides.json の students["${record.id}"].cv に声優を書いてください`,
-      )
+      troubles.push(`${name} は、SchaleDB の声優がまだ空なので足していません`)
     } else {
       found.push({ record, sources: group })
     }
@@ -232,12 +190,10 @@ const findRecheck = (
 
 const findExtras = (
   students: StudentRecord[],
-  { ledger, overrides, snapshot }: WorkInput,
+  { ledger, snapshot }: WorkInput,
 ) => {
   const owners = new Map(
-    students.flatMap((student) =>
-      idsOf(student, overrides).map((id) => [id, student]),
-    ),
+    students.flatMap((student) => formsOf(student).map((id) => [id, student])),
   )
   const listed = new Set(
     ledger.students.flatMap(latestClips).map(({ clipId }) => clipId),
@@ -250,67 +206,30 @@ const findExtras = (
   })
 }
 
+/** 手書きの設定で固定した名前と声優は比べない。 */
 const findEdits = (matches: Match[], overrides: Overrides): Change[] =>
   matches.flatMap(({ student, source }) => {
     const { id } = student
-    const { name } = source
-    const cv = source.cv || student.cv
     const fixed = overrides.students[id] ?? {}
+    const name = fixed.name ? student.name : source.name
+    const cv = fixed.cv ? student.cv : source.cv || student.cv
     const review: string[] = []
-    if (name !== student.name && !fixed.name) {
-      review.push(
-        `名前が「${student.name}」から「${name}」に変わる。今の進捗は名前がキーなので、この生徒の攻略済みが消えて見える。画面を作り直すまでは overrides.json の students["${id}"].name に今の名前を書いて固定する`,
-      )
+    if (name !== student.name) {
+      review.push(`名前が「${student.name}」から「${name}」に変わる`)
     }
-    if (cv !== student.cv && !fixed.cv) {
+    if (cv !== student.cv) {
       review.push(`声優が「${student.cv}」から「${cv}」に変わる`)
     }
-    return name === student.name && cv === student.cv
-      ? []
-      : [{ kind: 'edit', id, name, cv, review }]
+    return review.length > 0 ? [{ kind: 'edit', id, name, cv, review }] : []
   })
-
-/** 大きく欠けていたら、別のバケットを見ているおそれがあるので止める。 */
-const findMissing = ({ ledger, overrides, stored }: WorkInput) => {
-  const missing = filesToServe(ledger, overrides).filter(
-    (file) => !stored.has(file),
-  )
-  if (missing.length > MAX_LOST) {
-    throw new Error(
-      `一覧にあるファイルが ${missing.length} 件、R2 にありません（${someOf(missing)}）。R2 のアクセスキーとバケット名を確かめてください`,
-    )
-  }
-  return missing
-}
-
-export const describeMissing = (missing: string[]): string[] =>
-  missing.length > 0
-    ? [
-        `一覧にあるファイルが ${missing.length} 件、R2 にありません（${someOf(missing)}）。このままでは次のビルドが失敗します。バックアップか手元から、同じ名前で R2 に置いてください`,
-      ]
-    : []
-
-const describeLost = ({ id, name }: StudentRecord) =>
-  `${name} が SchaleDB から消えました。一覧に残り、公開も続きます。承知したら overrides.json の students["${id}"].gone に理由を書いてください`
-
-const describeEmptyCv = ({ student, source }: Match, overrides: Overrides) =>
-  source.cv || overrides.students[student.id]?.cv
-    ? []
-    : [
-        `${student.name} の声優が SchaleDB で空になりました。「${student.cv}」のままにしてあります。これでよければ overrides.json の students["${student.id}"].cv に同じ名前を書いてください`,
-      ]
 
 export const findWork = (input: WorkInput): Work => {
   const { ledger, overrides } = input
   const students = ledger.students.filter(({ id }) => !isSkipped(overrides, id))
   const matches = matchStudents(students, input)
-  const { lost, lostClips } = findLost(students, matches, input)
-  const missing = findMissing(input)
+  const lostClips = findLostClips(students, matches, input)
   const { newcomers, relisted, notes, troubles } = findNewcomers(input)
-  const forms = students.flatMap((student) =>
-    formsOf(student).map((id) => ({ id, name: student.name })),
-  )
-  // 別の Id でも載っている生徒は、forms か schaledbIds が決まるまで、だれの声かを選べない
+  // 別の Id でも載っている生徒は、forms が決まるまで、だれの声かを選べない
   const settled = students.filter((student) => !relisted.has(student))
   const silent = matches
     .map(({ student }) => student)
@@ -319,11 +238,6 @@ export const findWork = (input: WorkInput): Work => {
     )
   return {
     newcomers,
-    missing,
-    images: [
-      ...[...relisted.values()].flat(),
-      ...forms.filter(({ id }) => missing.includes(imageFile(id))),
-    ],
     silent: silent.map((student) => ({
       student,
       review: reviewForms(student),
@@ -338,11 +252,7 @@ export const findWork = (input: WorkInput): Work => {
           `${clipId} が SchaleDB から消えました（配信は続けます）`,
       ),
     ],
-    troubles: [
-      ...lost.filter((student) => !relisted.has(student)).map(describeLost),
-      ...matches.flatMap((match) => describeEmptyCv(match, overrides)),
-      ...troubles,
-    ],
+    troubles,
   }
 }
 
@@ -394,43 +304,4 @@ export const reviewVoice = (
     review.push(`${sameAs}と同じ録音`)
   }
   return review
-}
-
-/** 手書きの設定の書き間違いと、足りない読み。人が見る分まで当てた一覧で調べる。 */
-export const checkOverrides = (
-  ledger: Ledger,
-  overrides: Overrides,
-  stored: Iterable<string>,
-): string[] => {
-  const ids = new Set(ledger.students.map(({ id }) => String(id)))
-  const refs = new Set(
-    ledger.students
-      .flatMap(({ clips }) => clips)
-      .map(({ file }) => parseFile(file).ref),
-  )
-  const strayStudents = Object.entries(overrides.students)
-    .filter(([id, { skip }]) => !skip && !ids.has(id))
-    .map(([id]) => `students["${id}"]`)
-  // 断った音声は一覧に無いが、R2 には置いてある
-  const refused = new Set(
-    [...stored].filter(isVoiceFile).map((file) => parseFile(file).ref),
-  )
-  const strayClips = Object.entries(overrides.clips)
-    .filter(
-      ([ref, { exclude }]) => !refs.has(ref) && !(exclude && refused.has(ref)),
-    )
-    .map(([ref]) => `clips["${ref}"]`)
-  const unreadable = compose(ledger, overrides).filter(
-    ({ name, reading = name }) => /\p{Script=Han}/u.test(reading),
-  )
-  return [
-    ...[...strayStudents, ...strayClips].map(
-      (key) =>
-        `overrides.json の ${key} にあたるものが一覧にありません。書き間違いか、まだ足していない生徒・音声です`,
-    ),
-    ...unreadable.map(
-      ({ name, reading = name }) =>
-        `${name} の読みに漢字が残っています（${reading}）。作り直した画面で、かなでも答えられるようにするためのものです。overrides.json の "readings" の中に、"巫女": "ミコ" のように書くと、この知らせは止まります`,
-    ),
-  ]
 }

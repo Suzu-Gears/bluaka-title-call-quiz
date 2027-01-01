@@ -4,7 +4,7 @@ import { stripVTControlCharacters } from 'node:util'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'postcss'
 import { pwaAppUpdate } from 'pwa-app-update/vite'
-import { createLogger, loadEnv, type Logger } from 'vite'
+import { createLogger, type Logger } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 import { appUpdateConfig } from './pwa-app-update.config'
@@ -45,26 +45,22 @@ const pxToRem: Plugin = {
   },
 }
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '')
-  return {
-    base: env.BASE_PATH || '/',
-    customLogger: plainLogger(),
-    resolve: {
-      alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url)),
-      },
+export default defineConfig({
+  customLogger: plainLogger(),
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
-    css: { postcss: { plugins: [pxToRem] } },
-    // __BUILD_STAMP__ / __APP_VERSION__ の埋め込みと、version.json・
-    // cache-manifest.json・sw.js の書き出しは pwa-app-update が行う
-    plugins: [react(), pwaAppUpdate({ config: appUpdateConfig }), localSync()],
-    test: {
-      environment: 'node',
-      // ffmpeg と git を動かすので、ほかの仕事と重なると既定の 5 秒を超えることがある
-      testTimeout: 30_000,
-      hookTimeout: 30_000,
-      include: ['{src,server,tools}/**/*.test.ts'],
-    },
-  }
+  },
+  css: { postcss: { plugins: [pxToRem] } },
+  // __BUILD_STAMP__ / __APP_VERSION__ の埋め込みと、version.json・
+  // cache-manifest.json・sw.js の書き出しは pwa-app-update が行う
+  plugins: [react(), pwaAppUpdate({ config: appUpdateConfig }), localSync()],
+  test: {
+    environment: 'node',
+    // ffmpeg と git を動かすので、ほかの仕事と重なると既定の 5 秒を超えることがある
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
+    include: ['{src,server,tools}/**/*.test.ts'],
+  },
 })

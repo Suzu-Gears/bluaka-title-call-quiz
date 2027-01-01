@@ -4,8 +4,8 @@ import { isObject, toCount } from './json'
 /**
  * 挑戦状（自作のクイズ）。定義を丸ごと URL の # の後ろに入れて渡す。
  *
- * 形は 2.x と同じ v2。2.x で作った URL を開け、ここで作った URL を 2.x でも
- * 開けるように、項目の名前と意味を変えない。名前が短いのは URL を短くするため。
+ * 形は 2.x と同じ v2。前に作った URL を開けるように、項目の名前と意味を変えない。
+ * 名前が短いのは URL を短くするため。
  */
 
 export type ChallengeQuestion =
@@ -177,22 +177,15 @@ const unpack = async (code: string): Promise<unknown> => {
   return JSON.parse(new TextDecoder().decode(json))
 }
 
-/** 'newer' は新しい版のアプリで作られた形。更新を勧める。 */
 export const decodeChallenge = async (
   code: string,
-): Promise<DecodedChallenge | 'newer' | 'broken'> => {
-  if (!/^[01]\./.test(code)) {
-    return /^\d+\./.test(code) ? 'newer' : 'broken'
-  }
-  if (code.length > CODE_LENGTH_MAX) {
+): Promise<DecodedChallenge | 'broken'> => {
+  if (!/^[01]\./.test(code) || code.length > CODE_LENGTH_MAX) {
     return 'broken'
   }
   const raw = await unpack(code).catch(() => null)
-  if (!isObject(raw) || typeof raw.v !== 'number') {
+  if (!isObject(raw) || (raw.v !== 1 && raw.v !== 2)) {
     return 'broken'
-  }
-  if (raw.v > 2) {
-    return 'newer'
   }
   const [challenge, written] =
     raw.v === 1 ? [parseV1(raw), raw.ids] : [parseV2(raw), raw.q]

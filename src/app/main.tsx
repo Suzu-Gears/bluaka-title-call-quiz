@@ -5,14 +5,9 @@ import { createRoot } from 'react-dom/client'
 
 import { setupAnalytics } from '@/platform/analytics'
 import { appUpdater } from '@/platform/appUpdate'
-import { resetVoice, stopVoice, unlockOnFirstPress } from '@/platform/voice'
+import { resetVoice, unlockOnFirstPress } from '@/platform/voice'
 import { openPending, takeLink } from '@/state/arrival'
-import {
-  adoptWaiting,
-  openSavedCatalog,
-  refreshCatalog,
-  rollStore,
-} from '@/state/catalog'
+import { openSavedCatalog, refreshCatalog, rollStore } from '@/state/catalog'
 import { placeStore } from '@/state/nav'
 import { openRound } from '@/state/quiz'
 import { openRecords } from '@/state/records'
@@ -41,16 +36,9 @@ rollStore.subscribe(() => {
 
 placeStore.subscribe(() => {
   heckleInspectors(isInQuiz())
-  if (isInQuiz()) {
-    return
-  }
-  if (placeStore.get().screen === 'settings') {
-    // クイズに戻ることがある。声が鳴らなかったことを、覚えておく
-    stopVoice()
-  } else {
+  if (!isInQuiz()) {
     resetVoice()
   }
-  adoptWaiting()
 })
 // 出題中に読み直したとき
 heckleInspectors(isInQuiz())

@@ -16,14 +16,6 @@ const isWithheld = ({ withhold }: Overrides, { id }: StudentRecord) =>
 const listed = (ledger: Ledger, overrides: Overrides) =>
   ledger.students.filter(({ id }) => !overrides.students[id]?.skip)
 
-const readingOf = (name: string, readings: Overrides['readings']) => {
-  const reading = Object.entries(readings).reduce(
-    (text, [word, kana]) => text.replace(word, kana),
-    name,
-  )
-  return reading === name ? undefined : reading
-}
-
 const kindOf = (record: StudentRecord, name: string): StudentKind => {
   if (record.collab) {
     return 'collab'
@@ -46,21 +38,13 @@ const toStudent = (record: StudentRecord, overrides: Overrides): Student => {
   return {
     id: record.id,
     name,
-    reading: readingOf(name, overrides.readings),
     kind: kindOf(record, name),
     cv: fix.cv ?? record.cv,
     clips: isWithheld(overrides, record)
       ? []
       : record.clips.flatMap((clip) => toClip(clip, overrides)),
     images: forms,
-    otherIds: unlessEmpty(
-      [...forms, ...(fix.schaledbIds ?? [])].filter((id) => id !== record.id),
-    ),
-    formerNames: unlessEmpty(
-      [...(record.formerNames ?? []), record.name].filter(
-        (former) => former !== name,
-      ),
-    ),
+    otherIds: unlessEmpty(forms.filter((id) => id !== record.id)),
   }
 }
 
@@ -68,7 +52,7 @@ const toStudent = (record: StudentRecord, overrides: Overrides): Student => {
 export const compose = (ledger: Ledger, overrides: Overrides): Student[] =>
   listed(ledger, overrides).map((record) => toStudent(record, overrides))
 
-/** 成果物に入れるファイル。出題から外した音声も、更新前の PWA のために含む。 */
+/** 成果物に入れるファイル。出題から外した音声も含む。 */
 export const filesToServe = (ledger: Ledger, overrides: Overrides): string[] =>
   listed(ledger, overrides)
     .filter((record) => !isWithheld(overrides, record))

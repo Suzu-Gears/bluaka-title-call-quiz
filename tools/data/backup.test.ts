@@ -15,7 +15,6 @@ const bucketOf = (contents: Record<string, string>): Bucket => ({
     Object.entries(contents).map(([key, content]) => ({
       key,
       etag: md5(Buffer.from(content)),
-      size: Buffer.byteLength(content),
     })),
   get: async (key) => Buffer.from(contents[key]),
   put: () => Promise.reject(new Error('R2 に書いてはいけない')),
@@ -28,17 +27,10 @@ beforeEach(async () => {
 })
 afterEach(() => rm(folder, { recursive: true }))
 
-it('meta/ も含めた全部と、一覧をバックアップする', async () => {
+it('meta/ も含めた全部をバックアップする', async () => {
   await backUp(bucket, folder)
   expect(await readFile(join(folder, 'objects/meta/a.json'), 'utf8')).toBe('{}')
-  expect(
-    JSON.parse(await readFile(join(folder, 'index.json'), 'utf8')),
-  ).toEqual({
-    objects: [
-      { key: VOICE, etag: md5(Buffer.from('voice')), size: 5 },
-      { key: 'meta/a.json', etag: md5(Buffer.from('{}')), size: 2 },
-    ],
-  })
+  expect(await readFile(join(folder, 'objects', VOICE), 'utf8')).toBe('voice')
 })
 
 it('バックアップは、そのまま置き場所の写しとして読める', async () => {
@@ -49,13 +41,12 @@ it('バックアップは、そのまま置き場所の写しとして読める'
 })
 
 it('空でないフォルダには書かない', async () => {
-  await writeFile(join(folder, 'index.json'), '前のバックアップ')
+  await writeFile(join(folder, 'a.txt'), '')
   await expect(backUp(bucket, folder)).rejects.toThrow('空のフォルダ')
-  expect(await readdir(folder)).toEqual(['index.json'])
+  expect(await readdir(folder)).toEqual(['a.txt'])
 })
 
-it('中身が一覧と合わなければ失敗し、一覧を残さない', async () => {
+it('中身が一覧と合わなければ失敗する', async () => {
   const broken = { ...bucket, get: async () => Buffer.from('') }
   await expect(backUp(broken, folder)).rejects.toThrow(VOICE)
-  expect(await readdir(folder)).not.toContain('index.json')
 })

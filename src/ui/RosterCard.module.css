@@ -6,6 +6,7 @@
   /* 高さを罫線に合わせた余りは、写真の上に入る */
   .button {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: calc(var(--row) - var(--row-gap) - var(--name-gap)) auto;
     align-items: end;
   }
@@ -18,7 +19,7 @@
       drop-shadow(0 0 1px rgba(0, 0, 0, 0.18));
   }
 
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
     .photo {
       transition: transform var(--ba-t-press);
     }
@@ -131,13 +132,5 @@
   .mute {
     margin-left: 0.2em;
     line-height: 1;
-  }
-
-  /* 幅 360px 未満の画面では 7 字が 1 行に入らない。ここを入れ物にすると、
-     StudentName の fitNarrow が効く */
-  @media (max-width: 359px) {
-    .caption {
-      container-type: inline-size;
-    }
   }
 }

@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs'
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join, sep } from 'node:path'
+import { readdir, readFile } from 'node:fs/promises'
+import { join, sep } from 'node:path'
 
 import { isMediaFile } from './ledger'
 import { md5 } from './md5'
@@ -11,7 +10,7 @@ export interface Media {
   /** 置いてある音声と画像。ファイル名 → 中身の MD5。 */
   list(): Promise<Map<string, string>>
   get(file: string): Promise<Uint8Array>
-  /** 既にあるものは変えない。別の中身があれば例外。 */
+  /** 既にあれば例外。 */
   put(file: string, bytes: Uint8Array): Promise<void>
 }
 
@@ -37,12 +36,7 @@ export const folderMedia = (root: string): Media => ({
     )
   },
   get: (file) => readFile(join(root, file)),
-  async put(file, bytes) {
-    assertMediaFile(file)
-    const path = join(root, file)
-    await mkdir(dirname(path), { recursive: true })
-    await writeFile(path, bytes, { flag: 'wx' })
-  },
+  put: () => Promise.reject(new Error('MEDIA_DIR のフォルダには書きません')),
 })
 
 export const bucketMedia = (bucket: Bucket): Media => ({
@@ -58,29 +52,10 @@ export const bucketMedia = (bucket: Bucket): Media => ({
   async put(file, bytes) {
     assertMediaFile(file)
     const type = file.endsWith('.webp') ? 'image/webp' : 'audio/mpeg'
-    try {
-      await bucket.put(file, bytes, type)
-    } catch (error) {
-      // 重なって動いたビルドが先に置いたか、置けたのに返事だけが届かなかったなら、同じ中身がある
-      const stored = await bucket.get(file).catch(() => null)
-      if (!stored || md5(stored) !== md5(bytes)) {
-        throw error
-      }
-    }
+    await bucket.put(file, bytes, type)
   },
 })
 
 /** MEDIA_DIR があればそのフォルダ、無ければ R2。どちらも無ければ例外。 */
 export const openMedia = (env: NodeJS.ProcessEnv): Media =>
   env.MEDIA_DIR ? folderMedia(env.MEDIA_DIR) : bucketMedia(openBucket(env))
-
-/** 本物には書かず、置く予定のものをフォルダに出す。 */
-export const previewMedia = (media: Media, folder: string): Media => {
-  const added = folderMedia(folder)
-  return {
-    list: () => media.list(),
-    get: (file) =>
-      existsSync(join(folder, file)) ? added.get(file) : media.get(file),
-    put: (file, bytes) => added.put(file, bytes),
-  }
-}
