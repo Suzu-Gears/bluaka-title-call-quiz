@@ -11,7 +11,6 @@ import {
   type ProficiencyMap,
 } from '../../tests/fixtures/v2'
 import { readLegacy } from './legacy'
-import { indexNames } from './names'
 import {
   addAnswer,
   emptyRecords,
@@ -95,13 +94,12 @@ it('連続正解数の無い古い記録は、間違えていれば苦手、い�
   expect(isWeak(tallyOf(records, niina))).toBe(false)
 })
 
-it('以前の名前と今の名前が並んでいたら足す。写しを合わせても増えない', () => {
-  const renamed = indexNames([{ ...ichiko, formerNames: ['旧イチコ'] }])
+it('表記だけ違う名前が並んでいたら足す。写しを合わせても増えない', () => {
   const map = {
-    旧イチコ: { correct: 10, attempts: 12, streak: 3 },
+    いちこ: { correct: 10, attempts: 12, streak: 3 },
     イチコ: { correct: 3, attempts: 5, streak: 0 },
   }
-  const { records } = readLegacy(map, renamed.find)!
+  const { records } = readLegacy(map, names.find)!
   expect(tallyOf(records, ichiko)).toMatchObject({ correct: 13, wrong: 4 })
   expect(mergeRecords(records, records)).toEqual(records)
 })

@@ -18,24 +18,13 @@ const mutsue = student({
 })
 
 describe('名前と声優の直し', () => {
-  it('改名した生徒は、前の名前でも引ける', () => {
-    const data = dataOf([student({ id: 1, formerNames: ['イチコ（旧）'] })])
-    expect(studentsOf(data)[0].formerNames).toEqual(['イチコ（旧）'])
-  })
-
-  it('名前を固定している間は、取得元の新しい名前を別名として持つ', () => {
-    const renamed = student({
-      id: 1,
-      name: 'イチコ社長',
-      formerNames: ['イチコ'],
-    })
-    const data = dataOf([renamed], {
+  it('手書きの設定の名前と声優を優先する', () => {
+    const data = dataOf([student({ id: 1, name: 'イチコ社長' })], {
       students: { 1: { name: 'イチコ', cv: '直した声優' } },
     })
     expect(studentsOf(data)[0]).toMatchObject({
       name: 'イチコ',
       cv: '直した声優',
-      formerNames: ['イチコ社長'],
     })
   })
 })

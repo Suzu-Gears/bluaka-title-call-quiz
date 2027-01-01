@@ -271,7 +271,6 @@ gas/                         # 前の同期先の Google Apps Script（clasp 管
 | `id`                | 生徒の Id。一度書いたら変えない。形態が分かれる生徒は一番小さい Id                                                     |
 | `forms`             | 形態の Id。形態が分かれる生徒だけが持つ                                                                                |
 | `collab`            | コラボの生徒なら `true`                                                                                                |
-| `formerNames`       | 前の名前                                                                                                               |
 | `since`             | 一覧に入れた日。一覧を作ったときからいる生徒には無い。今の画面では使っていない                                         |
 | `clips`             | 音声。空なら音声待ちで、一覧には出るが出題されない                                                                     |
 | `clips.from`        | ファイルの出所。`schaledb`・`wiki`・`manual`（手で足した）                                                             |

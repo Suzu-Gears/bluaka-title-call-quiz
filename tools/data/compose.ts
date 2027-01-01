@@ -47,11 +47,6 @@ const toStudent = (record: StudentRecord, overrides: Overrides): Student => {
     otherIds: unlessEmpty(
       [...forms, ...(fix.schaledbIds ?? [])].filter((id) => id !== record.id),
     ),
-    formerNames: unlessEmpty(
-      [...(record.formerNames ?? []), record.name].filter(
-        (former) => former !== name,
-      ),
-    ),
   }
 }
 

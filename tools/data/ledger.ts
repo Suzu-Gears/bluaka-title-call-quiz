@@ -31,7 +31,6 @@ export interface StudentRecord {
   /** 形態が分かれる生徒だけが持つ。実装順。 */
   forms?: StudentId[]
   collab?: true
-  formerNames?: string[]
   /** 一覧に入れた日（日本時間）。最初の移行で入れた生徒には無い。作り直した画面の NEW の表示に使う予定。 */
   since?: string
   /** 空なら音声待ち。 */
@@ -119,7 +118,6 @@ const ledgerShape = objectOf<Ledger>({
       cv: text,
       forms: optional(listOf(positiveInteger)),
       collab: optional(oneOf(true)),
-      formerNames: optional(listOf(text)),
       since: optional(matching(/^\d{4}-\d{2}-\d{2}$/, '2026-12-23 の形の日付')),
       clips: listOf(
         objectOf<ClipRecord>({

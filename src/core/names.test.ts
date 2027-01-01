@@ -42,14 +42,6 @@ it.each(['', '　', '（', 'ヨツ', 'よつばみずぎ', 'だれでもない']
   },
 )
 
-it('以前の名前でも答えられる。ほかの生徒の今の名前が優先', () => {
-  const [ichiko, yotsuba] = ['イチコ', 'ヨツバ'].map(studentNamed)
-  const renamed = { ...ichiko, formerNames: ['旧イチコ', 'ヨツバ'] }
-  const mixed = indexNames([yotsuba, renamed])
-  expect(mixed.find('旧イチコ')).toBe(renamed)
-  expect(mixed.find('ヨツバ')).toBe(yotsuba)
-})
-
 it('候補は、名前の頭が合うものを先に、五十音順で出す', () => {
   expect(namesOf(names.suggest('な'))).toEqual([
     'ナナセ',

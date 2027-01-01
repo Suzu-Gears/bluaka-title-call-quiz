@@ -19,7 +19,6 @@ const mutsue = {
   name: 'ムツエ（水着）',
   cv: '声優C',
   forms: [10143, 10144],
-  formerNames: ['ムツエ'],
   since: '2026-12-23',
   clips: [],
 }

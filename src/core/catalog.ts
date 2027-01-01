@@ -32,7 +32,6 @@ export interface Student {
   images: number[]
   /** この生徒を指す、ほかの Id（形態の Id、以前の Id）。 */
   otherIds?: number[]
-  formerNames?: string[]
 }
 
 /** 音声が 1 つ以上ある、出題できる生徒。 */

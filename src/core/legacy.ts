@@ -32,7 +32,7 @@ const toTally = (entry: Record<string, unknown>): Tally => {
 
 export interface LegacyRecords {
   records: Records
-  /** 生徒データに無い名前。生徒データに以前の名前が載れば、次に読んだときに入る。 */
+  /** 生徒データに無い名前。 */
   unknownNames: string[]
 }
 
@@ -63,7 +63,7 @@ export const readLegacy = (
     }
     const { id } = student
     const other = students[id]
-    // 以前の名前と今の名前が並んでいたら、どちらも本物の回答なので足す
+    // 表記だけ違う名前が並んでいたら、どちらも本物の回答なので足す
     students[id] = other
       ? {
           ...tally,

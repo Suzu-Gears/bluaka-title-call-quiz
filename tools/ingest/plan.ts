@@ -175,11 +175,9 @@ const findNewcomers = (input: WorkInput) => {
   const known = new Set(ledger.students.flatMap((s) => idsOf(s, overrides)))
   const byName = new Map(
     ledger.students.flatMap((student) =>
-      [
-        student.name,
-        overrides.students[student.id]?.name ?? student.name,
-        ...(student.formerNames ?? []),
-      ].map((name) => [name, student]),
+      [student.name, overrides.students[student.id]?.name ?? student.name].map(
+        (name) => [name, student],
+      ),
     ),
   )
   const unknown = snapshot.students
@@ -258,9 +256,7 @@ const findEdits = (matches: Match[], overrides: Overrides): Change[] =>
     const fixed = overrides.students[id] ?? {}
     const review: string[] = []
     if (name !== student.name && !fixed.name) {
-      review.push(
-        `名前が「${student.name}」から「${name}」に変わる。今の進捗は名前がキーなので、この生徒の攻略済みが消えて見える。画面を作り直すまでは overrides.json の students["${id}"].name に今の名前を書いて固定する`,
-      )
+      review.push(`名前が「${student.name}」から「${name}」に変わる`)
     }
     if (cv !== student.cv && !fixed.cv) {
       review.push(`声優が「${student.cv}」から「${cv}」に変わる`)

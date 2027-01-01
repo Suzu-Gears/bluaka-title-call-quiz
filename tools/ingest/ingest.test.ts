@@ -265,7 +265,7 @@ describe('名前や声優が変わったとき', () => {
     world.list({ id: 10001, name: 'ココノ', cv: '別の人' })
   })
 
-  it('人が見る。改名には、進捗が消えて見えることも書く', async () => {
+  it('人が見る', async () => {
     const { ready, reviewed } = await world.ingest()
     expect(ready).toEqual([])
     expect(summarize(reviewed)).toEqual([
@@ -273,12 +273,8 @@ describe('名前や声優が変わったとき', () => {
       '変更 ココノ 別の人',
     ])
     expect(reviewed[0].review).toEqual([
-      expect.stringMatching(
-        /攻略済みが消えて見える.*students\["10000"\]\.name/,
-      ),
+      '名前が「イチコ」から「イチコ社長」に変わる',
     ])
-    world.accept(reviewed)
-    expect(world.data.ledger.students[0].formerNames).toEqual(['イチコ'])
   })
 
   it('声優が代わったら、録り直しも一緒に出す', async () => {
@@ -287,17 +283,6 @@ describe('名前や声優が変わったとき', () => {
     expect(summarize(reviewed)).toContain(
       '音声 audio/10001/kokono_title.g2.mp3 schaledb',
     )
-  })
-
-  it('2 度改名しても、前の名前を全部残す', async () => {
-    for (const name of ['イチコ社長', 'イチコ会長']) {
-      world.list({ id: 10000, name, cv: '声優A' })
-      world.accept((await world.ingest()).changes)
-    }
-    expect(world.data.ledger.students[0].formerNames).toEqual([
-      'イチコ',
-      'イチコ社長',
-    ])
   })
 
   it('手書きの設定で固定してあれば、そのまま足せる', async () => {
@@ -340,14 +325,6 @@ describe('Id が変わったとき', () => {
 
     world.data.ledger.students[0].forms = [10000, 19999]
     expect(await world.ingest()).toMatchObject({ changes: [], troubles: [] })
-  })
-
-  it('前の名前で載っていても、同じ生徒かもしれないので足さない', async () => {
-    Object.assign(world.data.ledger.students[0], {
-      name: 'イチコ（社長）',
-      formerNames: ['イチコ'],
-    })
-    expect((await world.ingest()).changes).toEqual([])
   })
 
   it('schaledbIds に書けば同じ生徒。新しい音声は、画像のある今の Id に置く', async () => {
