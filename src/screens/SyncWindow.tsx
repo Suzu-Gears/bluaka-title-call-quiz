@@ -25,6 +25,7 @@ import { useToast } from '@/ui/Toast'
 import { Window } from '@/ui/Window'
 
 import css from './Settings.module.css'
+import { SyncHelp } from './SyncHelp'
 
 const STATUS: Partial<Record<SyncStatus, string>> = {
   failed: '通信できませんでした。あとで自動的に同期します。',
@@ -79,13 +80,15 @@ export const useSyncSummary = () => {
   return `最後の同期 ${lastSyncAt ? timeOf(lastSyncAt) : '—'}`
 }
 
-type WindowProps = { onClose: () => void }
+type WindowProps = { onClose: () => void; onHelp: () => void }
 
-export const SyncWindow = ({ onClose }: WindowProps) => {
+export const SyncWindow = ({ onClose }: Pick<WindowProps, 'onClose'>) => {
   const { passphrase, ended, lastSyncAt } = useStore(linkStore)
   const status = useStore(syncStatusStore)
   const [opened, setOpened] = useState<Opened>()
+  const [helping, setHelping] = useState(false)
   const close = () => setOpened(undefined)
+  const help = () => setHelping(true)
   const note = passphrase ? STATUS[status] : ended && ENDED[ended]
 
   // ほかの端末で再発行されたときに「発行」を押すと、別の記録に分かれる。
@@ -111,7 +114,7 @@ export const SyncWindow = ({ onClose }: WindowProps) => {
 
   return (
     <>
-      <Window open title="同期" onClose={onClose}>
+      <Window open title="同期" onClose={onClose} onHelp={help}>
         <div className={css.window}>
           {passphrase && (
             <dl className={css.facts}>
@@ -165,23 +168,29 @@ export const SyncWindow = ({ onClose }: WindowProps) => {
         </div>
       </Window>
       {/* 閉じたら欄ごと外す。残すと、パスワード管理が見えない欄に反応する */}
-      {opened === 'join' && <JoinWindow onClose={close} />}
+      {opened === 'join' && <JoinWindow onClose={close} onHelp={help} />}
       {opened === 'passphrase' && passphrase && (
         <PassphraseWindow
           passphrase={passphrase}
           onClose={close}
+          onHelp={help}
           onRotate={() => setOpened('rotate')}
         />
       )}
       {opened === 'rotate' && (
-        <RotateWindow onClose={close} onDone={() => setOpened('passphrase')} />
+        <RotateWindow
+          onClose={close}
+          onHelp={help}
+          onDone={() => setOpened('passphrase')}
+        />
       )}
-      {opened === 'quit' && <QuitWindow onClose={close} />}
+      {opened === 'quit' && <QuitWindow onClose={close} onHelp={help} />}
+      <SyncHelp open={helping} onClose={() => setHelping(false)} />
     </>
   )
 }
 
-const JoinWindow = ({ onClose }: WindowProps) => {
+const JoinWindow = ({ onClose, onHelp }: WindowProps) => {
   const showToast = useToast()
   const [text, setText] = useState('')
   const [error, setError] = useState<string>()
@@ -208,6 +217,7 @@ const JoinWindow = ({ onClose }: WindowProps) => {
       open
       title="同期コードを入力"
       onClose={onClose}
+      onHelp={onHelp}
       actions={
         <Button variant="secondary" type="submit" form="join" disabled={busy}>
           {busy ? '確認中' : '同期を始める'}
@@ -233,6 +243,7 @@ const JoinWindow = ({ onClose }: WindowProps) => {
 const PassphraseWindow = ({
   passphrase,
   onClose,
+  onHelp,
   onRotate,
 }: WindowProps & { passphrase: string; onRotate: () => void }) => {
   const showToast = useToast()
@@ -248,7 +259,7 @@ const PassphraseWindow = ({
   }
 
   return (
-    <Window open title="同期コード" onClose={onClose}>
+    <Window open title="同期コード" onClose={onClose} onHelp={onHelp}>
       <div className={css.window}>
         <p>
           ほかの端末で入力すると
@@ -297,6 +308,7 @@ const PassphraseWindow = ({
 
 const RotateWindow = ({
   onClose,
+  onHelp,
   onDone,
 }: WindowProps & { onDone: () => void }) => {
   const showToast = useToast()
@@ -322,6 +334,7 @@ const RotateWindow = ({
       disabled={busy}
       onConfirm={() => void rotate()}
       onClose={onClose}
+      onHelp={onHelp}
     >
       <p>
         記録は新しい同期コードに
@@ -347,7 +360,7 @@ const RotateWindow = ({
   )
 }
 
-const QuitWindow = ({ onClose }: WindowProps) => {
+const QuitWindow = ({ onClose, onHelp }: WindowProps) => {
   const showToast = useToast()
   const [deletes, setDeletes] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -371,6 +384,7 @@ const QuitWindow = ({ onClose }: WindowProps) => {
       disabled={busy}
       onConfirm={() => void quit()}
       onClose={onClose}
+      onHelp={onHelp}
     >
       <p>
         この端末の記録は削除されません。
@@ -388,7 +402,7 @@ const QuitWindow = ({ onClose }: WindowProps) => {
       />
       {deletes && (
         <p>
-          ほかの端末の同期も止まります。
+          ほかの端末の同期も停止します。
           <br />
           元に戻せません。
         </p>
