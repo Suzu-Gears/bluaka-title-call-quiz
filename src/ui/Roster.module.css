@@ -127,11 +127,16 @@
     border-top: 0;
   }
 
+  /* 横向きのスマートフォンでも、文が画面に入る高さにする */
   .empty {
+    display: grid;
     grid-column: 1 / -1;
-    padding: 40px 8px;
-    color: var(--ba-ink);
-    text-align: center;
+    place-content: center;
+    height: 136px;
+    color: var(--ba-text-sub);
+    font-size: var(--ba-fs-sm);
+    font-style: italic;
+    font-synthesis: style;
   }
 
   /* タブレットや PC。ゲームと同じく、横向きなら 6 列にする */
@@ -155,6 +160,10 @@
 
       max-width: max(440px, 43%);
       padding-top: 6px;
+    }
+
+    .empty {
+      height: 320px;
     }
   }
 
