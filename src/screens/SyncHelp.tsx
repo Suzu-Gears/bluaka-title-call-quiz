@@ -5,8 +5,6 @@ import { Window } from '@/ui/Window'
 
 import css from './SyncHelp.module.css'
 
-type Props = { open: boolean; onClose: () => void }
-
 /**
  * 「|」の所でだけ折り返す文にする。語の途中で折らない指定は CSS にある。
  * その指定でも閉じかっこの後では折れるので、かっこの付いた語は箱にまとめる。
@@ -19,10 +17,10 @@ const phrases = (text: string) =>
     </Fragment>
   ))
 
-/** 同期のヘルプ。同期まわりのどのウィンドウからも開ける。 */
-export const SyncHelp = ({ open, onClose }: Props) => (
-  <Window open={open} title="ヘルプ" onClose={onClose}>
-    <div className={css.help}>
+/** 説明のまとまり。並びは、ヘルプに出す順。 */
+const TOPICS = {
+  start: (
+    <>
       <SectionHead as="h3">同期の始め方</SectionHead>
       <ol>
         <li>
@@ -41,14 +39,20 @@ export const SyncHelp = ({ open, onClose }: Props) => (
           'アプリを|開いたときと|クイズが|終わったときに|記録が|自動で|同期されます。',
         )}
       </p>
-
+    </>
+  ),
+  scope: (
+    <>
       <SectionHead as="h3">同期されるもの</SectionHead>
       <p>
         {phrases(
           '生徒ごとの|正解と|不正解の|記録です。|設定・|挑戦状・|作ったクイズは|同期されません。',
         )}
       </p>
-
+    </>
+  ),
+  merge: (
+    <>
       <SectionHead as="h3">記録の統合</SectionHead>
       <p>
         {phrases(
@@ -84,7 +88,10 @@ export const SyncHelp = ({ open, onClose }: Props) => (
           '記録を|0に戻すと|同期中の|すべての|端末の|記録が|削除されます。',
         )}
       </p>
-
+    </>
+  ),
+  rotate: (
+    <>
       <SectionHead as="h3">同期コードの再発行</SectionHead>
       <p>
         {phrases(
@@ -105,7 +112,10 @@ export const SyncHelp = ({ open, onClose }: Props) => (
           )}
         </li>
       </ul>
-
+    </>
+  ),
+  quit: (
+    <>
       <SectionHead as="h3">同期をやめる</SectionHead>
       <ul>
         <li>{phrases('端末の|記録は|削除されません。')}</li>
@@ -116,6 +126,21 @@ export const SyncHelp = ({ open, onClose }: Props) => (
           )}
         </li>
       </ul>
+    </>
+  ),
+}
+
+export type HelpTopic = keyof typeof TOPICS
+
+type Props = { topics: HelpTopic[]; onClose: () => void }
+
+/** 同期のヘルプ。「？」を押したウィンドウに関わる説明だけを出す。 */
+export const SyncHelp = ({ topics, onClose }: Props) => (
+  <Window open title="ヘルプ" onClose={onClose}>
+    <div className={css.help}>
+      {topics.map((topic) => (
+        <Fragment key={topic}>{TOPICS[topic]}</Fragment>
+      ))}
     </div>
   </Window>
 )
