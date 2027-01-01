@@ -91,7 +91,11 @@ export const PassButton = ({
 }) => {
   const failed = useStore(voiceStore).status === 'failed'
   const [asking, setAsking] = useState(false)
-  useEffect(() => setAsking(failed), [failed])
+  useEffect(() => {
+    // 中断の確認を開いている間は、上に重ねない
+    const covered = document.querySelector('dialog[open]')
+    setAsking((asking) => failed && (asking || !covered))
+  }, [failed])
   const label = nextLabelOf(round)
   return (
     <>

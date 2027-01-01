@@ -12,7 +12,7 @@ type Props = {
   disabled?: boolean
   /** 実行しない方のボタンの文。 */
   cancel?: string
-  /** 実行しない方のボタンで、閉じる代わりにすること。 */
+  /** 実行しない方のボタンで、閉じた後にすること。 */
   onCancel?: () => void
   /** 実行を始めたら取り消せない操作で、始めた後に立てる。 */
   cancelDisabled?: boolean
@@ -33,7 +33,7 @@ export const ConfirmWindow = ({
   cancelDisabled,
   onConfirm,
   onClose,
-  onCancel = onClose,
+  onCancel,
   onHelp,
   children,
 }: Props) => (
@@ -48,7 +48,10 @@ export const ConfirmWindow = ({
           variant="plain"
           size="md"
           disabled={cancelDisabled}
-          onClick={onCancel}
+          onClick={() => {
+            onClose()
+            onCancel?.()
+          }}
         >
           {cancel}
         </Button>

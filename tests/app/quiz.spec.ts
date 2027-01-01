@@ -668,10 +668,35 @@ test.describe('声が鳴らないとき', () => {
       .click()
     await expect(page.getByRole('button', { name: '読み込み中' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'スキップ' })).toHaveCount(0)
+    // 待っている間に開き直しても、「もう一度聴く」で閉じる
+    await press(page, '次の問題へ')
+    await silentWindow(page)
+      .getByRole('button', { name: 'もう一度聴く' })
+      .click()
+    await expect(silentWindow(page)).toBeHidden()
     await press(page, '次の問題へ')
     await silentWindow(page).getByRole('button', { name: '次の問題へ' }).click()
     await expect(page.getByRole('banner')).toContainText('2 / 2')
     expect(await countAnswers(page)).toBe(0)
+  })
+
+  test('中断の確認を開いている間は、上に重ねない', async ({ page }) => {
+    await openApp(page, { settings: { count: 1 } })
+    let fail = () => {}
+    const failed = new Promise<void>((resolve) => {
+      fail = resolve
+    })
+    await page.route('**/audio/**', async (route) => {
+      await failed
+      await route.abort()
+    })
+    await start(page)
+    await press(page, '戻る')
+    fail()
+    await expect(message(page)).toHaveText('音声を再生できません')
+    await expect(silentWindow(page)).toBeHidden()
+    await press(page, '中断する')
+    await expect(page.getByRole('button', { name: 'つづける' })).toBeVisible()
   })
 
   test('音声でないものが返ってきたら、次に押したときに取り直す', async ({
