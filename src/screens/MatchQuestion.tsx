@@ -154,7 +154,7 @@ export const MatchQuestion = ({ round, question }: Props) => {
         {answer ? (
           <NextButton key="next" round={round} />
         ) : unheard ? (
-          <PassButton key="pass" />
+          <PassButton key="pass" round={round} onListen={() => hear(turn)} />
         ) : complete ? (
           <Button
             key="answer"

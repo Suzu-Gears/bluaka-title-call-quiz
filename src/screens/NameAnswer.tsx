@@ -24,7 +24,7 @@ type Props = AnswerProps & {
   kinds?: readonly StudentKind[]
 }
 
-/** 名前を打って答える。いない名前は、数えずに打ち直してもらう。 */
+/** 名前を打って答える。いない名前は、不正解にせず打ち直してもらう。 */
 export const NameAnswer = ({
   student: correct,
   clip,

@@ -233,7 +233,7 @@ export const next = (): void => {
   }
 }
 
-/** 声が鳴らない問題を、数えずに飛ばす。答えは見せず、すぐ次へ進む。 */
+/** 声が鳴らない問題を、採点せずに飛ばす。答えは見せず、すぐ次へ進む。 */
 export const passSilent = (): void => {
   const round = takeRound('asking')
   if (round) {

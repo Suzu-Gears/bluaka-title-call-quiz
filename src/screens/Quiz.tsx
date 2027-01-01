@@ -161,7 +161,11 @@ const SingleQuestion = ({ round, question }: SingleProps) => {
             autoFocus={question.kind === 'input'}
           />
         ) : unheard ? (
-          <PassButton key="pass" />
+          <PassButton
+            key="pass"
+            round={round}
+            onListen={() => void play(clip.file)}
+          />
         ) : (
           <Button
             key="skip"

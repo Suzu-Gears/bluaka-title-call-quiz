@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { crowdOf } from '../fixtures/students'
 import {
@@ -6,6 +6,7 @@ import {
   breakVoices,
   catalog,
   choices,
+  closeWindow,
   countAnswers,
   goNext,
   hit,
@@ -389,7 +390,7 @@ test('出せる生徒が尽きても、黙ってランダムに変えない', as
 })
 
 test.describe('名前入力', () => {
-  test('いない名前は、数えずに打ち直せる', async ({ page }) => {
+  test('いない名前は、不正解にせず打ち直せる', async ({ page }) => {
     await openApp(page, { settings: { mode: 'input', count: 1 } })
     await start(page)
     const field = page.getByRole('combobox')
@@ -596,25 +597,33 @@ test.describe('つづきから', () => {
 })
 
 test.describe('声が鳴らないとき', () => {
-  test('数えずに次へ進め、結果にも入らない', async ({ page }) => {
+  /** 鳴らせなかったときに、自分から開くウィンドウ。 */
+  const silentWindow = (page: Page) =>
+    page.getByRole('dialog', { name: '音声を再生できませんでした' })
+
+  test('採点対象にせず次へ進め、結果にも入らない', async ({ page }) => {
     await openApp(page, { settings: { count: 2 } })
     const repair = await breakVoices(page)
     await start(page)
     await expect(message(page)).toHaveText('音声を再生できません')
     // 聴かずに当てずっぽうで答えられないようにする
     await expect(choices(page).first()).toBeDisabled()
+    await closeWindow(page, '音声を再生できませんでした')
+    await expect(silentWindow(page)).toBeHidden()
     await choices(page).first().click({ force: true })
     expect(await countAnswers(page)).toBe(0)
 
     repair()
-    await press(page, '数えずに次へ')
+    // 閉じても、ボタンで開き直せる
+    await press(page, '次の問題へ')
+    await silentWindow(page).getByRole('button', { name: '次の問題へ' }).click()
     await expect(page.getByRole('banner')).toContainText('2 / 2')
     await settle(page)
     await hit(page)
     await goNext(page, '結果を見る')
     await expect(page.getByText('100%')).toBeVisible()
     await expect(
-      page.getByText('再生できなかった1問は数えていません'),
+      page.getByText('再生できなかった1問は採点対象外です'),
     ).toBeVisible()
     await expect(page.getByText('間違えた問題')).toHaveCount(0)
     expect(await countAnswers(page)).toBe(1)
@@ -624,7 +633,7 @@ test.describe('声が鳴らないとき', () => {
     await openApp(page, { settings: { count: 1 } })
     await breakVoices(page)
     await start(page)
-    await press(page, '数えずに次へ')
+    await silentWindow(page).getByRole('button', { name: '結果を見る' }).click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('リザルト')
     await expect(page.getByText('花丸')).toHaveCount(0)
   })
@@ -634,8 +643,15 @@ test.describe('声が鳴らないとき', () => {
     const repair = await breakVoices(page)
     await start(page)
     await expect(message(page)).toHaveText('音声を再生できません')
+    const listen = silentWindow(page).getByRole('button', {
+      name: 'もう一度聴く',
+    })
+    // また鳴らせなければ、開き直る
+    await listen.click()
+    await expect(silentWindow(page)).toBeVisible()
     repair()
-    await press(page, 'もう一度聴く')
+    await listen.click()
+    await expect(silentWindow(page)).toBeHidden()
     await expect(message(page)).toHaveText('このタイトルコールは誰？')
     expect((await readSaved(page, 'round')).replies).toHaveLength(0)
   })
@@ -647,10 +663,13 @@ test.describe('声が鳴らないとき', () => {
     await expect(message(page)).toHaveText('音声を再生できません')
     // 返事が来ないまま待たされる
     await page.route('**/audio/**', () => {})
-    await press(page, 'もう一度聴く')
+    await silentWindow(page)
+      .getByRole('button', { name: 'もう一度聴く' })
+      .click()
     await expect(page.getByRole('button', { name: '読み込み中' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'スキップ' })).toHaveCount(0)
-    await press(page, '数えずに次へ')
+    await press(page, '次の問題へ')
+    await silentWindow(page).getByRole('button', { name: '次の問題へ' }).click()
     await expect(page.getByRole('banner')).toContainText('2 / 2')
     expect(await countAnswers(page)).toBe(0)
   })
@@ -668,7 +687,9 @@ test.describe('声が鳴らないとき', () => {
     await start(page)
     await expect(message(page)).toHaveText('音声を再生できません')
     broken = false
-    await press(page, 'もう一度聴く')
+    await silentWindow(page)
+      .getByRole('button', { name: 'もう一度聴く' })
+      .click()
     await expect(message(page)).toHaveText('このタイトルコールは誰？')
   })
 
@@ -704,6 +725,7 @@ test.describe('声が鳴らないとき', () => {
     await breakVoices(page)
     await start(page)
     await expect(message(page)).toHaveText('音声を再生できません')
+    await closeWindow(page, '音声を再生できませんでした')
     await press(page, '設定')
     await press(page, '戻る')
     await expect(message(page)).toHaveText('音声を再生できません')
@@ -729,11 +751,11 @@ test.describe('声が鳴らないとき', () => {
     await expect(message(page)).toContainText('正解！')
   })
 
-  test('数えずに進んだら、フォーカスは見出しに移る', async ({ page }) => {
+  test('採点対象にせず進んだら、フォーカスは見出しに移る', async ({ page }) => {
     await openApp(page, { settings: { count: 3 } })
     const repair = await breakVoices(page)
     await start(page)
-    const pass = page.getByRole('button', { name: '数えずに次へ' })
+    const pass = silentWindow(page).getByRole('button', { name: '次の問題へ' })
     await pass.focus()
     repair()
     await pass.press('Enter')

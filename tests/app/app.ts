@@ -114,9 +114,9 @@ export const start = async (page: Page) => {
 export const choices = (page: Page) =>
   page.getByRole('group', { name: '選択肢' }).getByRole('button')
 
-/** 声の板に出る文。知らせ(Toast)の置き場所は main の外にある。 */
+/** 声の板に出る文。後ろに、開いたウィンドウの知らせ(Toast)の置き場所が並ぶ。 */
 export const message = (page: Page) =>
-  page.getByRole('main').getByRole('status')
+  page.getByRole('main').getByRole('status').first()
 
 export const warning = (page: Page) => page.getByRole('main').getByRole('alert')
 
