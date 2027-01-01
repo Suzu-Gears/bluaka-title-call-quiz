@@ -2,7 +2,8 @@ import css from './SlantedImage.module.css'
 import { StudentImage } from './StudentImage'
 
 type Props = {
-  src: string
+  /** 無ければ、絵の代わりに「？」を出す */
+  src?: string
   eager?: boolean
 }
 
@@ -13,9 +14,15 @@ type Props = {
 export const SlantedImage = ({ src, eager }: Props) => (
   <span className={css.photo}>
     <span className={css.pane}>
-      <span className={css.image}>
-        <StudentImage src={src} eager={eager} />
-      </span>
+      {src ? (
+        <span className={css.image}>
+          <StudentImage src={src} eager={eager} />
+        </span>
+      ) : (
+        <span className={css.blank} aria-hidden>
+          ？
+        </span>
+      )}
     </span>
   </span>
 )

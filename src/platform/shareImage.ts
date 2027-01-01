@@ -177,7 +177,7 @@ export const drawInvitation = async (
 
 interface Card {
   name: string
-  /** スキップしたときは無い。絵の代わりに「？」を描く */
+  /** 答えの生徒がいないときは無い。絵の代わりに「？」を描く */
   image?: string
 }
 

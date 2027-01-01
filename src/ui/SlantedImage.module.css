@@ -30,4 +30,15 @@
     transform: skewX(calc(-1 * var(--ba-skew)));
     transform-origin: 50% 38.2%;
   }
+
+  .blank {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    margin-inline: -9%;
+    background: var(--ba-tray);
+    color: var(--ba-text-sub);
+    font-size: 40px;
+    transform: skewX(calc(-1 * var(--ba-skew)));
+  }
 }

@@ -495,11 +495,28 @@ test.describe('名前入力', () => {
     ).toBeVisible()
   })
 
-  test('Extreme は候補を出さない', async ({ page }) => {
+  test('Extreme は候補を出さず、いない名前を不正解にする', async ({ page }) => {
     await openApp(page, { settings: { mode: 'blind', count: 1 } })
     await start(page)
-    await page.getByRole('textbox').fill('ニイナ')
+    const field = page.getByRole('textbox')
+    await field.fill('ニイナ')
     await expect(page.getByRole('option')).toHaveCount(0)
+
+    await field.fill('')
+    await field.press('Enter')
+    await expect(warning(page)).toHaveText('生徒の名前を入力してください')
+    expect(await countAnswers(page)).toBe(0)
+
+    await field.fill('だれでもない')
+    await field.press('Enter')
+    await expect(message(page)).toContainText('不正解…')
+    await expect(page.getByRole('main')).toContainText('だれでもない')
+    expect(await countAnswers(page)).toBe(1)
+
+    await goNext(page, '結果を見る')
+    await expect(
+      page.getByRole('listitem').filter({ hasText: '自分の答え' }),
+    ).toContainText('だれでもない')
   })
 })
 
