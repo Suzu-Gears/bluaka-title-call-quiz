@@ -347,6 +347,7 @@ const RotateWindow = ({
       title="同期コードを再発行"
       action="再発行"
       disabled={busy}
+      cancelDisabled={busy}
       onConfirm={() => void rotate()}
       onClose={onClose}
       onHelp={onHelp}
@@ -397,6 +398,7 @@ const QuitWindow = ({ onClose, onHelp }: WindowProps) => {
       title="同期をやめる"
       action="同期をやめる"
       disabled={busy}
+      cancelDisabled={busy}
       onConfirm={() => void quit()}
       onClose={onClose}
       onHelp={onHelp}
