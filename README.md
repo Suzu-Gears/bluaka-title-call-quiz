@@ -375,7 +375,7 @@ Aomaru JP に無い字は端末のフォントで表示されます。生徒デ�
 | ------- | ---------------------------- |
 | NORMAL  | 4 択                         |
 | HARD    | 名前を入力する。候補が出る   |
-| LUNATIC | 名前を入力する。候補は出ない |
+| EXTREME | 名前を入力する。候補は出ない |
 
 | 出題モード | 出る生徒                                       | 4 択の問題数の上限 |
 | ---------- | ---------------------------------------------- | ------------------ |
@@ -780,5 +780,5 @@ MEDIA_DIR=~/r2-backup/2026-12-30/objects npm run build
 - 当 Web サイトは Nexon、Nexon Games および Yostar とは一切関係ありません。
 - データベースとして [Schale DB](https://schaledb.com/) と [Blue Archive Wiki](https://bluearchive.wiki/) を参照しています。
 - ゲーム音声・画像・情報の所有権および著作権はそれぞれの権利者に帰属します。
-- 難易度の名前（Normal・Hard・Lunatic）の字形は、NEXON Korea の NEXON Football Gothic によるものです。
+- 難易度の名前（Normal・Hard・Extreme）と「COMING SOON」の字形は、NEXON Korea の NEXON Football Gothic によるものです。
 - 画面のフォントは [aomaru](https://github.com/Suzu-Gears/aomaru) の Aomaru（GUST Font License）と Aomaru JP（Apache License 2.0。Kosugi Maru を改変したもの）です。ライセンスはサイトの `/fonts/LICENSE-Aomaru.txt` と `/fonts/LICENSE-AomaruJP.txt` にもあります。

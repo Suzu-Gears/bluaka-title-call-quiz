@@ -2,7 +2,7 @@ import { latestClips, type StudentId, type VoicedStudent } from './catalog'
 import { sample, shuffle, type Random } from './random'
 import type { Question, Voice } from './round'
 
-/** NORMAL = choice、HARD = input、LUNATIC = blind（候補なしの入力）。 */
+/** NORMAL = choice、HARD = input、EXTREME = blind（候補なしの入力）。 */
 export type Mode = 'choice' | 'input' | 'blind'
 
 /** ランダムか、未正解・苦手な生徒に絞る学習か。 */

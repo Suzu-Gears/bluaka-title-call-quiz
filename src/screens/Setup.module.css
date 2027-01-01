@@ -9,6 +9,12 @@
     margin-top: 6px;
   }
 
+  .levels {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
   .checks {
     padding: 4px 12px;
     border-radius: var(--ba-r-md);

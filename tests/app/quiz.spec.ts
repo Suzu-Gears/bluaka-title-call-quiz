@@ -495,7 +495,7 @@ test.describe('名前入力', () => {
     ).toBeVisible()
   })
 
-  test('Lunatic は候補を出さない', async ({ page }) => {
+  test('Extreme は候補を出さない', async ({ page }) => {
     await openApp(page, { settings: { mode: 'blind', count: 1 } })
     await start(page)
     await page.getByRole('textbox').fill('ニイナ')

@@ -15,6 +15,7 @@ import { useStore } from '@/store'
 import { ActionBar } from '@/ui/ActionBar'
 import { Button } from '@/ui/Button'
 import { CheckGroup } from '@/ui/CheckGroup'
+import { ComingSoon } from '@/ui/ComingSoon'
 import { ModeName } from '@/ui/ModeName'
 import { ProgressBar } from '@/ui/ProgressBar'
 import { SectionHead } from '@/ui/SectionHead'
@@ -29,8 +30,8 @@ import css from './Setup.module.css'
 
 const MODE_OPTIONS = [
   { value: 'choice', label: <ModeName name="Normal" />, note: '4択' },
-  { value: 'input', label: <ModeName name="Hard" />, note: '名前入力' },
-  { value: 'blind', label: <ModeName name="Lunatic" />, note: '候補なし' },
+  { value: 'input', label: <ModeName name="Hard" />, note: '候補あり' },
+  { value: 'blind', label: <ModeName name="Extreme" />, note: '候補なし' },
 ] as const
 
 const DRAW_MODE_OPTIONS = [
@@ -86,12 +87,15 @@ export const Setup = () => {
           <p>データがない生徒の{removed}問を途中のクイズから外しました</p>
         )}
         <SectionHead>難易度</SectionHead>
-        <Segment
-          label="難易度"
-          options={MODE_OPTIONS}
-          value={mode}
-          onChange={(mode) => changeSettings({ mode })}
-        />
+        <div className={css.levels}>
+          <Segment
+            label="難易度"
+            options={MODE_OPTIONS}
+            value={mode}
+            onChange={(mode) => changeSettings({ mode })}
+          />
+          <ComingSoon />
+        </div>
 
         <SectionHead>出題する生徒</SectionHead>
         <div className={css.checks}>

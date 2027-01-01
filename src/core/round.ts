@@ -17,7 +17,7 @@ export interface Voice {
 
 export type Question =
   | { kind: 'choice'; voice: Voice; options: StudentId[] }
-  /** hints が false なら候補を出さない（LUNATIC）。 */
+  /** hints が false なら候補を出さない（EXTREME）。 */
   | { kind: 'input'; voice: Voice; hints: boolean }
   | { kind: 'match'; voices: Voice[]; cards: StudentId[] }
 
