@@ -54,7 +54,7 @@ const toStudent = (record: StudentRecord, overrides: Overrides): Student => {
 export const compose = (ledger: Ledger, overrides: Overrides): Student[] =>
   listed(ledger, overrides).map((record) => toStudent(record, overrides))
 
-/** 成果物に入れるファイル。出題から外した音声も、更新前の PWA のために含む。 */
+/** 成果物に入れるファイル。出題から外した音声も含む。 */
 export const filesToServe = (ledger: Ledger, overrides: Overrides): string[] =>
   listed(ledger, overrides)
     .filter((record) => !isWithheld(overrides, record))

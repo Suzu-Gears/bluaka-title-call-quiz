@@ -4,7 +4,6 @@ import { crowdOf, seeded, students } from '../../tests/fixtures'
 import urls from '../../tests/fixtures/challenges.json'
 import { decodeSharedQuizPayload } from '../../tests/fixtures/v2'
 import {
-  challengeUrl,
   decodeChallenge,
   encodeChallenge,
   findChallengeCode,
@@ -73,15 +72,6 @@ describe('2.x で作った URL', () => {
       })
     },
   )
-
-  it('今の版で作った URL も、2.1 で同じ中身で開く', async () => {
-    const challenge = await open(urls['v2 f5f34e1'])
-    const code = await encodeChallenge(challenge)
-    expect(await decodeSharedQuizPayload(code)).toEqual({ v: 2, ...challenge })
-    expect(await open(challengeUrl('https://example.com/', code))).toEqual(
-      challenge,
-    )
-  })
 
   it('v1 は、当時の上限の 300 人を選んだものでも、全問開ける', async () => {
     const ids = Array.from({ length: 300 }, (_, i) => 10000 + i)

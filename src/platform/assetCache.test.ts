@@ -2,12 +2,11 @@ import { expect, it } from 'vitest'
 
 import { formatBytes, parseManifest } from './assetCache'
 
-it('保存できないものと、作り直す前の画面だけが読むものは数えない', () => {
+it('保存しないものは数えない', () => {
   const files = [
     { path: 'index.html', size: 1 },
     { path: 'image/10000.webp', size: 200 },
     { path: 'data/catalog.json', size: 300 },
-    { path: 'data/final.json', size: 400 },
     { path: '404.html', size: 500 },
   ]
   expect(parseManifest({ version: '1', files })).toEqual(files.slice(0, 2))

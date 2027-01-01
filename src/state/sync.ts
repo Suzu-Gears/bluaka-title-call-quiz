@@ -50,9 +50,8 @@ interface Link {
   lastSyncAt?: number
   /** 同期コードが使えなくなって、同期が止まった。 */
   ended?: 'moved' | 'deleted'
-  /** 2.x の同期コード。旧同期先を読むのに使う。 */
+  /** 2.x の同期コード。旧同期先を読み終えたら消す。 */
   oldCode?: string
-  oldReadAt?: number
 }
 
 const readLink = (): Link | null => {
@@ -73,12 +72,6 @@ const setLink = (link: Link) => {
 const patchLink = (patch: Partial<Link>) => setLink({ ...readLink(), ...patch })
 
 onSavedElsewhere('sync', () => linkStore.set(readLink() ?? {}))
-
-/** つなぎ先が替わっても、旧同期先は読み続ける。 */
-const oldSourceOf = (link: Link | null): Link => ({
-  oldCode: link?.oldCode,
-  oldReadAt: link?.oldReadAt,
-})
 
 /* ---- 1 回の同期 ---- */
 
@@ -159,18 +152,15 @@ const exchange = async (): Promise<void> => {
 
 /* ---- 旧同期先 ---- */
 
-const DAY = 24 * 60 * 60 * 1000
-
-/** 旧同期先を 1 日 1 回読む。読めなければ、次の機会に読む。 */
+/** 旧同期先を 1 度だけ読む。読めなければ、次の機会に読む。 */
 const readOldSync = async (): Promise<void> => {
-  const { joining, oldCode, oldReadAt = 0 } = readLink() ?? {}
+  const { joining, oldCode } = readLink() ?? {}
   const roll = rollStore.get()
   if (
     // つなぎ終わるまでは、同期先が 0 に戻した後かどうか分からない
     joining ||
     !oldCode ||
-    typeof roll === 'string' ||
-    Math.abs(Date.now() - oldReadAt) < DAY
+    typeof roll === 'string'
   ) {
     return
   }
@@ -183,7 +173,7 @@ const readOldSync = async (): Promise<void> => {
     if (legacy) {
       updateRecords((mine) => mergeRecords(mine, legacy.records))
     }
-    patchLink({ oldReadAt: Date.now() })
+    patchLink({ oldCode: undefined })
   } catch {
     // 旧同期先は、いずれ止まる。読めなくても、今の同期には関わらない
   }
@@ -223,7 +213,7 @@ const syncOnce = async (): Promise<void> => {
         setLink({
           ended: problem,
           joining: link?.joining,
-          ...(problem === 'moved' && oldSourceOf(link)),
+          ...(problem === 'moved' && { oldCode: link?.oldCode }),
         })
       }
       syncStatusStore.set('idle')
@@ -330,7 +320,8 @@ const connect = (link: Link) => {
   }
   updateRecords((records) => ({ ...records, epoch: 0 }))
   setLink({
-    ...(!wasReset && oldSourceOf(readLink())),
+    // つなぎ先が替わっても、まだ読んでいない旧同期先は後で読む
+    ...(!wasReset && { oldCode: readLink()?.oldCode }),
     ...link,
     joining: true,
   })
@@ -351,7 +342,7 @@ export const joinWith = async (
     return 'malformed'
   }
   const link: Link = {
-    ...(isOldCode(passphrase) && { oldCode: passphrase, oldReadAt: undefined }),
+    ...(isOldCode(passphrase) && { oldCode: passphrase }),
     passphrase,
   }
   try {
@@ -415,7 +406,7 @@ export const startFromZero = async (): Promise<void> => {
   resetRecords()
   if (readLink()) {
     // 旧同期先から戻ってこないようにする
-    patchLink({ oldCode: undefined, oldReadAt: undefined })
+    patchLink({ oldCode: undefined })
   }
   await syncNow()
 }

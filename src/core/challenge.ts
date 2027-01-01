@@ -4,8 +4,8 @@ import { isObject, toCount } from './json'
 /**
  * 挑戦状（自作のクイズ）。定義を丸ごと URL の # の後ろに入れて渡す。
  *
- * 形は 2.x と同じ v2。2.x で作った URL を開け、ここで作った URL を 2.x でも
- * 開けるように、項目の名前と意味を変えない。名前が短いのは URL を短くするため。
+ * 形は 2.x と同じ v2。前に作った URL を開けるように、項目の名前と意味を変えない。
+ * 名前が短いのは URL を短くするため。
  */
 
 export type ChallengeQuestion =

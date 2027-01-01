@@ -20,7 +20,6 @@ const data = dataOf([student({ id: 10000 })])
 const VOICE = 'audio/10000/ichiko_title.g1.mp3'
 const IMAGE = 'image/10000.webp'
 const CATALOG = 'data/catalog.json'
-const FINAL = 'data/final.json'
 
 let root: string
 let publicDir: string
@@ -44,14 +43,10 @@ beforeEach(async () => {
 })
 afterEach(() => rm(root, { recursive: true }))
 
-it('音声、画像、final.json をそろえる', async () => {
+it('音声、画像、一覧をそろえる', async () => {
   await build(data, media, publicDir, '2026-12-23')
   expect(await read(VOICE)).toBe('音声')
   expect(await read(IMAGE)).toBe('画像')
-  expect(JSON.parse(await read(FINAL))).toMatchObject({
-    builtAt: '2026-12-23',
-    entries: [{ Name: 'イチコ' }],
-  })
   expect(parseCatalog(JSON.parse(await read(CATALOG)))).toMatchObject({
     builtAt: '2026-12-23',
     students: [{ name: 'イチコ' }],
@@ -94,7 +89,6 @@ it('一覧に無い音声と画像を、空のフォルダごと消す。ほか�
     VOICE,
     'data',
     CATALOG,
-    FINAL,
     'fonts',
     'fonts/a.woff2',
     'icon.png',
@@ -111,11 +105,11 @@ it('全員を停止すると、音声と画像が 1 つも残らない', async (
     publicDir,
     '',
   )
-  expect(await everything()).toEqual(['data', CATALOG, FINAL])
+  expect(await everything()).toEqual(['data', CATALOG])
 })
 
-it('取った中身が一覧の MD5 と違えば、final.json を書かずに失敗する', async () => {
+it('取った中身が一覧の MD5 と違えば、一覧を書かずに失敗する', async () => {
   const broken = { ...media, get: async () => Buffer.from('途中で切れた') }
   await expect(build(data, broken, publicDir, '')).rejects.toThrow('MD5')
-  expect(await everything()).not.toContain(FINAL)
+  expect(await everything()).not.toContain(CATALOG)
 })

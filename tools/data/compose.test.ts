@@ -98,13 +98,12 @@ describe('載せない・止める・外す', () => {
     expect(filesOf(data)).toEqual([])
   })
 
-  it('外した音声は出題しないが、更新前の PWA のために配る', () => {
+  it('外した音声は出題しない', () => {
     const data = dataOf([mutsue], {
       clips: { 'np0288_title.g1': { exclude: '同じ録音' } },
     })
     expect(studentsOf(data)[0].clips.map(({ ref }) => ref)).toEqual([
       'ch0355_title.g1',
     ])
-    expect(filesOf(data)).toContain('audio/10144/np0288_title.g1.mp3')
   })
 })

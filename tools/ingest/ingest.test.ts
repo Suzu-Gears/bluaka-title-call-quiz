@@ -180,7 +180,7 @@ describe('形態が分かれるかもしれない生徒', () => {
     const { changes, troubles } = await world.ingest()
     expect(changes).toEqual([])
     expect(troubles).toEqual([
-      expect.stringContaining('どちらかを書くまで、新しい音声は出しません'),
+      expect.stringContaining('決まるまで、新しい音声は出しません'),
     ])
 
     world.data.overrides.students[YAEKO.id] = { schaledbIds: [10157] }
@@ -313,18 +313,13 @@ describe('Id が変わったとき', () => {
     world.list({ id: 19999, name: 'イチコ', cv: '声優A' })
   })
 
-  it('足さずに、2 通りの直し方を 1 つにまとめて知らせる', async () => {
+  it('足さずに、1 度だけ知らせる', async () => {
     const { changes, troubles } = await world.ingest()
     expect(changes).toEqual([])
     expect(troubles).toEqual([
-      expect.stringMatching(
-        /students\["10000"\]\.schaledbIds に \[19999\].*"forms":\[10000,19999\]/,
-      ),
+      expect.stringContaining('イチコ が、SchaleDB に別の Id（19999）'),
     ])
-    expect(world.placed).toEqual(['image/19999.webp'])
-
-    world.data.ledger.students[0].forms = [10000, 19999]
-    expect(await world.ingest()).toMatchObject({ changes: [], troubles: [] })
+    expect(world.placed).toEqual([])
   })
 
   it('schaledbIds に書けば同じ生徒。新しい音声は、画像のある今の Id に置く', async () => {

@@ -135,27 +135,6 @@ describe('答えを聞く前', () => {
   })
 })
 
-describe('一覧には入らないファイル', () => {
-  it('増えた形態は、先に画像だけを R2 に置く。声は forms を書いてから、主の書き方と一緒に出す', async () => {
-    world.list({ id: 10010, name: 'イチコ', cv: '声優A' })
-    world.sing(10000, 'ichiko_b_title', sound(10010))
-    expect(await answer('y')).toBeNull()
-    expect(screen).toContain('R2 に置くだけのもの\n  image/10010.webp')
-    expect(screen).toContain('先に y と答えて画像を R2 に置き')
-    expect(screen).not.toContain('ichiko_b_title')
-    expect(world.placed).toEqual(['image/10010.webp'])
-
-    screen = ''
-    expect(await answer('y')).toBeNull()
-    expect(screen).toContain('"forms":[10000,10010]')
-    expect(screen).not.toContain('先に y と答えて')
-
-    world.data.ledger.students[0].forms = [10000, 10010]
-    await answer('')
-    expect(screen).toContain('"ichiko_b_title.g1": {"owner":10010}')
-  })
-})
-
 it('R2 に置く途中で失敗しても、もう一度動かせば続きから進む', async () => {
   releaseTwo()
   const media = world.media()

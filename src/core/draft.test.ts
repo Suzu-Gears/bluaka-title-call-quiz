@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { byId, seeded, studentNamed, students } from '../../tests/fixtures'
-import { indexById } from './catalog'
 import { decodeChallenge, encodeChallenge } from './challenge'
 import { planChallenge } from './challengePlan'
 import {

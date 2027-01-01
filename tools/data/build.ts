@@ -4,7 +4,6 @@ import { dirname, join } from 'node:path'
 import type { Catalog } from '@/core/catalog'
 
 import { compose, filesToServe } from './compose'
-import { toEntries } from './final'
 import type { Data } from './ledger'
 import { md5 } from './md5'
 import { folderMedia, openMedia, type Media } from './media'
@@ -70,14 +69,12 @@ export const build = async (
     await mkdir(join(publicDir, folder), { recursive: true })
     await prune(publicDir, folder, new Set(files))
   }
-  const students = compose(ledger, overrides)
-  const catalog: Catalog = { schema: 1, builtAt, students }
+  const catalog: Catalog = {
+    schema: 1,
+    builtAt,
+    students: compose(ledger, overrides),
+  }
   await write(join(publicDir, 'data/catalog.json'), JSON.stringify(catalog))
-  const final = { schemaVersion: 2, builtAt, entries: toEntries(students) }
-  await write(
-    join(publicDir, 'data/final.json'),
-    JSON.stringify(final, null, 2),
-  )
   return { files: files.length, fetched: stale.length }
 }
 

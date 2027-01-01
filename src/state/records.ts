@@ -111,7 +111,7 @@ export const resetRecords = (): void => {
 
 /**
  * 生徒データがそろったときと、入れ替わったときに呼ぶ。
- * 2.x の記録も合わせる。旧版でまだ遊んでいる間は増えるので、起動のたびに読む。
+ * 2.x の記録も合わせる。
  */
 export const openRecords = (names: NameIndex): void => {
   const saved = read()

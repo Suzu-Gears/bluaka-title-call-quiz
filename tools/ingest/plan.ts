@@ -35,7 +35,7 @@ export interface Work {
   newcomers: Newcomer[]
   /** 一覧にあるのに、置いていないファイル。 */
   missing: string[]
-  /** 一覧の生徒のために置く画像。別の Id で載っている分も、人が forms に書く前に置く。 */
+  /** 一覧の生徒のために置く画像。 */
   images: { id: StudentId; name: string }[]
   /** 音声がまだ無い生徒と、見つかった音声を人が見る理由。 */
   silent: { student: StudentRecord; review: string[] }[]
@@ -137,20 +137,6 @@ const findLost = (
   return { lost, lostClips }
 }
 
-const describeNamesake = (
-  student: StudentRecord,
-  ids: StudentId[],
-  stored: ReadonlySet<string>,
-) => {
-  // 画像が R2 に無いまま forms に書くと、ビルドが失敗する
-  const hasImages = ids.every((id) => stored.has(imageFile(id)))
-  return [
-    `${student.name} はもう一覧にいますが、SchaleDB に別の Id（${ids}）でも載っています。どちらかを書くまで、新しい音声は出しません。`,
-    `Id が変わったのなら、overrides.json の students["${student.id}"].schaledbIds に [${ids}] を書いてください。`,
-    `形態が増えたのなら、${hasImages ? '' : '先に y と答えて画像を R2 に置き、そのあと '}students.json の ${student.name} に "forms":[${[...formsOf(student), ...ids]}] を書いてください`,
-  ].join('')
-}
-
 /** 一覧に足す行。声優が空の間は、人が書いたもので足せる。 */
 const toRecord = (
   sources: SchaleStudent[],
@@ -171,7 +157,7 @@ const toRecord = (
 }
 
 const findNewcomers = (input: WorkInput) => {
-  const { ledger, overrides, snapshot, stored } = input
+  const { ledger, overrides, snapshot } = input
   const known = new Set(ledger.students.flatMap((s) => idsOf(s, overrides)))
   const byName = new Map(
     ledger.students.flatMap((student) =>
@@ -185,8 +171,8 @@ const findNewcomers = (input: WorkInput) => {
     .sort((a, b) => a.order - b.order)
 
   const found: Omit<Newcomer, 'review'>[] = []
-  /** 一覧の生徒 → 別の Id で載っているもの。 */
-  const relisted = new Map<StudentRecord, SchaleStudent[]>()
+  /** 別の Id でも載っている、一覧の生徒。 */
+  const relisted = new Set<StudentRecord>()
   const notes: string[] = []
   const troubles: string[] = []
   for (const name of new Set(unknown.map((source) => source.name))) {
@@ -198,8 +184,10 @@ const findNewcomers = (input: WorkInput) => {
       // 形態が分かれる生徒は、どれかの Id に skip を書けば全部を外す
       notes.push(`${name} は、載せないと決めてあります`)
     } else if (namesake) {
-      relisted.set(namesake, [...(relisted.get(namesake) ?? []), ...group])
-      troubles.push(describeNamesake(namesake, ids, stored))
+      relisted.add(namesake)
+      troubles.push(
+        `${name} が、SchaleDB に別の Id（${ids}）でも載っています。Id が変わったのか、形態が増えたのかが決まるまで、新しい音声は出しません`,
+      )
     } else if (!group.every(({ released }) => released)) {
       notes.push(`${name} は未実装です`)
     } else if (!record.cv) {
@@ -316,10 +304,7 @@ export const findWork = (input: WorkInput): Work => {
   return {
     newcomers,
     missing,
-    images: [
-      ...[...relisted.values()].flat(),
-      ...forms.filter(({ id }) => missing.includes(imageFile(id))),
-    ],
+    images: forms.filter(({ id }) => missing.includes(imageFile(id))),
     silent: silent.map((student) => ({
       student,
       review: reviewForms(student),

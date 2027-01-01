@@ -1,4 +1,4 @@
-"""満点のスタンプ (public/kokona-stamp.png) から、赤いインクだけの大きい絵を作る。
+"""満点のスタンプ (tools/kokona-stamp.png) から、赤いインクだけの大きい絵を作る。
 
 元の絵は 128px で、白い丸の上に赤い印が載っている。白でない所に置くと丸の縁が
 見え、大きく出すとぼやける。作り直した画面では白い板の上に押すので、白を外し、
@@ -17,7 +17,7 @@ INK = (255, 80, 77)
 SIZE = 384  # 96px で出すときの、3 倍の画面の大きさ
 WORK = 768
 
-source = Image.open(ROOT / 'public/kokona-stamp.png').convert('RGBA')
+source = Image.open(ROOT / 'tools/kokona-stamp.png').convert('RGBA')
 pixels = np.asarray(source).astype(float)
 # 白が混ざるほど緑が増えるので、緑の少なさがインクの濃さになる
 ink = (255 - pixels[..., 1]) * pixels[..., 3] / 255 / (255 - INK[1])

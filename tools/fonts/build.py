@@ -140,9 +140,6 @@ def main() -> None:
     (CORE_DIR / 'fonts.css').write_text('\n'.join(css), encoding='utf-8')
     print(f'最初に読む分: {len(core)} 字, {path.stat().st_size:,} bytes')
 
-    # 2.x の画面が読む名前。まだ更新していない端末のために配る
-    shutil.copy(path, BLOCKS_DIR / 'kosugi-maru-core.woff2')
-
 
 if __name__ == '__main__':
     main()

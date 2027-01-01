@@ -63,7 +63,7 @@ export interface ClipOverride {
   cv?: string
   /** 声の主の形態が、フォルダの Id と違うとき。 */
   owner?: StudentId
-  /** 出題と一覧から外す理由。ファイルは、更新前の PWA のために配り続ける。 */
+  /** 出題と一覧から外す理由。 */
   exclude?: string
 }
 

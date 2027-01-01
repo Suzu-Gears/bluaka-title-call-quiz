@@ -10,13 +10,6 @@ import { assetUrl } from './assets'
 
 const PARALLEL = 10
 
-/** 作り直す前の画面だけが読むもの。更新していない端末のために配っている。 */
-const FOR_OLD_VERSIONS = [
-  'data/final.json',
-  'fonts/kosugi-maru-core.woff2',
-  'kokona-stamp.png',
-]
-
 interface AssetFile {
   path: string
   size: number
@@ -27,9 +20,7 @@ const totalOf = (files: readonly AssetFile[]) =>
 
 /** 遊ぶのに要らないものと、Service Worker が保存しないものは数えない。 */
 const isNeeded = (path: string) =>
-  path !== '404.html' &&
-  !FOR_OLD_VERSIONS.includes(path) &&
-  !appUpdateConfig.passthrough?.paths?.includes(path)
+  path !== '404.html' && !appUpdateConfig.passthrough?.paths?.includes(path)
 
 export const parseManifest = (raw: unknown): AssetFile[] | null => {
   const { files } = (raw ?? {}) as { files?: Partial<AssetFile>[] }
