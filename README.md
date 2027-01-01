@@ -71,9 +71,6 @@ npm run test:ui
 | `npm run fonts:build`                 | 日本語フォントのファイルを `src/ui/fonts/` と `public/fonts/` に用意する。先に `data:build` が要る                                        |
 | `npm run r2:backup -- <空のフォルダ>` | R2 の全件を手元にバックアップする。R2 には何も書かない                                                                                    |
 
-`.env` のアクセスキーは本番の R2 のものです。手元のコマンドで R2 に書くのは `data:update` と `data:edit` だけで、答えるまでは何も書きません。
-R2 に書いたものがサイトに出るのは、次に `production` をデプロイしたときです。
-
 ### 環境変数（`.env`）
 
 | 変数                                                                           | 必須          | 用途                                                                 |
