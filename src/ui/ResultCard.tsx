@@ -8,7 +8,7 @@ import { StudentName } from './StudentName'
 
 type Props = {
   name: string
-  /** 答えなかったときは渡さない。絵の代わりに「？」を出す */
+  /** 答えの生徒がいないときは渡さない。絵の代わりに「？」を出す */
   image?: string
   result: Judgement
   /** 声の無いカードには渡さない。ボタンにしない */

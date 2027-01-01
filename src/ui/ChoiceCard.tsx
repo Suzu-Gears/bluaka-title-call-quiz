@@ -16,11 +16,12 @@ export type ChoiceState =
 
 type Props = {
   name: string
-  image: string
+  /** いない名前を答えたときは渡さない。絵の代わりに「？」を出す */
+  image?: string
   state: ChoiceState
   disabled?: boolean
-  /** 答え合わせのあとも呼ぶ。声の聴き比べに使う */
-  onClick: () => void
+  /** 答え合わせのあとも呼ぶ。声の聴き比べに使う。渡さなければボタンにしない */
+  onClick?: () => void
 }
 
 /** 4択の 1 枚。ゲームの編成の一覧と同じ組み立て。ChoiceGrid の中に置く。 */
@@ -32,19 +33,9 @@ export const ChoiceCard = ({
   onClick,
 }: Props) => {
   const choosing = state === 'idle' || state === 'selected'
-  return (
-    <button
-      type="button"
-      className={cx(
-        shared.press,
-        cards.board,
-        css.card,
-        state !== 'idle' && cards[state],
-      )}
-      aria-pressed={choosing ? state === 'selected' : undefined}
-      aria-disabled={disabled || undefined}
-      onClick={disabled ? undefined : onClick}
-    >
+  const look = cx(cards.board, css.card, state !== 'idle' && cards[state])
+  const content = (
+    <>
       <SlantedImage src={image} eager />
       <span className={css.label}>
         <span className={cx(shared.slant, cards.tag, css.tag)}>
@@ -57,6 +48,19 @@ export const ChoiceCard = ({
           <JudgeMark result={state} />
         </span>
       )}
+    </>
+  )
+  return onClick ? (
+    <button
+      type="button"
+      className={cx(shared.press, look)}
+      aria-pressed={choosing ? state === 'selected' : undefined}
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
+    >
+      {content}
     </button>
+  ) : (
+    <div className={look}>{content}</div>
   )
 }

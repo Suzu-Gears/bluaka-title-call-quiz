@@ -83,12 +83,13 @@ const answersOf = (round: Round, byId: Roll['byId']) =>
       return []
     }
     const picks = reply.kind === 'pick' ? reply.students : []
+    const typed = reply.kind === 'pick' ? reply.typed : undefined
     return voicesOf(question).flatMap((voice, i) => {
       const student = byId.get(voice.student)
       const clip = student?.clips.find(({ ref }) => ref === voice.clip)
       const picked = byId.get(picks[i] ?? 0)
       return student && clip
-        ? { key: `${key}-${i}`, result, student, clip, picked }
+        ? { key: `${key}-${i}`, result, student, clip, picked, typed }
         : []
     })
   })
@@ -120,9 +121,9 @@ export const Result = ({ round }: { round: Round }) => {
     />
   )
 
-  const mineCard = ({ picked }: Answer) => {
+  const mineCard = ({ picked, typed = 'スキップ' }: Answer) => {
     if (!picked) {
-      return <ResultCard name="スキップ" result="wrong" />
+      return <ResultCard name={typed} result="wrong" />
     }
     const { id, name, clips } = picked
     return (
@@ -250,16 +251,18 @@ const ShareButtons = ({ round }: { round: Round }) => {
 
   const draw = async () => {
     if (!challenge) {
-      const cells = answersOf(round, byId).map(({ student, clip, picked }) => ({
-        name: student.name,
-        image: studentImageUrl(clip.image),
-        mine:
-          student === picked
-            ? undefined
-            : picked
-              ? { name: picked.name, image: studentImageUrl(picked.id) }
-              : { name: 'スキップ' },
-      }))
+      const cells = answersOf(round, byId).map(
+        ({ student, clip, picked, typed }) => ({
+          name: student.name,
+          image: studentImageUrl(clip.image),
+          mine:
+            student === picked
+              ? undefined
+              : picked
+                ? { name: picked.name, image: studentImageUrl(picked.id) }
+                : { name: typed ?? 'スキップ' },
+        }),
+      )
       return drawResult(score, cells)
     }
     const decoded = await decodeChallenge(challenge.code)

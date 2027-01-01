@@ -24,7 +24,13 @@ type Props = AnswerProps & {
   kinds?: readonly StudentKind[]
 }
 
-/** 名前を打って答える。いない名前は、不正解にせず打ち直してもらう。 */
+/** 答え合わせで見せる字数。カードの札に 2 行で収まる長さ。 */
+const TYPED_MAX = 12
+
+/**
+ * 名前を打って答える。いない名前は、候補を出すときだけ打ち直してもらい、
+ * 出さないときは不正解にする。
+ */
 export const NameAnswer = ({
   student: correct,
   clip,
@@ -46,6 +52,7 @@ export const NameAnswer = ({
 
   if (answer) {
     const picked = byId.get(pickedOf(answer) ?? 0)
+    const typed = answer.kind === 'pick' && answer.typed
     return (
       <div className={css.cards}>
         <div className={css.card}>
@@ -66,6 +73,11 @@ export const NameAnswer = ({
             />
           </div>
         )}
+        {typed && (
+          <div className={css.card}>
+            <ChoiceCard name={typed} state="wrong" />
+          </div>
+        )}
       </div>
     )
   }
@@ -77,11 +89,18 @@ export const NameAnswer = ({
     }
     // 判定は全員から探す。候補に無い生徒を答えても、いないとは言わない
     const student = names.find(text)
-    if (!student) {
+    if (student) {
+      onReply({ kind: 'pick', students: [student.id] })
+    } else if (hints) {
       setError('その名前の生徒はいません')
-      return
+    } else {
+      const chars = [...text.trim()]
+      const typed =
+        chars.length > TYPED_MAX
+          ? `${chars.slice(0, TYPED_MAX - 1).join('')}…`
+          : chars.join('')
+      onReply({ kind: 'pick', students: [null], typed })
     }
-    onReply({ kind: 'pick', students: [student.id] })
   }
 
   return (
