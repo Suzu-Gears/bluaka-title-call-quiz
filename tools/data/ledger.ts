@@ -101,14 +101,10 @@ export const imageFile = (id: StudentId): string => `image/${id}.webp`
 export const LEDGER_FILE = 'meta/students.json'
 export const OVERRIDES_FILE = 'meta/overrides.json'
 
-/** R2 から外すまでの間だけ、使わなくなった readings と since を読み飛ばす。 */
-const ignored = () => undefined
-
 const ledgerShape = objectOf<Ledger>({
   schema: oneOf(1),
   students: listOf(
-    objectOf<StudentRecord & { since?: unknown }>({
-      since: ignored,
+    objectOf<StudentRecord>({
       id: positiveInteger,
       name: text,
       cv: text,
@@ -134,8 +130,7 @@ const withholdShape: Shape<Overrides['withhold']> = (value, where) => {
     : wrong(where, '"all" か、生徒の Id の配列', value)
 }
 
-const overridesShape = objectOf<Overrides & { readings?: unknown }>({
-  readings: ignored,
+const overridesShape = objectOf<Overrides>({
   withhold: withholdShape,
   students: recordOf(
     matching(/^[1-9]\d*$/, '生徒の Id'),
