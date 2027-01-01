@@ -166,14 +166,14 @@ export const CloseIcon = (props: IconProps) => (
 
 /** ゲームで題の横に付く「？」。 */
 export const HelpIcon = (props: IconProps) => (
-  <svg viewBox="0 0 24 24" width="1.5rem" aria-hidden fill="none" {...props}>
+  <svg viewBox="0 0 24 24" width="1.125rem" aria-hidden fill="none" {...props}>
     <rect width="24" height="24" rx="4" fill="currentColor" />
     <path
-      d="M8.3 9.9C8.3 7.6 9.7 6.4 12 6.4s3.7 1.1 3.7 3c0 2.8-3.7 2.5-3.7 5.5"
+      d="M8.7 10.1c0-2.1 1.3-3.1 3.3-3.1s3.3 1 3.3 2.7c0 2.5-3.3 2.2-3.3 4.9"
       stroke="var(--ba-white)"
-      strokeWidth="3"
+      strokeWidth="2.7"
     />
-    <path d="M10.4 16.3h3.2v3h-3.2z" fill="var(--ba-white)" />
+    <path d="M10.6 15.9h2.8v2.7h-2.8z" fill="var(--ba-white)" />
   </svg>
 )
 
