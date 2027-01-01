@@ -1,6 +1,4 @@
-import { stdin, stdout } from 'node:process'
-
-import { askOn, type Ask } from '../data/ask'
+import { askUser, type Ask } from '../data/ask'
 import {
   formatLedger,
   formsOf,
@@ -156,6 +154,4 @@ export const main = async (env: NodeJS.ProcessEnv, web: Web, ask: Ask) => {
   )
 }
 
-await runMain(import.meta.url, () =>
-  main(loadEnv(), openWeb(), askOn(stdin, stdout)),
-)
+await runMain(import.meta.url, () => main(loadEnv(), openWeb(), askUser))

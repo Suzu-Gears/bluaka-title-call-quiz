@@ -10,8 +10,7 @@ import { inParallel, runMain } from './run'
  *
  *   npm run r2:backup -- <フォルダ>
  *
- * できた objects/ は、そのまま MEDIA_DIR に使える。index.json は全部そろって
- * から書くので、無ければ途中で止まったバックアップ。
+ * できた objects/ は、そのまま MEDIA_DIR に使える。
  */
 export const backUp = async (
   bucket: Bucket,
@@ -32,10 +31,6 @@ export const backUp = async (
     await mkdir(dirname(path), { recursive: true })
     await writeFile(path, bytes)
   })
-  await writeFile(
-    join(folder, 'index.json'),
-    JSON.stringify({ objects }, null, 2),
-  )
   return objects.length
 }
 

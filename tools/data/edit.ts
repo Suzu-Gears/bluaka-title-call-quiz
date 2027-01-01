@@ -2,9 +2,8 @@ import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { stdin, stdout } from 'node:process'
 
-import { askOn, type Ask } from './ask'
+import { askUser, type Ask } from './ask'
 import { filesToServe } from './compose'
 import { LEDGER_FILE, OVERRIDES_FILE, parseData } from './ledger'
 import { folderMedia, openMedia, type Media } from './media'
@@ -62,12 +61,6 @@ export const edit = async ({
     return
   }
 
-  const finish = async () => {
-    await rm(folder, { recursive: true })
-    console.log(
-      'R2 に書きました。サイトに出すには、production のデプロイを動かしてください',
-    )
-  }
   const files = await Promise.all(
     FILES.map(async (file) => ({
       file,
@@ -75,10 +68,7 @@ export const edit = async ({
       after: await readFile(join(folder, file), 'utf8'),
     })),
   )
-  // 直した後と同じなら、前に動かしたときに書けている。返事だけが届かないこともある
-  const isKnown = ({ file, before, after }: (typeof files)[number]) =>
-    [before, after].includes(current.json[file])
-  if (!files.every(isKnown)) {
+  if (files.some(({ file, before }) => before !== current.json[file])) {
     throw new Error(
       `写した後で、R2 の方が変わりました。${folder} を別の所へ移し、もう一度写してから直してください`,
     )
@@ -103,33 +93,18 @@ export const edit = async ({
     throw new Error(`R2 にも ${folder} にもありません: ${missing.join('、')}`)
   }
 
-  const changed = files.filter(
-    ({ file, after }) => after !== current.json[file],
-  )
+  const changed = files.filter(({ before, after }) => before !== after)
   const newFiles = [...adding.keys()].filter((file) => !stored.has(file))
   if (changed.length === 0 && newFiles.length === 0) {
-    if (files.some(({ before, after }) => before !== after)) {
-      await finish()
-    } else {
-      console.log(
-        `まだ何も直していません。やめるなら ${folder} を消してください`,
-      )
-    }
+    console.log(`まだ何も直していません。やめるなら ${folder} を消してください`)
     return
   }
-  const left = current.data.ledger.students.filter(
-    ({ id }) => !ledger.students.some((student) => student.id === id),
-  )
   console.log(
     [
       ...changed.map(({ file }) =>
         diffOf(originalOf(file), join(folder, file)),
       ),
       ...newFiles.map((file) => `R2 に置くもの: ${file}`),
-      ...left.map(
-        ({ id, name }) =>
-          `いなくなる生徒: ${name}（${id}）。記録と挑戦状からも引けなくなります`,
-      ),
     ].join('\n'),
   )
   const answer = await ask(
@@ -146,7 +121,10 @@ export const edit = async ({
   for (const { file, before, after } of changed) {
     await store.write(file, after, before)
   }
-  await finish()
+  await rm(folder, { recursive: true })
+  console.log(
+    'R2 に書きました。サイトに出すには、production のデプロイを動かしてください',
+  )
 }
 
 await runMain(import.meta.url, async () => {
@@ -157,7 +135,7 @@ await runMain(import.meta.url, async () => {
   await edit({
     store: openStore(env),
     media: openMedia(env),
-    ask: askOn(stdin, stdout),
+    ask: askUser,
     folder: FOLDER,
   })
 })

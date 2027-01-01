@@ -1,7 +1,5 @@
 # build output
 dist/
-# generated types
-.astro/
 
 # dependencies
 node_modules/
@@ -32,8 +30,3 @@ public/*/
 src/ui/fonts/
 tmp/
 test-results/
-
-# GAS (local credentials/config)
-gas/.gas-autopilot.json
-gas/.clasp.json
-gas/template/

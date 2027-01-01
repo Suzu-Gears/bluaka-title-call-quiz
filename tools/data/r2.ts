@@ -10,7 +10,6 @@ export interface StoredObject {
   key: string
   /** 分割せずに置いたものは、中身の MD5 と同じ。 */
   etag: string
-  size: number
 }
 
 export interface Bucket {
@@ -63,8 +62,8 @@ export const openBucket = (env: NodeJS.ProcessEnv): Bucket => {
       const objects: StoredObject[] = []
       const pages = paginateListObjectsV2({ client }, { Bucket })
       for await (const { Contents = [] } of pages) {
-        for (const { Key = '', ETag = '', Size = 0 } of Contents) {
-          objects.push({ key: Key, etag: ETag.replaceAll('"', ''), size: Size })
+        for (const { Key = '', ETag = '' } of Contents) {
+          objects.push({ key: Key, etag: ETag.replaceAll('"', '') })
         }
       }
       return objects

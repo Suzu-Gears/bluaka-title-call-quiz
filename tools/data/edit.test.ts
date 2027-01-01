@@ -23,7 +23,7 @@ const ask = vi.fn<(question: string) => Promise<string>>()
 
 const bucket: Bucket = {
   list: async () =>
-    [...stored].map(([key, text]) => ({ key, etag: md5(text), size: 1 })),
+    [...stored].map(([key, text]) => ({ key, etag: md5(text) })),
   async get(key) {
     const text = stored.get(key)
     if (text === undefined) {
@@ -108,17 +108,6 @@ it('声を足せる。2 つのファイルと音声がまとめて R2 に入る'
   expect(stored.get(OVERRIDES_FILE)).toContain('現行')
 })
 
-it('生徒がいなくなる直し方なら、書く前に知らせる', async () => {
-  await place(
-    LEDGER_FILE,
-    formatLedger(dataOf([student({ id: 10001, clips: [] })]).ledger),
-  )
-  await place('image/10001.webp', '絵')
-  ask.mockResolvedValue('')
-  await run()
-  expect(screen).toContain('いなくなる生徒: イチコ（10000）')
-})
-
 const nothingWritten = async (action: () => Promise<unknown>) => {
   const before = new Map(stored)
   await action()
@@ -146,29 +135,6 @@ it.each([
   await place(file, text)
   await nothingWritten(() => expect(run()).rejects.toThrow(message))
   expect(ask).not.toHaveBeenCalled()
-})
-
-it('途中で切れても、もう一度動かせば残りを書いて終わる', async () => {
-  const [ichiko] = data.ledger.students
-  const ledger = formatLedger(dataOf([{ ...ichiko, cv: '声優B' }]).ledger)
-  const overrides = overridesWith({ withhold: [10000] })
-  await place(LEDGER_FILE, ledger)
-  await place(OVERRIDES_FILE, overrides)
-  // 一覧は書けたのに、返事だけが届かない
-  const { put } = bucket
-  const broken = vi.spyOn(bucket, 'put').mockImplementation(async (...args) => {
-    await put(...args)
-    if (args[0] === LEDGER_FILE) {
-      throw new Error('切れた')
-    }
-  })
-  await expect(run()).rejects.toThrow('切れた')
-  broken.mockRestore()
-  expect(stored.get(OVERRIDES_FILE)).not.toBe(overrides)
-
-  await run()
-  expect(stored.get(LEDGER_FILE)).toBe(ledger)
-  expect(stored.get(OVERRIDES_FILE)).toBe(overrides)
 })
 
 it('写した後にデプロイが生徒を足していたら、上書きせずに止める', async () => {

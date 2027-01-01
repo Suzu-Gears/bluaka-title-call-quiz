@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm, rmdir, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 import type { Catalog } from '@/core/catalog'
@@ -18,23 +18,6 @@ import { openStore } from './store'
 const write = async (path: string, content: Uint8Array | string) => {
   await mkdir(dirname(path), { recursive: true })
   await writeFile(path, content)
-}
-
-/** wanted に無いファイルと、空になったフォルダを消す。 */
-const prune = async (root: string, folder: string, wanted: Set<string>) => {
-  const entries = await readdir(join(root, folder), { withFileTypes: true })
-  for (const entry of entries) {
-    const path = `${folder}/${entry.name}`
-    if (entry.isDirectory()) {
-      await prune(root, path, wanted)
-    } else if (!wanted.has(path)) {
-      await rm(join(root, path))
-    }
-  }
-  const left = await readdir(join(root, folder))
-  if (left.length === 0) {
-    await rmdir(join(root, folder))
-  }
 }
 
 export const build = async (
@@ -65,10 +48,6 @@ export const build = async (
     await write(join(publicDir, file), bytes)
   })
 
-  for (const folder of ['audio', 'image']) {
-    await mkdir(join(publicDir, folder), { recursive: true })
-    await prune(publicDir, folder, new Set(files))
-  }
   const catalog: Catalog = {
     schema: 1,
     builtAt,
