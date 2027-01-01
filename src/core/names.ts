@@ -56,11 +56,7 @@ export const indexNames = (students: readonly Student[]): NameIndex => {
     ]
   }
   return {
-    find: (input) => {
-      const key = foldName(input)
-      // ローマ字入力では、終わりの「ん」が「n」のまま届くことがある
-      return exact.get(key) ?? exact.get(key.replace(/n$/, 'ン'))
-    },
+    find: (input) => exact.get(foldName(input)),
     search,
     suggest: (input) => (search(input) ?? []).slice(0, 8),
   }

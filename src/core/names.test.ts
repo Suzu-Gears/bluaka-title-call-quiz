@@ -44,13 +44,6 @@ it.each(['', '　', '（', 'ヨツ', 'だれでもない'])(
   },
 )
 
-it('終わりの「ん」が、変換の途中の「n」でも答えられる', () => {
-  const student = { ...studentNamed('イチコ'), reading: '見本リン' }
-  const index = indexNames([student])
-  expect(index.find('見本りn')).toBe(student)
-  expect(index.find('見本り')).toBeUndefined()
-})
-
 it('以前の名前でも答えられる。ほかの生徒の今の名前が優先', () => {
   const [ichiko, yotsuba] = ['イチコ', 'ヨツバ'].map(studentNamed)
   const renamed = { ...ichiko, formerNames: ['旧イチコ', 'ヨツバ'] }
