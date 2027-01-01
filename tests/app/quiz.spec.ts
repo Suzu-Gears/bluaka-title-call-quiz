@@ -599,7 +599,7 @@ test.describe('つづきから', () => {
 test.describe('声が鳴らないとき', () => {
   /** 鳴らせなかったときに、自分から開くウィンドウ。 */
   const silentWindow = (page: Page) =>
-    page.getByRole('dialog', { name: '音声を再生できませんでした' })
+    page.getByRole('dialog', { name: '再生エラー' })
 
   test('採点対象にせず次へ進め、結果にも入らない', async ({ page }) => {
     await openApp(page, { settings: { count: 2 } })
@@ -608,7 +608,7 @@ test.describe('声が鳴らないとき', () => {
     await expect(message(page)).toHaveText('音声を再生できません')
     // 聴かずに当てずっぽうで答えられないようにする
     await expect(choices(page).first()).toBeDisabled()
-    await closeWindow(page, '音声を再生できませんでした')
+    await closeWindow(page, '再生エラー')
     await expect(silentWindow(page)).toBeHidden()
     await choices(page).first().click({ force: true })
     expect(await countAnswers(page)).toBe(0)
@@ -725,7 +725,7 @@ test.describe('声が鳴らないとき', () => {
     await breakVoices(page)
     await start(page)
     await expect(message(page)).toHaveText('音声を再生できません')
-    await closeWindow(page, '音声を再生できませんでした')
+    await closeWindow(page, '再生エラー')
     await press(page, '設定')
     await press(page, '戻る')
     await expect(message(page)).toHaveText('音声を再生できません')

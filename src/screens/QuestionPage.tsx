@@ -100,7 +100,7 @@ export const PassButton = ({
       </Button>
       <ConfirmWindow
         open={asking}
-        title="音声を再生できませんでした"
+        title="再生エラー"
         action={label}
         onConfirm={passSilent}
         cancel="もう一度聴く"
@@ -108,6 +108,8 @@ export const PassButton = ({
         onClose={() => setAsking(false)}
       >
         <p>
+          音声を再生できませんでした。
+          <br />
           この問題を採点対象にせず
           <wbr />
           {label === '結果を見る' ? '結果' : '次の問題'}へ進みますか？
