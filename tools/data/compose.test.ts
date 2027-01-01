@@ -30,14 +30,11 @@ describe('名前と声優の直し', () => {
 })
 
 describe('形態と Id', () => {
-  it('形態の Id と SchaleDB の新しい Id でも同じ生徒を引ける', () => {
-    const data = dataOf([mutsue], {
-      students: { 10143: { schaledbIds: [10999] } },
-    })
-    expect(studentsOf(data)[0]).toMatchObject({
+  it('形態の Id でも同じ生徒を引ける', () => {
+    expect(studentsOf(dataOf([mutsue]))[0]).toMatchObject({
       id: 10143,
       images: [10143, 10144],
-      otherIds: [10144, 10999],
+      otherIds: [10144],
     })
   })
 

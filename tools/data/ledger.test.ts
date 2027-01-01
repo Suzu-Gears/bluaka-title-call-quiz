@@ -19,7 +19,6 @@ const mutsue = {
   name: 'ムツエ（水着）',
   cv: '声優C',
   forms: [10143, 10144],
-  since: '2026-12-23',
   clips: [],
 }
 
@@ -82,11 +81,6 @@ describe('students.json の検査', () => {
       /schaledbMd5: MD5が要ります/,
     ],
     [
-      '日付の形',
-      ledgerJson({ ...mutsue, since: '2026/12/23' }),
-      /since: 2026-12-23 の形の日付/,
-    ],
-    [
       '形態に自分の Id が無い',
       ledgerJson({ ...mutsue, forms: [10144] }),
       /ムツエ（水着） の forms に、id の 10143 も/,
@@ -116,10 +110,7 @@ describe('overrides.json の検査', () => {
         10000: {
           name: 'イチコ',
           cv: '声優A',
-          schaledbIds: [10999],
-          wiki: 'Aru',
           skip: '権利の確認中',
-          gone: 'コラボの終了',
         },
       },
       clips: {
@@ -137,8 +128,8 @@ describe('overrides.json の検査', () => {
   it('キーに似た文字が値の中にあっても、重なりとは数えない', () => {
     const json = overridesJson({
       students: {
-        10000: { gone: '"gone": { と書いた' },
-        10001: { gone: '}, "10000": ' },
+        10000: { skip: '"skip": { と書いた' },
+        10001: { skip: '}, "10000": ' },
       },
     })
     expect(() => parseOverrides(json)).not.toThrow()
@@ -175,7 +166,7 @@ describe('overrides.json の検査', () => {
     [
       '生徒の知らない項目',
       overridesJson({ students: { 10000: { otherIds: [10999] } } }),
-      /students > 10000: 知らない項目「otherIds」.*schaledbIds/,
+      /students > 10000: 知らない項目「otherIds」.*skip/,
     ],
     [
       '音声のキーに世代が無い',
@@ -202,14 +193,6 @@ it('まだ一覧に無い生徒と音声への直しは、先に書いておけ�
     }),
   )
   expect(overrides.students[10999].skip).toBe('権利の確認中')
-})
-
-it('いる生徒の新しい Id だと書いた行は、別の生徒として数えない', () => {
-  const { ledger } = parseData(
-    ledgerJson(ichiko, mutsue),
-    overridesJson({ students: { 10000: { schaledbIds: [10143] } } }),
-  )
-  expect(ledger.students).toEqual([ichiko])
 })
 
 it('公開を止める Id がいなければ、書き間違いとして例外にする', () => {

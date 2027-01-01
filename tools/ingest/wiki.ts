@@ -68,12 +68,11 @@ export interface TitleCall {
 /** その生徒のタイトルコール。まだ無いか、実装日の前なら null。 */
 export const findTitleCall = async (
   web: Web,
-  student: { id: number; english: string; wiki?: string },
+  student: { id: number; english: string },
   today: string,
 ): Promise<TitleCall | null> => {
   let other = ''
-  const names = student.wiki ? [student.wiki] : pageNames(student.english)
-  for (const page of names.map(pageUrl)) {
+  for (const page of pageNames(student.english).map(pageUrl)) {
     const reply = await web.get(page)
     if (!reply) {
       continue
@@ -101,6 +100,6 @@ export const findTitleCall = async (
     return { bytes: audio.bytes, page }
   }
   throw new Unreadable(
-    `この生徒の wiki のページが、まだ無いか見つかりません${other}。ページがあれば、overrides.json のこの生徒の wiki に、その名前を書いてください`,
+    `この生徒の wiki のページが、まだ無いか見つかりません${other}`,
   )
 }

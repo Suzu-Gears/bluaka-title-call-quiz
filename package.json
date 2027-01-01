@@ -9,7 +9,6 @@
     "data:intake": "tsx tools/ingest/intake.ts",
     "data:build": "tsx tools/data/build.ts",
     "data:edit": "tsx tools/data/edit.ts",
-    "data:published": "tsx tools/data/published.ts",
     "data:update": "tsx tools/ingest/index.ts",
     "fonts:build": "python3 -m venv node_modules/.cache/fonts && node_modules/.cache/fonts/bin/pip install -q --disable-pip-version-check -r tools/fonts/requirements.txt && node_modules/.cache/fonts/bin/python tools/fonts/build.py",
     "r2:backup": "tsx tools/data/backup.ts",

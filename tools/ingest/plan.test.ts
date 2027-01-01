@@ -38,20 +38,6 @@ const inputOf = (count: number) => {
   }
 }
 
-describe('R2 に無いとき', () => {
-  it('4 件までは進み、5 件からは別のバケットを疑って止まる', () => {
-    const { stored, ...rest } = inputOf(20)
-    const lack = (count: number) =>
-      findWork({
-        ...rest,
-        stored: new Set([...stored].slice(count)),
-        today: '2026-12-24',
-      })
-    expect(lack(4).missing).toHaveLength(4)
-    expect(() => lack(5)).toThrow('5 件、R2 にありません')
-  })
-})
-
 describe('SchaleDB から減ったとき', () => {
   const lose = (count: number, what: 'students' | 'voices') => {
     const { snapshot, ...rest } = inputOf(20)
@@ -65,12 +51,11 @@ describe('SchaleDB から減ったとき', () => {
               ? snapshot.students.slice(count)
               : new Map([...snapshot.voices].slice(count)),
         },
-        today: '2026-12-24',
       })
   }
 
   it('4 つまでは進み、5 つからは入力を疑って止まる', () => {
-    expect(lose(4, 'students')().troubles).toHaveLength(4)
+    expect(lose(4, 'students')).not.toThrow()
     expect(lose(5, 'students')).toThrow(
       '生徒が 5 人消えています（生徒10000（10000）',
     )
@@ -91,7 +76,6 @@ describe('SchaleDB から減ったとき', () => {
       ...rest,
       ledger,
       snapshot: { ...snapshot, voices },
-      today: '2026-12-24',
     })
     expect(work).toMatchObject({ notes: [], troubles: [] })
   })

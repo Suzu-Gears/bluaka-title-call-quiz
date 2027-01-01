@@ -1,6 +1,3 @@
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -15,8 +12,6 @@ import { broken } from './fixtures/web'
 import { intake, isPublishing } from './intake'
 import { JP_STUDENTS, sound, TODAY, World, YAEKO } from './testing'
 
-const home = process.cwd()
-let folder: string
 let world: World
 let log: string
 /** 生徒データを書いた回数。 */
@@ -56,9 +51,7 @@ const published = () =>
 
 const YAEKO_VOICE = 'audio/10156/ch0358_title.g1.mp3'
 
-beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), 'intake-'))
-  process.chdir(folder)
+beforeEach(() => {
   world = new World()
   writes = 0
   log = ''
@@ -69,9 +62,7 @@ beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(print)
 })
 
-afterEach(async () => {
-  process.chdir(home)
-  await rm(folder, { recursive: true })
+afterEach(() => {
   vi.restoreAllMocks()
 })
 
@@ -113,15 +104,16 @@ it('確かめてから足すものは、足さずに知らせる', async () => {
   expect(world.data.ledger.students[1].cv).toBe('声優B')
 })
 
-it('確かめた生徒の行を人が書けば、画像と音声を取り込む', async () => {
+it('確かめた生徒の行と画像を人が足せば、音声を取り込む', async () => {
   world.release({ id: 20065, name: '六恵' }, 'ch0359_title')
+  world.stored.set('image/20065.webp', new Uint8Array())
   world.data.ledger.students.push(
     student({ id: 20065, name: '六恵', clips: [] }),
   )
   await deploy()
   const voice = 'audio/20065/ch0359_title.g1.mp3'
   expect(published()).toEqual([['六恵', voice]])
-  expect(world.placed.sort()).toEqual([voice, 'image/20065.webp'])
+  expect(world.placed).toEqual([voice])
 })
 
 it('音声待ちの生徒に、後から声が付けば足す', async () => {

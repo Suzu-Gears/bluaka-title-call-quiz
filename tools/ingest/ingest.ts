@@ -14,10 +14,7 @@ import { inParallel } from '../data/run'
 import { decode, isSameRecording, measure, toMp3 } from './audio'
 import { applyChanges, type Change } from './change'
 import {
-  checkOverrides,
-  describeMissing,
   findWork,
-  idsOf,
   latestClips,
   reviewVoice,
   type LatestClip,
@@ -66,7 +63,7 @@ interface Run extends Input, Result {
 
 interface Voice {
   student: StudentRecord
-  /** SchaleDB での Id。 */
+  /** 音声を置くフォルダ。答え合わせの絵もこの Id で決まる。 */
   owner: number
   clipId: string
   bytes: Uint8Array
@@ -77,7 +74,7 @@ interface Voice {
 
 /** 一覧と取得元を比べ、足りないものを取って置き、一覧の変え方を返す。 */
 export const ingest = async (input: Input): Promise<Result> => {
-  const { ledger, overrides, web, media, today } = input
+  const { ledger, overrides, web, media } = input
   const snapshot = await readSnapshot(web)
   const stored = await media.list()
   const work = findWork({
@@ -85,7 +82,6 @@ export const ingest = async (input: Input): Promise<Result> => {
     overrides,
     snapshot,
     stored: new Set(stored.keys()),
-    today,
   })
   const run: Run = {
     ...input,
@@ -100,11 +96,8 @@ export const ingest = async (input: Input): Promise<Result> => {
   for (const newcomer of work.newcomers) {
     await attempt(run, newcomer.record, () => addNewcomer(run, newcomer))
   }
-  for (const image of work.images) {
-    await attempt(run, image, () => placeImage(run, image.id))
-  }
   for (const { student, review } of work.silent) {
-    const ids = idsOf(student, overrides)
+    const ids = formsOf(student)
     const sources = snapshot.students.filter(({ id }) => ids.includes(id))
     await attempt(run, student, () => findVoices(run, student, sources, review))
   }
@@ -115,16 +108,8 @@ export const ingest = async (input: Input): Promise<Result> => {
     await attempt(run, latest.student, () => replaceClip(run, latest))
   }
 
-  const troubles = [
-    ...describeMissing(work.missing.filter((file) => !stored.has(file))),
-    ...run.troubles,
-    ...checkOverrides(
-      applyChanges(ledger, run.changes),
-      overrides,
-      stored.keys(),
-    ),
-  ]
-  return { changes: run.changes, notes: run.notes, troubles }
+  const { changes, notes, troubles } = run
+  return { changes, notes, troubles }
 }
 
 /** 読めなかった 1 件は飛ばして、ほかを続ける。 */
@@ -190,7 +175,7 @@ const findVoices = async (
     return
   }
   const [source] = sources
-  const titleCall = await askWiki(run, student, source)
+  const titleCall = await askWiki(run, source)
   if (!titleCall) {
     run.notes.push(`${student.name} は音声待ちです`)
     return
@@ -206,15 +191,10 @@ const findVoices = async (
   })
 }
 
-const askWiki = async (
-  run: Run,
-  student: StudentRecord,
-  { id }: SchaleStudent,
-) => {
+const askWiki = async (run: Run, { id }: SchaleStudent) => {
   run.englishNames ??= readEnglishNames(run.web)
   const english = (await run.englishNames).get(id) ?? ''
-  const wiki = run.overrides.students[student.id]?.wiki
-  return findTitleCall(run.web, { id, english, wiki }, run.today)
+  return findTitleCall(run.web, { id, english }, run.today)
 }
 
 const addExtra = async (run: Run, student: StudentRecord, clipId: string) => {
@@ -316,16 +296,7 @@ const addVoice = async (run: Run, voice: Voice) => {
   if (holder) {
     return
   }
-  const { stored, overrides } = run
-  const { ref } = parseFile(file)
-  if (overrides.clips[ref]?.exclude) {
-    // 断った録音も置いておく。同じ名前で別の録音が来たときに、見分けられるように
-    if (!stored.has(file)) {
-      await place(run, file, bytes)
-      run.troubles.push(
-        `${student.name} の ${ref} は断ってあるので足しません。断った後に別の録音へ替わっていないか、${url} を聴いて確かめてください。別の録音なら overrides.json の clips["${ref}"] を消すと、次に動かしたときに足すものとして出ます`,
-      )
-    }
+  if (run.overrides.clips[parseFile(file).ref]?.exclude) {
     return
   }
   const own = students.find(({ id }) => id === student.id)!
@@ -338,12 +309,6 @@ const addVoice = async (run: Run, voice: Voice) => {
     ...voice.review,
     ...reviewVoice(measure(wave), await findSame(run, students, wave)),
   ]
-  const leftOut = findLeftOut(run, own, file)
-  if (review.length === 0 && leftOut) {
-    review.push(
-      `似た音声（${leftOut}）が前からある。断ったものと同じ声でないかを確かめる`,
-    )
-  }
   if (!run.stored.has(file)) {
     await place(run, file, bytes)
   }
@@ -359,7 +324,7 @@ const addVoice = async (run: Run, voice: Voice) => {
 /** 同じ中身が既に置いてあればその名前、無ければ次の世代の名前。上書きはしない。 */
 const nameVoice = async (
   run: Run,
-  { student, owner, clipId, bytes, from }: Voice,
+  { owner, clipId, bytes, from }: Voice,
   wave: Float32Array,
 ) => {
   const sum = md5(bytes)
@@ -377,9 +342,7 @@ const nameVoice = async (
     }
     newest = Math.max(newest, parseFile(file).generation)
   }
-  // 画像のある Id に置く。答え合わせの絵は、フォルダの Id で決まる
-  const folder = formsOf(student).includes(owner) ? owner : student.id
-  return `audio/${folder}/${clipId}.g${newest + 1}.mp3`
+  return `audio/${owner}/${clipId}.g${newest + 1}.mp3`
 }
 
 /** 名前が違うだけで、もう出題している音声。一覧に載らず毎回来るので、足さないだけにする。 */
@@ -399,19 +362,6 @@ const findTwin = async (
     ({ clip }) => clip,
   )
   return findSame(run, [{ ...student, clips }], wave)
-}
-
-/** 置いてあるのに、この生徒の行に無い音声。断ったか、反映されなかったもの。 */
-const findLeftOut = (run: Run, student: StudentRecord, file: string) => {
-  const { clipId } = parseFile(file)
-  const known = [file, ...student.clips.map((clip) => clip.file)]
-  return [...run.stored.keys()]
-    .filter((other) => isVoiceFile(other) && !known.includes(other))
-    .map(parseFile)
-    .find(
-      (other) =>
-        other.clipId === clipId || formsOf(student).includes(other.folder),
-    )?.ref
 }
 
 /** 同じ録音を持つ生徒を探す。wiki の付け間違いや、2 つの形態で共通の声を見つけるため。 */

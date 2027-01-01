@@ -31,8 +31,6 @@ export interface StudentRecord {
   /** 形態が分かれる生徒だけが持つ。実装順。 */
   forms?: StudentId[]
   collab?: true
-  /** 一覧に入れた日（日本時間）。最初の移行で入れた生徒には無い。作り直した画面の NEW の表示に使う予定。 */
-  since?: string
   /** 空なら音声待ち。 */
   clips: ClipRecord[]
 }
@@ -47,14 +45,8 @@ export interface Ledger {
 export interface StudentOverride {
   name?: string
   cv?: string
-  /** SchaleDB 側の Id が変わったときの、新しい Id。 */
-  schaledbIds?: StudentId[]
-  /** wiki のページの名前。英語名から見つからないときに書く。 */
-  wiki?: string
   /** 載せない理由。まだ一覧にいない生徒にも書ける。 */
   skip?: string
-  /** SchaleDB から消えたのを承知している理由。一覧には残る。 */
-  gone?: string
 }
 
 export interface ClipOverride {
@@ -118,7 +110,6 @@ const ledgerShape = objectOf<Ledger>({
       cv: text,
       forms: optional(listOf(positiveInteger)),
       collab: optional(oneOf(true)),
-      since: optional(matching(/^\d{4}-\d{2}-\d{2}$/, '2026-12-23 の形の日付')),
       clips: listOf(
         objectOf<ClipRecord>({
           file: matching(VOICE_FILE, 'audio/10000/aru_title.g1.mp3 の形の名前'),
@@ -146,10 +137,7 @@ const overridesShape = objectOf<Overrides>({
     objectOf<StudentOverride>({
       name: optional(text),
       cv: optional(text),
-      schaledbIds: optional(listOf(positiveInteger)),
-      wiki: optional(text),
       skip: optional(text),
-      gone: optional(text),
     }),
   ),
   clips: recordOf(
@@ -200,17 +188,6 @@ export interface Data {
   overrides: Overrides
 }
 
-/** 新しい生徒として取り込んだ後で、いる生徒の新しい Id だと人が書いた行を除く。 */
-const withoutRenumbered = (ledger: Ledger, overrides: Overrides): Ledger => {
-  const renumbered = Object.values(overrides.students).flatMap(
-    ({ schaledbIds = [] }) => schaledbIds,
-  )
-  return {
-    ...ledger,
-    students: ledger.students.filter(({ id }) => !renumbered.includes(id)),
-  }
-}
-
 /** 停止の指定は、書き間違えると効かないまま公開されるので、Id がいるかを見る。 */
 const assertWithheldExist = ({ students }: Ledger, { withhold }: Overrides) => {
   const ids = new Set(students.map(({ id }) => id))
@@ -224,8 +201,8 @@ const assertWithheldExist = ({ students }: Ledger, { withhold }: Overrides) => {
 }
 
 export const parseData = (ledgerJson: string, overridesJson: string): Data => {
+  const ledger = parseLedger(ledgerJson)
   const overrides = parseOverrides(overridesJson)
-  const ledger = withoutRenumbered(parseLedger(ledgerJson), overrides)
   assertWithheldExist(ledger, overrides)
   return { ledger, overrides }
 }

@@ -44,9 +44,7 @@ const toStudent = (record: StudentRecord, overrides: Overrides): Student => {
       ? []
       : record.clips.flatMap((clip) => toClip(clip, overrides)),
     images: forms,
-    otherIds: unlessEmpty(
-      [...forms, ...(fix.schaledbIds ?? [])].filter((id) => id !== record.id),
-    ),
+    otherIds: unlessEmpty(forms.filter((id) => id !== record.id)),
   }
 }
 

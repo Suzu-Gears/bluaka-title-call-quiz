@@ -1,4 +1,3 @@
-import { mkdir, rm } from 'node:fs/promises'
 import { stdin, stdout } from 'node:process'
 
 import { askOn, type Ask } from '../data/ask'
@@ -10,7 +9,7 @@ import {
   type Data,
   type Ledger,
 } from '../data/ledger'
-import { folderMedia, openMedia, previewMedia, type Media } from '../data/media'
+import { openMedia, type Media } from '../data/media'
 import { loadEnv } from '../data/r2'
 import { runMain } from '../data/run'
 import { openStore } from '../data/store'
@@ -25,11 +24,8 @@ import { openWeb, type Web } from './web'
  * 答えを聞いてから R2 に書く。サイトに出るのは、次に production をデプロイしたとき。
  */
 
-/** 答えを聞くまでは、置く予定のものをここに出す。聴いて確かめることもできる。 */
-const OUT = 'tmp/update'
-
-const questionFor = (changes: Change[], hasOthers: boolean) => {
-  const isReady = hasOthers || !changes.every(needsReview)
+const questionFor = (changes: Change[]) => {
+  const isReady = !changes.every(needsReview)
   const ids = [...new Set(changes.filter(needsReview).map(idOf))]
   return [
     '',
@@ -46,11 +42,11 @@ const questionFor = (changes: Change[], hasOthers: boolean) => {
   ].join('\n')
 }
 
-/** 足す変更。やめるなら null。 */
-const choose = (answer: string, changes: Change[]): Change[] | null => {
+/** 足す変更。やめるなら空。 */
+const choose = (answer: string, changes: Change[]): Change[] => {
   const [yes, ...ids] = answer.trim().toLowerCase().split(/\s+/)
   if (yes === '' || yes === 'n') {
-    return null
+    return []
   }
   const known = ['all', ...changes.filter(needsReview).map((c) => `${idOf(c)}`)]
   const unknown = ids.filter((id) => !known.includes(id))
@@ -97,39 +93,39 @@ export const update = async ({
     console.log('停止中です（overrides.json の withhold が "all"）')
     return null
   }
-  await rm(OUT, { recursive: true, force: true })
-  await mkdir(OUT, { recursive: true })
+  // 答えを聞くまでは R2 に置かず、ここに持っておく
+  const files = new Map<string, Uint8Array>()
   const result = await ingest({
     ledger,
     overrides,
     web,
-    media: previewMedia(media, OUT),
+    media: {
+      ...media,
+      put: async (file, bytes) => {
+        files.set(file, bytes)
+      },
+    },
     today,
   })
   const { changes } = result
-  const preview = folderMedia(OUT)
-  const files = [...(await preview.list()).keys()]
-  const others = files.filter(
-    (file) => !changes.flatMap(filesOf).includes(file),
-  )
-  console.log(describeResult(ledger, result, others))
-  const hasOthers = others.length > 0
-  if (changes.length === 0 && !hasOthers) {
+  console.log(describeResult(ledger, result))
+  if (changes.length === 0) {
     return null
   }
 
-  const chosen = choose(await ask(questionFor(changes, hasOthers)), changes)
-  if (!chosen || (chosen.length === 0 && !hasOthers)) {
+  const chosen = choose(await ask(questionFor(changes)), changes)
+  if (chosen.length === 0) {
     console.log('何も変えずに終わりました')
     return null
   }
-  // 選ばなかった分は、R2 にも置かない
-  const wanted = [...others, ...chosen.flatMap(filesOf)]
-  for (const file of files.filter((file) => wanted.includes(file))) {
-    await media.put(file, await preview.get(file))
-    console.log(`R2 に置きました: ${file}`)
+  const wanted = chosen.flatMap(filesOf)
+  for (const [file, bytes] of files) {
+    if (wanted.includes(file)) {
+      await media.put(file, bytes)
+      console.log(`R2 に置きました: ${file}`)
+    }
   }
-  return chosen.length > 0 ? applyChanges(ledger, chosen) : null
+  return applyChanges(ledger, chosen)
 }
 
 export const todayInJapan = () =>
@@ -138,6 +134,9 @@ export const todayInJapan = () =>
   )
 
 export const main = async (env: NodeJS.ProcessEnv, web: Web, ask: Ask) => {
+  if (env.MEDIA_DIR) {
+    throw new Error('MEDIA_DIR があるときは使えません。書くのは R2 だけです')
+  }
   console.log('調べています（30 秒ほど）\n')
   const store = openStore(env)
   const { data, json } = await store.read()
@@ -146,12 +145,7 @@ export const main = async (env: NodeJS.ProcessEnv, web: Web, ask: Ask) => {
     web,
     media: openMedia(env),
     today: todayInJapan(),
-    ask: env.MEDIA_DIR
-      ? async () => {
-          console.log('\nMEDIA_DIR があるので、結果の表示だけで終わります')
-          return ''
-        }
-      : ask,
+    ask,
   })
   if (!ledger) {
     return

@@ -1,18 +1,10 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  formatLedger,
-  LEDGER_FILE,
-  OVERRIDES_FILE,
-  parseLedger,
-} from '../data/ledger'
+import { LEDGER_FILE, OVERRIDES_FILE, parseLedger } from '../data/ledger'
 import { openMedia } from '../data/media'
 import { openStore, type Store } from '../data/store'
-import { main, update } from './index'
-import { sound, TODAY, World } from './testing'
+import { main, todayInJapan, update } from './index'
+import { TODAY, World } from './testing'
 
 vi.mock('../data/store')
 vi.mock('../data/media', async (original) => ({
@@ -20,14 +12,10 @@ vi.mock('../data/media', async (original) => ({
   openMedia: vi.fn(),
 }))
 
-const home = process.cwd()
-let folder: string
 let world: World
 let screen: string
 
-beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), 'update-'))
-  process.chdir(folder)
+beforeEach(() => {
   world = new World()
   screen = ''
   vi.spyOn(console, 'log').mockImplementation((text: string) => {
@@ -35,9 +23,7 @@ beforeEach(async () => {
   })
 })
 
-afterEach(async () => {
-  process.chdir(home)
-  await rm(folder, { recursive: true })
+afterEach(() => {
   vi.restoreAllMocks()
 })
 
@@ -102,7 +88,7 @@ describe('答え', () => {
 })
 
 describe('答えを聞く前', () => {
-  it('何が増えるかと、選び方を見せる。一覧は変えず、音声は手元で聴ける', async () => {
+  it('何が増えるかと、選び方を見せる。一覧は変えない', async () => {
     releaseTwo()
     const before = structuredClone(world.data)
     await answer('')
@@ -110,16 +96,9 @@ describe('答えを聞く前', () => {
     expect(screen).toContain('20065 六恵')
     expect(ask.mock.lastCall?.[0]).toContain('y 20065')
     expect(world.data).toEqual(before)
-    expect(
-      new Uint8Array(
-        await readFile('tmp/update/audio/10156/ch0358_title.g1.mp3'),
-      ),
-    ).toEqual(sound(10156))
   })
 
-  it('足すものが無ければ、聞かずに終わる。前の回に出したものは消す', async () => {
-    await mkdir('tmp/update/image', { recursive: true })
-    await writeFile('tmp/update/image/1.webp', '')
+  it('足すものが無ければ、聞かずに終わる', async () => {
     expect(await answer('y')).toBeNull()
     expect(ask).not.toHaveBeenCalled()
     expect(screen).toBe('足すものはありません\n')
@@ -188,13 +167,10 @@ describe('コマンド全体', () => {
   })
 
   afterEach(() => {
-    vi.useRealTimers()
     vi.resetAllMocks()
   })
 
   it('音声と画像を置いてから生徒データを書き、デプロイが要ることを知らせる', async () => {
-    // 日本では翌日
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 24, 16) })
     write.mockImplementation(async () => {
       expect(world.placed.sort()).toEqual(YAEKO_FILES)
     })
@@ -202,10 +178,7 @@ describe('コマンド全体', () => {
 
     const [file, text, previous] = write.mock.lastCall!
     expect([file, previous]).toEqual([LEDGER_FILE, '読んだ中身'])
-    expect(parseLedger(text).students.at(-1)).toMatchObject({
-      name: 'ヤエコ',
-      since: '2026-12-25',
-    })
+    expect(parseLedger(text).students.at(-1)?.name).toBe('ヤエコ')
     expect(screen).toContain('production のデプロイを動かしてください')
   })
 
@@ -216,11 +189,18 @@ describe('コマンド全体', () => {
     expect(write).not.toHaveBeenCalled()
   })
 
-  it('MEDIA_DIR があるときは結果の表示だけで、聞かず、何も書かない', async () => {
-    await main({ MEDIA_DIR: folder }, world.web(), ask)
-    expect(screen).toContain('足すもの: ヤエコを追加')
+  it('MEDIA_DIR があるときは、何もせずに止まる', async () => {
+    await expect(
+      main({ MEDIA_DIR: 'バックアップ' }, world.web(), ask),
+    ).rejects.toThrow('使えません')
     expect(ask).not.toHaveBeenCalled()
     expect(world.placed).toEqual([])
     expect(write).not.toHaveBeenCalled()
   })
+})
+
+it('日付は日本時間', () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 24, 16) })
+  expect(todayInJapan()).toBe('2026-12-25')
+  vi.useRealTimers()
 })
