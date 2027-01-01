@@ -151,7 +151,7 @@ export const Result = ({ round }: { round: Round }) => {
         </div>
         {challenge && <p className={css.title}>{titleOf(challenge)}</p>}
         <RecordNotice />
-        <Panel title="任務">
+        <Panel title="任務目標">
           <div className={css.mission}>
             <ul className={css.goals}>
               <GoalRow goal="最後まで回答する" done />

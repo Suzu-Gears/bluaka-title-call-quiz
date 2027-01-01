@@ -1,26 +1,35 @@
 @layer ui {
-  .panel {
-    display: flex;
-    gap: 16px;
-    align-items: center;
+  .board {
     width: 100%;
     max-width: 440px;
     margin-inline: auto;
-    padding: 8px 14px 6px;
     border-radius: var(--ba-r-md);
     background: var(--ba-win);
     box-shadow: var(--ba-sh-rim);
   }
 
-  .side {
-    flex: 1;
-    min-width: 0;
+  .player {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 16px;
+    align-items: center;
+    padding: 8px 14px 6px;
+  }
+
+  .player > button {
+    grid-row: span 2;
+  }
+
+  .ask {
+    padding: 9px 14px;
+  }
+
+  .line {
     container-type: inline-size;
   }
 
   /* 「このタイトルコールは誰？」の 12 字が、幅 320px の画面でも 1 行に入る */
   .message {
-    margin-top: 4px;
     color: var(--ba-ink);
     font-size: min(var(--ba-fs-md), calc(98cqi / var(--length)));
     line-height: 24px;
@@ -28,13 +37,38 @@
     white-space: nowrap;
   }
 
+  .bar {
+    display: grid;
+    flex: 1;
+    grid-template-columns: auto minmax(0, 288px) auto;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    padding-left: 4px;
+  }
+
+  .bar > button {
+    width: 52px;
+    height: 52px;
+  }
+
+  .bar > svg {
+    height: 36px;
+  }
+
+  /* ボタンの字が変わっても、波形の幅を変えない */
+  .action {
+    display: grid;
+    min-width: clamp(140px, 37vw, 240px);
+  }
+
   @media (max-height: 700px) {
-    .panel {
+    .player {
+      row-gap: 0;
       padding-block: 4px;
     }
 
-    .message {
-      margin-top: 0;
+    .player .message {
       line-height: 22px;
     }
   }
