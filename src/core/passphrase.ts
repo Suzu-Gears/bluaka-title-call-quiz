@@ -9,30 +9,34 @@
 const LETTERS = '0123456789abcdefghjkmnpqrstvwxyz'
 export const PASSPHRASE_LENGTH = 16
 
-/** 2.x と同じ形の検査。英字と数字の両方がある 10 文字。 */
+/** 2.x と同じく、英字と数字の両方があるものだけを同期コードとする。 */
+const PASSPHRASE = new RegExp(
+  `^(?=.*[0-9])(?=.*[a-z])[${LETTERS}]{${PASSPHRASE_LENGTH}}$`,
+)
 const OLD_CODE = /^(?=.*[0-9])(?=.*[a-z])[0-9a-z]{10}$/
 
-/** bytes は、PASSPHRASE_LENGTH 個の無作為な値。 */
-export const passphraseFrom = (bytes: Uint8Array): string =>
-  Array.from(bytes, (byte) => LETTERS[byte % LETTERS.length]).join('')
+/** 英字と数字が混ざるまで引き直す。 */
+export const newPassphrase = (
+  randomBytes: (length: number) => Uint8Array,
+): string => {
+  for (;;) {
+    const passphrase = Array.from(
+      randomBytes(PASSPHRASE_LENGTH),
+      (byte) => LETTERS[byte % LETTERS.length],
+    ).join('')
+    if (PASSPHRASE.test(passphrase)) {
+      return passphrase
+    }
+  }
+}
 
 export const isOldCode = (passphrase: string): boolean =>
   OLD_CODE.test(passphrase)
 
-/**
- * 打たれた同期コードを読む。空白・ハイフン・大文字と、紛らわしい字の打ち間違いを
- * 許す。旧コードには紛らわしい字も入り得るので、読み替えない。
- */
+/** 打たれた同期コードを読む。空白・ハイフン・大文字は許す。 */
 export const readPassphrase = (text: string): string | null => {
   const typed = text.toLowerCase().replace(/[\s-]/g, '')
-  if (isOldCode(typed)) {
-    return typed
-  }
-  const letters = typed.replace(/o/g, '0').replace(/[il]/g, '1')
-  return letters.length === PASSPHRASE_LENGTH &&
-    [...letters].every((letter) => LETTERS.includes(letter))
-    ? letters
-    : null
+  return isOldCode(typed) || PASSPHRASE.test(typed) ? typed : null
 }
 
 /** 見せるときの形。XXXX-XXXX-XXXX-XXXX。旧コードは、発行したときの形のまま。 */

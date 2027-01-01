@@ -1,11 +1,6 @@
 import { isObject, isSameJson } from '@/core/json'
 import { readLegacy } from '@/core/legacy'
-import {
-  isOldCode,
-  PASSPHRASE_LENGTH,
-  passphraseFrom,
-  readPassphrase,
-} from '@/core/passphrase'
+import { isOldCode, newPassphrase, readPassphrase } from '@/core/passphrase'
 import { joinRecords, mergeRecords, parseRecords } from '@/core/records'
 import { fetchOldRecords, hasOwnOldSync } from '@/platform/oldSync'
 import {
@@ -323,8 +318,6 @@ export const startSync = (): void => {
 
 /* ---- 設定の画面からの操作 ---- */
 
-const newPassphrase = () => passphraseFrom(randomBytes(PASSPHRASE_LENGTH))
-
 /**
  * 新しくつなぐ。「0に戻す」の回数は同期先ごとに数えるので、ここで 0 にする。
  * つなぐ前の回数を持ち込むと、回数の少ない端末の記録が消える。
@@ -345,7 +338,7 @@ const connect = (link: Link) => {
 
 /** 同期コードを発行して、同期を始める。つながらなければ、後で始まる。 */
 export const issuePassphrase = async (): Promise<void> => {
-  connect({ passphrase: newPassphrase(), fresh: true })
+  connect({ passphrase: newPassphrase(randomBytes), fresh: true })
   await syncNow()
 }
 
@@ -386,7 +379,7 @@ export const joinWith = async (
 
 /** 同期コードを作り直す。届いたと分かれば true。届かなければ、後で送り直す。 */
 export const rotatePassphrase = async (): Promise<boolean> => {
-  const next = readLink()?.next ?? newPassphrase()
+  const next = readLink()?.next ?? newPassphrase(randomBytes)
   patchLink({ next })
   await syncNow()
   return readLink()?.passphrase === next
