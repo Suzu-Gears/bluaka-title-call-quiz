@@ -30,7 +30,6 @@ export const useRecordSummary = () => {
 
 export const RecordsWindow = ({ onClose }: { onClose: () => void }) => {
   const summary = useRecordSummary()
-  const { names } = useRoll()
   const showToast = useToast()
   const [confirming, setConfirming] = useState(false)
   const [loading, setLoading] = useState(false)
