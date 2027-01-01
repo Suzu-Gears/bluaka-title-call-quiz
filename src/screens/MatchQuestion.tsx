@@ -68,10 +68,11 @@ export const MatchQuestion = ({ round, question }: Props) => {
     picks.map((pick, i) => (i === at ? id : pick))
 
   const press = (id: StudentId) => {
+    if (isJustMoved()) {
+      return
+    }
     if (answer) {
-      if (!isJustMoved()) {
-        hear(voices.findIndex(({ student }) => student.id === id))
-      }
+      hear(voices.findIndex(({ student }) => student.id === id))
       return
     }
     const at = picks.indexOf(id)
@@ -154,7 +155,7 @@ export const MatchQuestion = ({ round, question }: Props) => {
         {answer ? (
           <NextButton key="next" round={round} />
         ) : unheard ? (
-          <PassButton key="pass" />
+          <PassButton key="pass" round={round} onListen={() => hear(turn)} />
         ) : complete ? (
           <Button
             key="answer"

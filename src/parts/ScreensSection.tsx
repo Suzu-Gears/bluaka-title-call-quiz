@@ -269,7 +269,7 @@ const Pick = ({ students }: { students: SampleStudent[] }) => {
 }
 
 const Setup = ({ openWindow = false }: { openWindow?: boolean }) => {
-  const [level, setLevel] = useState<'normal' | 'hard' | 'lunatic'>('normal')
+  const [level, setLevel] = useState<'normal' | 'hard' | 'extreme'>('normal')
   const [count, setCount] = useState(10)
   const [open, setOpen] = useState(openWindow)
   return (
@@ -283,11 +283,11 @@ const Setup = ({ openWindow = false }: { openWindow?: boolean }) => {
             {
               value: 'hard',
               label: <ModeName name="Hard" />,
-              note: '名前入力',
+              note: '候補あり',
             },
             {
-              value: 'lunatic',
-              label: <ModeName name="Lunatic" />,
+              value: 'extreme',
+              label: <ModeName name="Extreme" />,
               note: '候補なし',
             },
           ]}

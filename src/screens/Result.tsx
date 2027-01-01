@@ -19,6 +19,7 @@ import { voiceStore } from '@/platform/voice'
 import type { Roll } from '@/state/catalog'
 import { placeStore } from '@/state/nav'
 import {
+  isJustMoved,
   isPerfect,
   leaveResult,
   PERFECT_VOICE,
@@ -165,7 +166,7 @@ export const Result = ({ round }: { round: Round }) => {
         </Panel>
         {!challenge?.trial && <ShareButtons round={round} />}
         {silent > 0 && (
-          <p className={css.note}>再生できなかった{silent}問は数えていません</p>
+          <p className={css.note}>再生できなかった{silent}問は採点対象外です</p>
         )}
         {wrong.length > 0 && (
           <Panel title="間違えた問題">
@@ -296,7 +297,11 @@ const ShareButtons = ({ round }: { round: Round }) => {
         {!challenge && (
           <Button
             variant="plain"
-            onClick={() => editCopy(draftOf(questions, byId), questions.length)}
+            onClick={() => {
+              if (!isJustMoved()) {
+                editCopy(draftOf(questions, byId), questions.length)
+              }
+            }}
           >
             挑戦状にする
           </Button>

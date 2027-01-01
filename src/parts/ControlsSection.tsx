@@ -43,7 +43,7 @@ const ControlsSection = () => (
 
 /** 了承済みの見本「クイズ」と同じ並び */
 const Setup = () => {
-  const [level, setLevel] = useState<'normal' | 'hard' | 'lunatic'>('normal')
+  const [level, setLevel] = useState<'normal' | 'hard' | 'extreme'>('normal')
   const [count, setCount] = useState(10)
   return (
     <section className={css.group} aria-label="クイズ">
@@ -52,10 +52,10 @@ const Setup = () => {
         label="難易度"
         options={[
           { value: 'normal', label: <ModeName name="Normal" />, note: '4択' },
-          { value: 'hard', label: <ModeName name="Hard" />, note: '名前入力' },
+          { value: 'hard', label: <ModeName name="Hard" />, note: '候補あり' },
           {
-            value: 'lunatic',
-            label: <ModeName name="Lunatic" />,
+            value: 'extreme',
+            label: <ModeName name="Extreme" />,
             note: '候補なし',
           },
         ]}

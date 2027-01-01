@@ -1,8 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { resultOf, type Round } from '@/core/round'
+import { voiceStore } from '@/platform/voice'
 import { back } from '@/state/nav'
 import { next, passSilent } from '@/state/quiz'
+import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
 import { ConfirmWindow } from '@/ui/ConfirmWindow'
 import { Ticks, type TickState } from '@/ui/Ticks'
@@ -59,22 +61,64 @@ export const QuestionPage = ({ round, children }: Props) => {
   )
 }
 
+const nextLabelOf = ({ at, questions }: Round): string =>
+  at + 1 < questions.length ? '次の問題へ' : '結果を見る'
+
 /** 答え合わせの後に、次へ進むボタン。 */
 export const NextButton = ({
-  round: { at, questions },
+  round,
   autoFocus,
 }: {
   round: Round
   autoFocus?: boolean
 }) => (
   <Button variant="primary" autoFocus={autoFocus} onClick={next}>
-    {at + 1 < questions.length ? '次の問題へ' : '結果を見る'}
+    {nextLabelOf(round)}
   </Button>
 )
 
-/** 声が鳴らない問題を飛ばすボタン。 */
-export const PassButton = () => (
-  <Button variant="plain" size="md" onClick={passSilent}>
-    数えずに次へ
-  </Button>
-)
+/**
+ * 声が鳴らない問題を飛ばすボタン。鳴らせなかったら、飛ばすかを確認する
+ * ウィンドウを自分から開く。閉じた後は、ボタンで開き直せる。
+ */
+export const PassButton = ({
+  round,
+  onListen,
+}: {
+  round: Round
+  /** もう一度鳴らす。 */
+  onListen: () => void
+}) => {
+  const failed = useStore(voiceStore).status === 'failed'
+  const [asking, setAsking] = useState(false)
+  useEffect(() => {
+    // 中断の確認を開いている間は、上に重ねない
+    const covered = document.querySelector('dialog[open]')
+    setAsking((asking) => failed && (asking || !covered))
+  }, [failed])
+  const label = nextLabelOf(round)
+  return (
+    <>
+      <Button variant="plain" size="md" onClick={() => setAsking(true)}>
+        {label}
+      </Button>
+      <ConfirmWindow
+        open={asking}
+        title="再生エラー"
+        action={label}
+        onConfirm={passSilent}
+        cancel="もう一度聴く"
+        onCancel={onListen}
+        onClose={() => setAsking(false)}
+      >
+        <p>
+          音声を再生できませんでした。
+          <br />
+          この問題を採点対象にせず
+          <wbr />
+          {label === '結果を見る' ? '結果' : '次の問題'}へ進みますか？
+        </p>
+      </ConfirmWindow>
+    </>
+  )
+}

@@ -68,7 +68,7 @@ test('2.x の記録と設定を引き継ぐ。開き直しても増えない', a
   expect(await countAnswers(page)).toBe(3)
 
   await press(page, 'クイズ')
-  await expect(page.getByRole('radio', { name: 'Lunatic' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Extreme' })).toBeChecked()
   // 2.x の「復習」は、学習の苦手だけにあたる
   await expect(page.getByRole('radio', { name: '学習' })).toBeChecked()
   await expect(page.getByLabel('未正解')).not.toBeChecked()

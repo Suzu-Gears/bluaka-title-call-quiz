@@ -1,4 +1,4 @@
-/* Segment・Tabs で共有する、横につながった平行四辺形 */
+/* Segment・Tabs・ComingSoon で共有する、横につながった平行四辺形 */
 @layer ui {
   /* すき間を 2px にそろえるため、土台は 1 つずつの要素から左右にはみ出す。
      両端のはみ出しはここの余白に収める */
@@ -46,6 +46,16 @@
   .note {
     font-size: 14px;
     line-height: 1;
+  }
+
+  .soon {
+    pointer-events: none;
+  }
+
+  .soon .cell {
+    --face: var(--ba-num-face);
+
+    color: var(--ba-on-dark);
   }
 
   .tabs .cell {
