@@ -154,7 +154,7 @@ describe('同期コードを替える', () => {
   })
 })
 
-it('消した同期コードでは、消したと分かり、作り直せない', async () => {
+it('消した同期コードでは、消したと分かり、再発行できない', async () => {
   const { call, db } = connect()
   await call('open', A)
   await call('push', A, { rev: 0, doc: 'secret' })

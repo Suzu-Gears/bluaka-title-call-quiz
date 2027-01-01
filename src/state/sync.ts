@@ -45,7 +45,7 @@ interface Link {
   fresh?: boolean
   /** 別々に使ってきた記録を、まだつないでいない。 */
   joining?: boolean
-  /** 作り直した同期コード。サーバーに届いたと分かるまで、両方を持つ。 */
+  /** 再発行した同期コード。サーバーに届いたと分かるまで、両方を持つ。 */
   next?: string
   lastSyncAt?: number
   /** 同期コードが使えなくなって、同期が止まった。 */
@@ -112,7 +112,7 @@ const receive = (doc: unknown, joining = false) => {
   return records
 }
 
-/** 作り直した同期コードを届ける。返事が届かなければ、次の同期でもう一度送る。 */
+/** 再発行した同期コードを届ける。返事が届かなければ、次の同期でもう一度送る。 */
 const finishRotation = async (): Promise<void> => {
   const { passphrase, next, fresh } = readLink() ?? {}
   if (!passphrase || !next) {
@@ -377,7 +377,7 @@ export const joinWith = async (
   return null
 }
 
-/** 同期コードを作り直す。届いたと分かれば true。届かなければ、後で送り直す。 */
+/** 同期コードを再発行する。届いたと分かれば true。届かなければ、後で送り直す。 */
 export const rotatePassphrase = async (): Promise<boolean> => {
   const next = readLink()?.next ?? newPassphrase(randomBytes)
   patchLink({ next })

@@ -38,9 +38,11 @@ const ENDED = {
     <>
       ほかの端末で
       <wbr />
-      同期コードが変更されました。
+      同期コードが再発行されました。
       <wbr />
-      新しい同期コードを入力してください。
+      新しい同期コードを入力すると、
+      <wbr />
+      同期を再開できます。
     </>
   ),
   deleted:
@@ -49,7 +51,7 @@ const ENDED = {
 
 const JOIN_ERRORS: Record<string, string> = {
   malformed: '同期コードが正しくありません',
-  moved: 'この同期コードは変更されています',
+  moved: 'この同期コードは再発行されたため使えません',
   deleted: 'この同期コードの記録は削除されています',
   unknown: 'この同期コードの記録は見つかりません',
   newer: 'アプリを更新してください',
@@ -85,6 +87,27 @@ export const SyncWindow = ({ onClose }: WindowProps) => {
   const [opened, setOpened] = useState<Opened>()
   const close = () => setOpened(undefined)
   const note = passphrase ? STATUS[status] : ended && ENDED[ended]
+
+  // ほかの端末で再発行されたときに「発行」を押すと、別の記録に分かれる。
+  // 「入力」を先に置き、「発行」は控えめにする
+  const moved = ended === 'moved'
+  const issueButton = (
+    <Button
+      variant={moved ? 'plain' : 'secondary'}
+      size="sm"
+      onClick={() => {
+        void issuePassphrase()
+        setOpened('passphrase')
+      }}
+    >
+      同期コードを発行
+    </Button>
+  )
+  const joinButton = (
+    <Button variant="secondary" size="sm" onClick={() => setOpened('join')}>
+      同期コードを入力
+    </Button>
+  )
 
   return (
     <>
@@ -134,23 +157,8 @@ export const SyncWindow = ({ onClose }: WindowProps) => {
               </>
             ) : (
               <>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    void issuePassphrase()
-                    setOpened('passphrase')
-                  }}
-                >
-                  同期コードを発行
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setOpened('join')}
-                >
-                  同期コードを入力
-                </Button>
+                {moved ? joinButton : issueButton}
+                {moved ? issueButton : joinButton}
               </>
             )}
           </div>
@@ -279,7 +287,7 @@ const PassphraseWindow = ({
             パスワードに保存
           </Button>
           <Button variant="plain" onClick={onRotate}>
-            作り直す
+            再発行
           </Button>
         </div>
       </div>
@@ -299,26 +307,41 @@ const RotateWindow = ({
     const done = await rotatePassphrase()
     setBusy(false)
     if (done) {
-      showToast('同期コードを作り直しました')
+      showToast('同期コードを再発行しました')
       onDone()
     } else {
-      showToast('オンラインになったら作り直します', { failed: true })
+      showToast('オンラインになったら再発行します', { failed: true })
       onClose()
     }
   }
 
   return (
     <ConfirmWindow
-      title="コードを作り直す"
-      action="作り直す"
+      title="同期コードを再発行"
+      action="再発行"
       disabled={busy}
       onConfirm={() => void rotate()}
       onClose={onClose}
     >
       <p>
-        今の同期コードは使えなくなります。
+        記録は新しい同期コードに
+        <wbr />
+        引き継がれます。
         <br />
-        ほかの端末でも入れ直してください。
+        現在の同期コードは
+        <wbr />
+        使えなくなります。
+      </p>
+      <p>
+        再発行後は、
+        <wbr />
+        現在の同期コードを使用していた
+        <wbr />
+        ほかの端末で、
+        <wbr />
+        新しい同期コードを入力して
+        <wbr />
+        同期をし直してください。
       </p>
     </ConfirmWindow>
   )
