@@ -132,7 +132,7 @@ test('同期コードを打ち間違えても、空の保存先は作らない',
   await expect(page.locator('form').getByRole('alert')).toHaveText(
     '同期コードが正しくありません',
   )
-  for (const text of ['0000-1111-2222-3333', 'abcde12345']) {
+  for (const text of ['0000-1111-2222-333a', 'abcde12345']) {
     await page.locator('input[name=password]').fill(text)
     await press(page, '同期を始める')
     await expect(page.locator('form').getByRole('alert')).toHaveText(
@@ -300,7 +300,7 @@ test('3.0.3 までの記録は、端末にもクラウドにもあるまま、�
   const phone = { 50001: { correct: 2, wrong: 1, named: 1, last } }
   const pc = { 50001: { correct: 3, wrong: 0, named: 0, last: [] } }
   const doc = { v: 2, epoch: 1, sheets: { phone, pc } }
-  const passphrase = 'ABCDEFGHJKMNPQRS'
+  const passphrase = 'eeee5555ffff6666'
   const open = (mine: object) =>
     openDevice(0, {
       saved: {

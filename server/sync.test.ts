@@ -183,7 +183,7 @@ describe('回数の制限', () => {
   it('1 時間に作れる保存先は 10 個まで。もうある保存先は数えない', async () => {
     const { call } = connect()
     const passphrases = Array.from({ length: 11 }, (_, i) =>
-      `${i}`.padStart(16, '0'),
+      `a${i}`.padStart(16, '0'),
     )
     for (const passphrase of passphrases.slice(0, 10)) {
       expect((await call('open', passphrase)).status).toBe(200)

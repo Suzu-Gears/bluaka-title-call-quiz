@@ -423,7 +423,7 @@ test('設定: 「同期をやめる」を二度押ししても、確認のボタ
 }) => {
   await page.route('**/api/sync/**', (route) => route.abort())
   await page.setViewportSize({ width: 1024, height: 760 })
-  const passphrase = '0000111122223333'
+  const passphrase = 'aaaa1111bbbb2222'
   await openApp(page, {
     saved: { 'bluaka-title-call-quiz/sync': { passphrase } },
   })
