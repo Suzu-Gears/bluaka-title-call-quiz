@@ -267,7 +267,7 @@ test('満点なら、ココナのはなまるが出る', async ({ page }) => {
   await expect(stamp).not.toHaveClass(/fresh/)
 })
 
-test('間違えた問題は、正解と自分の答えを並べて、聴き比べられる', async ({
+test('間違えた問題は、正解と自分の回答を並べて、聴き比べられる', async ({
   page,
 }) => {
   await openApp(page, { settings: { count: 3 } })
@@ -293,7 +293,7 @@ test('間違えた問題は、正解と自分の答えを並べて、聴き比�
     '間違えた問題',
     '正解した問題',
   ])
-  const pairs = page.getByRole('listitem').filter({ hasText: '自分の答え' })
+  const pairs = page.getByRole('listitem').filter({ hasText: '自分の回答' })
   await expect(pairs).toHaveCount(2)
   const cards = (index: number) => pairs.nth(index).getByRole('button')
   await expect(cards(0).first()).toHaveAccessibleName(judged('正解', missed))
@@ -306,7 +306,7 @@ test('間違えた問題は、正解と自分の答えを並べて、聴き比�
   await page.reload()
   await cards(0).last().click()
   await asked
-  // 飛ばした問題は、自分の答えのカードを押せない
+  // 飛ばした問題は、自分の回答のカードを押せない
   await expect(cards(1)).toHaveCount(1)
   await expect(cards(1)).toHaveAccessibleName(judged('正解', passed))
   await expect(pairs.last()).toContainText('スキップ')
@@ -442,7 +442,7 @@ test.describe('名前入力', () => {
 
     await goNext(page, '結果を見る')
     await expect(
-      page.getByRole('listitem').filter({ hasText: '自分の答え' }),
+      page.getByRole('listitem').filter({ hasText: '自分の回答' }),
     ).toContainText('だれでもない')
   })
 })

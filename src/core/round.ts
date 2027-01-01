@@ -25,7 +25,7 @@ export type Reply =
   /**
    * 選んだ生徒。組み合わせでは voices と同じ順、ほかは 1 人。
    * null は、割り当てないまま飛ばした声か、いない名前を打った答え。
-   * typed は、打ったいない名前。自分の答えとして見せる。
+   * typed は、打ったいない名前。自分の回答として見せる。
    */
   | { kind: 'pick'; students: (StudentId | null)[]; typed?: string }
   | { kind: 'skip' }

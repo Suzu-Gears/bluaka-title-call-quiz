@@ -3,11 +3,11 @@ import type { Key, ReactNode } from 'react'
 import css from './MissedList.module.css'
 
 type Props = {
-  /** 1 問ずつ、正解と自分の答えの ResultCard */
+  /** 1 問ずつ、正解と自分の回答の ResultCard */
   items: readonly { key: Key; correct: ReactNode; mine: ReactNode }[]
 }
 
-/** 間違えた問題。正解と自分の答えを並べ、見比べて、聴き比べられるようにする。 */
+/** 間違えた問題。正解と自分の回答を並べ、見比べて、聴き比べられるようにする。 */
 export const MissedList = ({ items }: Props) => (
   <ul className={css.list}>
     {items.map(({ key, correct, mine }) => (
@@ -17,7 +17,7 @@ export const MissedList = ({ items }: Props) => (
           {correct}
         </div>
         <div>
-          <p className={css.label}>自分の答え</p>
+          <p className={css.label}>自分の回答</p>
           {mine}
         </div>
       </li>
