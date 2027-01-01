@@ -58,25 +58,21 @@ export const catalog: Catalog = {
     student(13008, 'normal', 'トオコ'),
     student(23005, 'normal', 'サンゴロウ'),
     student(10024, 'costume', 'ヨツバ（サイクリング）'),
-    student(20027, 'costume', 'ヨツバ（水着）', {
-      reading: 'ヨツバ（ミズギ）',
-    }),
+    student(20027, 'costume', 'ヨツバ（水着）', {}),
     // 形態が 2 つで、声は 1 つ
     student(60001, 'costume', 'ナナセ（夜会）', {
-      reading: 'ナナセ（ヤカイ）',
       ...twoForms(60001),
     }),
     // 形態が 2 つで、声も 2 つ
     student(60003, 'costume', 'ムツエ（水着）', {
-      reading: 'ムツエ（ミズギ）',
       ...twoForms(60003),
       clips: [clipOf(60003), clipOf(60004)],
     }),
     student(10025, 'costume', 'ムツエ（ドレス）'),
-    student(70001, 'collab', '試験ハナコ', { reading: 'シケンハナコ' }),
-    student(70002, 'collab', '架空太郎', { reading: 'カクウタロウ' }),
-    student(70003, 'collab', '見本次郎', { reading: 'ミホンジロウ' }),
-    student(70004, 'collab', '仮名三郎', { reading: 'カメイサブロウ' }),
+    student(70001, 'collab', '試験ハナコ'),
+    student(70002, 'collab', '架空太郎'),
+    student(70003, 'collab', '見本次郎'),
+    student(70004, 'collab', '仮名三郎'),
   ],
 }
 

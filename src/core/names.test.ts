@@ -29,15 +29,13 @@ it.each([
   ['よつば水着', 'ヨツバ（水着）'],
   ['ヨツバクロ', 'ヨツバ＊クロ'],
   ['ヨツバ*クロ', 'ヨツバ＊クロ'],
-  ['しけんはなこ', '試験ハナコ'],
-  ['かくう たろう', '架空太郎'],
-  ['よつばみずぎ', 'ヨツバ（水着）'],
-  ['ななせやかい', 'ナナセ（夜会）'],
+  ['試験はなこ', '試験ハナコ'],
+  ['架空 太郎', '架空太郎'],
 ])('「%s」は %s', (input, name) => {
   expect(names.find(input)?.name).toBe(name)
 })
 
-it.each(['', '　', '（', 'ヨツ', 'だれでもない'])(
+it.each(['', '　', '（', 'ヨツ', 'よつばみずぎ', 'だれでもない'])(
   '「%s」はどの生徒でもない',
   (input) => {
     expect(names.find(input)).toBeUndefined()
@@ -56,21 +54,15 @@ it('候補は、名前の頭が合うものを先に、五十音順で出す', (
   expect(namesOf(names.suggest('な'))).toEqual([
     'ナナセ',
     'ナナセ（夜会）',
-    '試験ハナコ',
     'ニイナ',
+    '試験ハナコ',
   ])
-  // 漢字の名前は読みで比べる
-  expect(namesOf(names.suggest('ろう'))).toEqual([
-    '架空太郎',
-    '仮名三郎',
-    'サンゴロウ',
-    '見本次郎',
-  ])
-  // 読みの頭が合う漢字の名前も、途中が合うだけの名前より先
+  // 頭が合う名前は、五十音で先の、途中が合うだけの名前より先
   const amita = { ...studentNamed('イチコ'), id: 1, name: 'アミタ' }
-  expect(
-    namesOf(indexNames([...students, amita]).suggest('み')).slice(0, 3),
-  ).toEqual(['ミツエ', '見本次郎', 'アミタ'])
+  expect(namesOf(indexNames([...students, amita]).suggest('み'))).toEqual([
+    'ミツエ',
+    'アミタ',
+  ])
   expect(indexNames(crowdOf(20)).suggest('ななし')).toHaveLength(8)
   expect(names.suggest('（')).toEqual([])
 })

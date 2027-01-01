@@ -72,8 +72,6 @@ export interface ClipOverride {
 export interface Overrides {
   /** 公開停止の指定。音声と画像を配らない生徒。 */
   withhold: 'all' | StudentId[]
-  /** 名前の一部を置き換えて、読みを作る。 */
-  readings: Record<string, string>
   /** キーは生徒の Id。 */
   students: Record<string, StudentOverride>
   /** キーは `ch0355_title.g1` の形。 */
@@ -145,7 +143,6 @@ const withholdShape: Shape<Overrides['withhold']> = (value, where) => {
 
 const overridesShape = objectOf<Overrides>({
   withhold: withholdShape,
-  readings: recordOf(text, text),
   students: recordOf(
     matching(/^[1-9]\d*$/, '生徒の Id'),
     objectOf<StudentOverride>({

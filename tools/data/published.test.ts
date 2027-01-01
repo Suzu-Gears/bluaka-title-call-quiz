@@ -67,9 +67,9 @@ it('1 人増えただけなら、ほかの生徒は数えない', async () => {
   )
 })
 
-it('読みだけを直したときも、出るまで待つ', async () => {
+it('声優だけを直したときも、出るまで待つ', async () => {
   const fixed = dataOf([ichiko, yotsuba], {
-    readings: { マジカル: 'まじかる' },
+    students: { 10155: { cv: '声優B' } },
   })
   fetched
     .mockResolvedValueOnce(siteWith(data))

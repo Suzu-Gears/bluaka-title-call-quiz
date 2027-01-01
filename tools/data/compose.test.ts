@@ -17,25 +17,6 @@ const mutsue = student({
   ],
 })
 
-describe('読み', () => {
-  it('漢字の名前と衣装を、同じ表でかなにする', () => {
-    const readings = { 試験ハナコ: 'シケンハナコ', 水着: 'ミズギ' }
-    const data = dataOf(
-      [
-        student({ id: 1, name: '試験ハナコ' }),
-        student({ id: 2, name: 'ムツエ（水着）' }),
-        student({ id: 3, name: 'イチコ' }),
-      ],
-      { readings },
-    )
-    expect(studentsOf(data).map(({ reading }) => reading)).toEqual([
-      'シケンハナコ',
-      'ムツエ（ミズギ）',
-      undefined,
-    ])
-  })
-})
-
 describe('名前と声優の直し', () => {
   it('改名した生徒は、前の名前でも引ける', () => {
     const data = dataOf([student({ id: 1, formerNames: ['イチコ（旧）'] })])

@@ -9,12 +9,12 @@ import {
   type Student,
 } from './catalog'
 
-it('五十音順は、漢字の名前を読みで並べ、同じキャラは実装順にする', () => {
+it('五十音順は、漢字の名前を最後に並べ、同じキャラは実装順にする', () => {
   const names = sortByName(catalog.students).map(({ name }) => name)
   expect(names.slice(0, 3)).toEqual(['アオイロ', 'イチコ', 'イツコ'])
-  const around = (name: string) =>
-    [-1, 1].map((step) => names[names.indexOf(name) + step][0])
-  expect(around('試験ハナコ')).toEqual(['サ', 'ト'])
+  expect(names.slice(-4).sort()).toEqual(
+    ['仮名三郎', '架空太郎', '見本次郎', '試験ハナコ'].sort(),
+  )
   // 五十音なら（ドレス）が先になる
   expect(names.indexOf('ムツエ（水着）')).toBeLessThan(
     names.indexOf('ムツエ（ドレス）'),

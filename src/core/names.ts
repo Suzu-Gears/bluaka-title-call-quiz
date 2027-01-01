@@ -12,7 +12,7 @@ const foldName = (value: string): string =>
     .replace(/[^\p{L}\p{N}]/gu, '')
 
 export interface NameIndex {
-  /** 入力がどの生徒の名前か。読みや以前の名前でもよい。 */
+  /** 入力がどの生徒の名前か。以前の名前でもよい。 */
   find: (input: string) => Student | undefined
   /**
    * 名前に入力を含む生徒。頭が合うものを先に、あとは五十音順。
@@ -27,14 +27,12 @@ export const indexNames = (students: readonly Student[]): NameIndex => {
   const rows = sortByName(students).map((student) => ({
     student,
     name: foldName(student.name),
-    others: [student.reading ?? [], student.formerNames ?? []]
-      .flat()
-      .map(foldName),
+    formerNames: (student.formerNames ?? []).map(foldName),
   }))
   // 後から入れた方が残る。今の名前を最後に入れて優先する
   const exact = new Map([
-    ...rows.flatMap(({ student, others }) =>
-      others.map((key) => [key, student] as const),
+    ...rows.flatMap(({ student, formerNames }) =>
+      formerNames.map((key) => [key, student] as const),
     ),
     ...rows.map(({ student, name }) => [name, student] as const),
   ])
@@ -46,7 +44,7 @@ export const indexNames = (students: readonly Student[]): NameIndex => {
     }
     const matching = (test: (key: string) => boolean) =>
       rows
-        .filter(({ name, others }) => [name, ...others].some(test))
+        .filter(({ name, formerNames }) => [name, ...formerNames].some(test))
         .map(({ student }) => student)
     return [
       ...new Set([

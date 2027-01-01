@@ -29,7 +29,6 @@ const ledgerJson = (...students: object[]) =>
 const overridesJson = (part: object = {}) =>
   JSON.stringify({
     withhold: [],
-    readings: {},
     students: {},
     clips: {},
     ...part,
@@ -114,7 +113,6 @@ describe('overrides.json の検査', () => {
   it('全部の項目を書ける', () => {
     const overrides: Overrides = {
       withhold: 'all',
-      readings: { 水着: 'ミズギ' },
       students: {
         10000: {
           name: 'イチコ',
@@ -151,7 +149,7 @@ describe('overrides.json の検査', () => {
     ['末尾のカンマ', '{"withhold": [],}', /JSON として読めません.*1 つ前の行/],
     [
       '公開停止の指定が 2 行',
-      '{\n"withhold": [10000],\n"withhold": [],\n"readings": {}}',
+      '{\n"withhold": [10000],\n"withhold": []}',
       /"withhold" が 2 回/,
     ],
     [
@@ -189,11 +187,6 @@ describe('overrides.json の検査', () => {
       '外す理由が無い',
       overridesJson({ clips: { 'ichiko_title.g1': { exclude: '' } } }),
       /ichiko_title\.g1 > exclude: 空でない文字列/,
-    ],
-    [
-      '読みが文字でない',
-      overridesJson({ readings: { 水着: null } }),
-      /readings > 水着: .*今は null/,
     ],
   ])('%s なら、場所を書いた例外にする', (_, json, message) => {
     expect(() => parseOverrides(json)).toThrow('meta/overrides.json')

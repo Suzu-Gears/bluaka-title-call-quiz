@@ -16,14 +16,6 @@ const isWithheld = ({ withhold }: Overrides, { id }: StudentRecord) =>
 const listed = (ledger: Ledger, overrides: Overrides) =>
   ledger.students.filter(({ id }) => !overrides.students[id]?.skip)
 
-const readingOf = (name: string, readings: Overrides['readings']) => {
-  const reading = Object.entries(readings).reduce(
-    (text, [word, kana]) => text.replace(word, kana),
-    name,
-  )
-  return reading === name ? undefined : reading
-}
-
 const kindOf = (record: StudentRecord, name: string): StudentKind => {
   if (record.collab) {
     return 'collab'
@@ -46,7 +38,6 @@ const toStudent = (record: StudentRecord, overrides: Overrides): Student => {
   return {
     id: record.id,
     name,
-    reading: readingOf(name, overrides.readings),
     kind: kindOf(record, name),
     cv: fix.cv ?? record.cv,
     clips: isWithheld(overrides, record)

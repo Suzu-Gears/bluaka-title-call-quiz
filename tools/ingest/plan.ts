@@ -396,7 +396,7 @@ export const reviewVoice = (
   return review
 }
 
-/** 手書きの設定の書き間違いと、足りない読み。人が見る分まで当てた一覧で調べる。 */
+/** 手書きの設定の書き間違い。人が見る分まで当てた一覧で調べる。 */
 export const checkOverrides = (
   ledger: Ledger,
   overrides: Overrides,
@@ -420,17 +420,8 @@ export const checkOverrides = (
       ([ref, { exclude }]) => !refs.has(ref) && !(exclude && refused.has(ref)),
     )
     .map(([ref]) => `clips["${ref}"]`)
-  const unreadable = compose(ledger, overrides).filter(
-    ({ name, reading = name }) => /\p{Script=Han}/u.test(reading),
+  return [...strayStudents, ...strayClips].map(
+    (key) =>
+      `overrides.json の ${key} にあたるものが一覧にありません。書き間違いか、まだ足していない生徒・音声です`,
   )
-  return [
-    ...[...strayStudents, ...strayClips].map(
-      (key) =>
-        `overrides.json の ${key} にあたるものが一覧にありません。書き間違いか、まだ足していない生徒・音声です`,
-    ),
-    ...unreadable.map(
-      ({ name, reading = name }) =>
-        `${name} の読みに漢字が残っています（${reading}）。作り直した画面で、かなでも答えられるようにするためのものです。overrides.json の "readings" の中に、"巫女": "ミコ" のように書くと、この知らせは止まります`,
-    ),
-  ]
 }

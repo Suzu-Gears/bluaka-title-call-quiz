@@ -18,7 +18,6 @@ export const dataOf = (
   ledger: { schema: 1, students },
   overrides: {
     withhold: [],
-    readings: {},
     students: {},
     clips: {},
     ...overrides,

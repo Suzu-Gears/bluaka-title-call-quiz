@@ -65,7 +65,6 @@ const MUTSUE_FILES = ['audio/20065/ch0359_title.g1.mp3', 'image/20065.webp']
 const releaseTwo = () => {
   world.release({ id: 10156, name: 'ヤエコ' }, 'ch0358_title')
   world.release({ id: 20065, name: '六恵' }, 'ch0359_title')
-  world.data.overrides.readings = { 六恵: 'ムツエ' }
 }
 
 describe('答え', () => {

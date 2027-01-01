@@ -530,22 +530,11 @@ describe('手書きの設定の書き間違い', () => {
 
   it('人が見ている最中の生徒と音声への直しは、間違いではない', async () => {
     world.release({ id: YAEKO.id, name: '伊久美' }, 'ch0358_title')
-    world.data.overrides.readings = { 伊久美: 'ヤエコ' }
     world.data.overrides.students[YAEKO.id] = { cv: '声優B' }
     world.data.overrides.clips['ch0358_title.g1'] = { label: '現行' }
     const { reviewed, troubles } = await world.ingest()
     expect(reviewed).toHaveLength(2)
     expect(troubles).toEqual([])
-  })
-
-  it('新しい衣装の読みが無ければ知らせる', async () => {
-    world.release({ id: YAEKO.id, name: 'ヤエコ（晴着）' }, 'ch0358_title')
-    const { ready, troubles } = await world.ingest()
-    expect(ready).toHaveLength(2)
-    expect(troubles).toEqual([expect.stringContaining('readings')])
-
-    world.data.overrides.readings = { 晴着: 'ハレギ' }
-    expect((await world.ingest()).troubles).toEqual([])
   })
 })
 
@@ -556,7 +545,6 @@ describe('1 人ずつ増えていくとき', () => {
       { id: 10201, name: 'イツコ', clipId: 'ch0902_title' },
       { id: 20102, name: 'アオイロ', clipId: 'ch0903_title' },
     ]
-    world.data.overrides.readings = { 水着: 'ミズギ' }
     const together = new World()
     for (const { id, name, clipId } of newcomers) {
       for (const each of [world, together]) {
