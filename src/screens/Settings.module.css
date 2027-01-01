@@ -21,6 +21,11 @@
     font-size: var(--ba-fs-body);
   }
 
+  .update small {
+    display: block;
+    font-size: inherit;
+  }
+
   .update > button {
     flex: none;
     margin-left: auto;

@@ -6,6 +6,7 @@ import { openDownloads } from '@/state/downloads'
 import { changeSettings, settingsStore } from '@/state/settings'
 import { linkStore } from '@/state/sync'
 import { useStore } from '@/store'
+import { Button } from '@/ui/Button'
 import { CheckBox } from '@/ui/CheckBox'
 import { ListRow } from '@/ui/ListRow'
 
@@ -16,7 +17,7 @@ import { RepairWindow } from './RepairWindow'
 import css from './Settings.module.css'
 import { useUpdate } from './SettingsButton'
 import { SyncWindow, useSyncSummary } from './SyncWindow'
-import { UpdateButton, VersionWindow } from './VersionWindow'
+import { VersionWindow } from './VersionWindow'
 
 const WINDOWS = {
   records: RecordsWindow,
@@ -29,7 +30,7 @@ const WINDOWS = {
 /** 設定。項目を選ぶと、その中身をウィンドウで開く。 */
 export const Settings = () => {
   const { isPwa } = appUpdater
-  const { offered, note } = useUpdate()
+  const { offered, applying, latest, note } = useUpdate()
   const { ended } = useStore(linkStore)
   const { showRate } = useStore(settingsStore)
   const { solved } = useRecordSummary()
@@ -54,8 +55,20 @@ export const Settings = () => {
               {!note || note === messages.available
                 ? messages.badgeLabel
                 : note}
+              {latest && (
+                <small>
+                  {__APP_VERSION__} → {latest.appVersion}
+                </small>
+              )}
             </p>
-            <UpdateButton />
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={applying}
+              onClick={() => void appUpdater.apply()}
+            >
+              更新する
+            </Button>
           </div>
         )}
         <ListRow
@@ -78,7 +91,7 @@ export const Settings = () => {
         )}
         <ListRow
           title="バージョン"
-          note={__APP_VERSION__}
+          note={`${__APP_VERSION__}${isPwa && latest && !offered ? '（最新）' : ''}`}
           onClick={() => setOpened('version')}
         />
         <ListRow
