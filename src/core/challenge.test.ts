@@ -43,12 +43,8 @@ describe('2.x で作った URL', () => {
         shuffle: true,
         q: V1_STUDENTS.map((a) => ({ a, ...form })),
       })
-      const { questions, missing, replaced } = planChallenge(
-        challenge,
-        students,
-        seeded(1),
-      )
-      expect([questions.length, missing, replaced]).toEqual([5, 0, 0])
+      const questions = planChallenge(challenge, students, seeded(1))
+      expect(questions).toHaveLength(5)
       for (const question of questions) {
         if (question.kind === 'choice') {
           expect(new Set(question.options).size).toBe(4)
@@ -66,10 +62,9 @@ describe('2.x で作った URL', () => {
       expect(v).toBe(2)
       const challenge = await open(urls[key])
       expect(challenge).toEqual(old)
-      expect(planChallenge(challenge, students, seeded(1))).toMatchObject({
-        missing: 0,
-        replaced: 0,
-      })
+      expect(planChallenge(challenge, students, seeded(1))).toHaveLength(
+        challenge.q.length,
+      )
     },
   )
 
@@ -125,29 +120,22 @@ describe('貼り付けた文から拾う', () => {
   )
 })
 
-describe('開けない理由', () => {
+describe('壊れた挑戦状', () => {
   const q = [{ t: 'i', a: 10005 }]
   it.each([
-    ['空', '', 'broken'],
-    ['途中で切れた URL', '1.q1YqU7Iy1FEqySzJ', 'broken'],
-    ['でたらめ', '1.!!!', 'broken'],
-    ['JSON ではない', '0.aGVsbG8', 'broken'],
-    ['長すぎる', pack({ v: 2, q, more: 'x'.repeat(20_000) }), 'broken'],
-    ['問題の欄が無い', pack({ v: 2, title: 'x' }), 'broken'],
-    ['問題が無い', pack({ v: 2, title: 'x', q: [] }), 'broken'],
-    ['全部壊れた問題', pack({ v: 2, q: [{ t: 'z' }] }), 'broken'],
-    ['版が無い', pack({ q }), 'broken'],
-    ['新しい版', pack({ v: 3, q }), 'newer'],
-  ])('%s', async (_, code, reason) => {
-    expect(await decodeChallenge(code)).toBe(reason)
+    ['空', ''],
+    ['途中で切れた URL', '1.q1YqU7Iy1FEqySzJ'],
+    ['でたらめ', '1.!!!'],
+    ['JSON ではない', '0.aGVsbG8'],
+    ['長すぎる', pack({ v: 2, q, more: 'x'.repeat(20_000) })],
+    ['問題の欄が無い', pack({ v: 2, title: 'x' })],
+    ['問題が無い', pack({ v: 2, title: 'x', q: [] })],
+    ['全部壊れた問題', pack({ v: 2, q: [{ t: 'z' }] })],
+    ['版が無い', pack({ q })],
+    ['知らない版', pack({ v: 3, q })],
+  ])('%s', async (_, code) => {
+    expect(await decodeChallenge(code)).toBe('broken')
   })
-
-  it.each(['これ https://example.com/#c=2.ab-c_d 解いて', '2.ab-c_d'])(
-    '新しい圧縮の挑戦状も拾い、更新が要ると分かる: %s',
-    async (text) => {
-      expect(await decodeChallenge(findChallengeCode(text)!)).toBe('newer')
-    },
-  )
 
   it('壊れた問題だけを捨てて、数を知らせる', async () => {
     const code = pack({

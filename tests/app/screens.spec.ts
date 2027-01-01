@@ -306,21 +306,6 @@ test('生徒リスト: 声が鳴らないときは知らせる', async ({ page }
   await expect(page.getByText('音声を再生できません')).toBeVisible()
 })
 
-test('生徒データを読み直せたら、フォーカスが見出しに移る', async ({ page }) => {
-  let broken = true
-  await openApp(page)
-  await page.route('**/data/catalog.json', (route) =>
-    broken ? route.abort() : route.fallback(),
-  )
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  const retry = page.getByRole('button', { name: 'もう一度読み込む' })
-  await retry.focus()
-  broken = false
-  await retry.press('Enter')
-  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
-})
-
 test.describe('オフライン用データ', () => {
   test.beforeEach(({ page }) =>
     // ホーム画面から開いたときだけ出る
@@ -454,16 +439,12 @@ test('保存できない端末では、そのことを伝え、最後まで遊�
   await expect(message(page)).toContainText('正解')
 })
 
-test('生徒データを読めないときは、読み直せる', async ({ page }) => {
-  let fail = true
+test('生徒データを読めないときは、そのことを伝える', async ({ page }) => {
   await page.route('**/data/catalog.json', (route) =>
-    fail ? route.fulfill({ body: '<!doctype html>' }) : route.continue(),
+    route.fulfill({ body: '<!doctype html>' }),
   )
   await page.goto('/')
-  await expect(warning(page)).toBeVisible()
-  fail = false
-  await press(page, 'もう一度読み込む')
-  await expect(page.getByRole('button', { name: '検索' })).toBeVisible()
+  await expect(warning(page)).toContainText('データを読み込めません')
 })
 
 test.describe('画面の収まり', () => {

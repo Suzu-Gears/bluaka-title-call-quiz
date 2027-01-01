@@ -9,7 +9,7 @@ import {
   type Reply,
   type Round,
 } from '@/core/round'
-import { playVoice, stopVoice, voiceStore } from '@/platform/voice'
+import { playVoice, voiceStore } from '@/platform/voice'
 import { replace } from '@/state/nav'
 import { reply, roundStore } from '@/state/quiz'
 import { totalsStore } from '@/state/records'
@@ -26,7 +26,7 @@ import { NameAnswer } from './NameAnswer'
 import { NextButton, PassButton, QuestionPage } from './QuestionPage'
 import css from './QuestionPage.module.css'
 import { Result } from './Result'
-import { creditOf, speakerOf, useRoll } from './roll'
+import { creditOf, useRoll } from './roll'
 import { useHeadingFocus } from './useHeadingFocus'
 import { useListen } from './useListen'
 
@@ -78,13 +78,13 @@ const Rate = ({ student: { id, name } }: { student: Student }) => {
 
 /** 1 人の声を当てる問題。4択か、名前の入力で答える。 */
 const SingleQuestion = ({ round, question }: SingleProps) => {
-  const roll = useRoll()
+  const { byId } = useRoll()
   const voice = useStore(voiceStore)
   const listen = useListen()
   const { showRate } = useStore(settingsStore)
 
   const answer: Reply | undefined = round.replies[round.at]
-  const student = roll.byId.get(question.voice.student)
+  const student = byId.get(question.voice.student)
   const clip = student?.clips.find(({ ref }) => ref === question.voice.clip)
   if (!student || !clip) {
     return null
@@ -92,28 +92,14 @@ const SingleQuestion = ({ round, question }: SingleProps) => {
 
   // 一度も聴けていない。読み直している間も、聴けるまでは答えさせない
   const unheard = !answer && voice.heard === false
-  /** 答え合わせの後に、聴き比べている別の声。 */
-  const other =
-    answer && voice.file && voice.file !== clip.file
-      ? speakerOf(roll, voice.file)
-      : undefined
-  const message = other
-    ? `${other.student.name} ${creditOf(other.student, other.clip)}`
-    : answer
-      ? `${resultOf(question, answer) === 'correct' ? '正解！' : '不正解…'} ${creditOf(student, clip)}`
-      : unheard
-        ? '音声を再生できません'
-        : 'このタイトルコールは誰？'
+  const message = answer
+    ? `${resultOf(question, answer) === 'correct' ? '正解！' : '不正解…'} ${creditOf(student, clip)}`
+    : unheard
+      ? '音声を再生できません'
+      : 'このタイトルコールは誰？'
 
   /** 一度も聴けていないうちは、鳴らないことを板の文で伝えるので、知らせは出さない。 */
   const play = answer || voice.heard ? listen : playVoice
-  const toggle = () => {
-    if (voice.status === 'playing') {
-      stopVoice()
-    } else {
-      void play(voice.file ?? clip.file)
-    }
-  }
 
   const answerProps = {
     student,
@@ -130,7 +116,7 @@ const SingleQuestion = ({ round, question }: SingleProps) => {
           // 形が答えの手がかりになるので、答えるまで見せない
           levels={answer && voice.levels}
           progress={voice.progress}
-          onClick={toggle}
+          onClick={() => void play(voice.file ?? clip.file)}
         >
           {message}
         </VoicePlayer>

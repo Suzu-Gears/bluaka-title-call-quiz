@@ -127,10 +127,14 @@ test('答え合わせの後に押すと、その生徒の声を聴ける。記�
 }) => {
   await openApp(page, { settings: { count: 1 } })
   await start(page)
-  await choices(page).nth(0).click()
-  await page.waitForTimeout(900)
-  await choices(page).nth(1).click()
-  await expect(page.getByRole('button', { name: '停止' })).toBeVisible()
+  await hit(page)
+  await settle(page)
+  const asked = page.waitForRequest('**/audio/**')
+  await choices(page)
+    .filter({ hasNotText: await answerOf(page) })
+    .first()
+    .click()
+  await asked
   expect(await countAnswers(page)).toBe(1)
 })
 
@@ -203,20 +207,6 @@ test('Enter を押し続けても、答え合わせを飛ばさない', async ({
   await expect(message(page)).toContainText('正解！')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('banner')).toContainText('2 / 2')
-})
-
-test('聴き比べている間は、その生徒の名前と声優を出す', async ({ page }) => {
-  await openApp(page, { settings: { count: 1 } })
-  await start(page)
-  await hit(page)
-  await settle(page)
-  const other = choices(page)
-    .filter({ hasNotText: await answerOf(page) })
-    .first()
-  const name = (await other.textContent())!
-  await other.click()
-  await expect(message(page)).toContainText(`${name} `)
-  await expect(message(page)).not.toContainText('正解！')
 })
 
 test('出題中に戻ると確かめ、中断しても続きから再開できる', async ({ page }) => {
@@ -523,17 +513,6 @@ test.describe('つづきから', () => {
     expect(await countAnswers(page)).toBe(1)
   })
 
-  test('別のタブで進むと、こちらも同じ所へ進む', async ({ page, context }) => {
-    await openApp(page, { settings: { count: 3 } })
-    await start(page)
-    const other = await context.newPage()
-    await openApp(other)
-    await press(other, 'クイズ')
-    await press(other, 'つづける')
-    await press(page, 'スキップ')
-    await expect(message(other)).toContainText('不正解…')
-  })
-
   test('2つのタブで同じ問題に答えても、記録は1回だけ増える', async ({
     page,
     context,
@@ -541,10 +520,6 @@ test.describe('つづきから', () => {
     await openApp(page, { settings: { count: 3 } })
     await start(page)
     const other = await context.newPage()
-    // 進んだことがまだ伝わっていないタブで、同じ問題に答えさせる
-    await other.addInitScript(() =>
-      addEventListener('storage', (e) => e.stopImmediatePropagation(), true),
-    )
     await openApp(other)
     await press(other, 'クイズ')
     await press(other, 'つづける')
@@ -744,27 +719,13 @@ test.describe('声が鳴らないとき', () => {
     ).toBeVisible()
   })
 
-  test('設定を開いて戻っても、鳴らなかった問題には答えさせない', async ({
-    page,
-  }) => {
-    await openApp(page, { settings: { count: 1 } })
-    await breakVoices(page)
-    await start(page)
-    await expect(message(page)).toHaveText('音声を再生できません')
-    await closeWindow(page, '再生エラー')
-    await press(page, '設定')
-    await press(page, '戻る')
-    await expect(message(page)).toHaveText('音声を再生できません')
-    await expect(choices(page).first()).toBeDisabled()
-    await expect(page.getByRole('button', { name: 'スキップ' })).toHaveCount(0)
-  })
-
   test('一度聴けた問題は、聴き直せなくても答えられる', async ({ page }) => {
     await openApp(page, { settings: { count: 1 } })
     await start(page)
-    await expect(
-      page.getByRole('button', { name: '再生', exact: true }),
-    ).toBeVisible()
+    // 一度鳴るのを待つ。鳴ったところまで、波形に色が付く
+    await page.waitForFunction(() =>
+      document.querySelector('main [class*=heard]'),
+    )
     await page.evaluate(() => {
       HTMLMediaElement.prototype.play = () => Promise.reject(new Error())
     })

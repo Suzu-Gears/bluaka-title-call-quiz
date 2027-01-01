@@ -1,15 +1,15 @@
 import { cx } from './cx'
-import { PlayIcon, RetryIcon, StopIcon } from './icons'
+import { PlayIcon, RetryIcon } from './icons'
 import css from './PlayButton.module.css'
 import shared from './shared.module.css'
 
 export type PlayStatus = 'idle' | 'loading' | 'playing' | 'failed'
 
-const FACES = {
-  idle: { label: '再生', Icon: PlayIcon },
-  loading: { label: '読み込み中', Icon: PlayIcon },
-  playing: { label: '停止', Icon: StopIcon },
-  failed: { label: 'もう一度再生', Icon: RetryIcon },
+const LABELS = {
+  idle: '再生',
+  loading: '読み込み中',
+  playing: '再生',
+  failed: 'もう一度再生',
 } as const
 
 type Props = {
@@ -19,13 +19,12 @@ type Props = {
 }
 
 export const PlayButton = ({ status, onClick }: Props) => {
-  const { label, Icon } = FACES[status]
   const loading = status === 'loading'
   return (
     <button
       type="button"
       className={cx(css.button, shared.press)}
-      aria-label={label}
+      aria-label={LABELS[status]}
       aria-busy={loading}
       // disabled にすると、読み込みのたびにフォーカスが外れる
       aria-disabled={loading}
@@ -42,7 +41,7 @@ export const PlayButton = ({ status, onClick }: Props) => {
           />
         </svg>
       )}
-      <Icon />
+      {status === 'failed' ? <RetryIcon /> : <PlayIcon />}
     </button>
   )
 }

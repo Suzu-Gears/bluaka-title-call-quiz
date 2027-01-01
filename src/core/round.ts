@@ -130,13 +130,13 @@ export const percentOf = ({ correct, total }: Score): number =>
   Math.floor((correct * 100) / total)
 
 /**
- * 保存しておいた続きを、今の生徒データで再開できる形にする。
- * 生徒や音声が無くなった問題は外す。残らないか、知らない形なら null。
+ * 保存しておいた続きを、今の生徒データで再開できるときだけ返す。
+ * 生徒や音声が無くなった問題があるか、知らない形なら null。
  */
 export const resumeRound = (
   saved: unknown,
   students: ReadonlyMap<StudentId, Student>,
-): { round: Round; removed: number } | null => {
+): Round | null => {
   const round = saved as Round | null
   if (
     round?.v !== 1 ||
@@ -153,18 +153,7 @@ export const resumeRound = (
     ) &&
     (question.kind !== 'choice' ||
       question.options.every((id) => students.has(id)))
-  const keep = round.questions.map(isPlayable)
-  const questions = round.questions.filter((_, i) => keep[i])
-  if (questions.length === 0) {
-    return null
-  }
-  return {
-    round: {
-      ...round,
-      questions,
-      replies: round.replies.filter((_, i) => keep[i]),
-      at: keep.slice(0, round.at).filter(Boolean).length,
-    },
-    removed: round.questions.length - questions.length,
-  }
+  return round.questions.length > 0 && round.questions.every(isPlayable)
+    ? round
+    : null
 }

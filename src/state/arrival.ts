@@ -1,7 +1,7 @@
 import {
   decodeChallenge,
   findChallengeCode,
-  type Challenge,
+  type DecodedChallenge,
 } from '@/core/challenge'
 import { planChallenge } from '@/core/challengePlan'
 
@@ -13,18 +13,9 @@ import { enterByLink } from './nav'
 /** 挑戦状を開く。リンクからも、貼り付けた文からも、一覧からも、ここを通る。 */
 
 export type Arrival =
-  | {
-      code: string
-      challenge: Challenge
-      /** 今の生徒データで出せる問題の数。 */
-      playable: number
-      missing: number
-      replaced: number
-      unreadable: number
-    }
+  | ({ code: string } & DecodedChallenge)
   /** 開けない理由。empty = 出せる生徒がいない。 */
   | 'broken'
-  | 'newer'
   | 'empty'
 
 /** 開いている挑戦状。 */
@@ -36,22 +27,8 @@ const examine = async (code: string): Promise<Arrival | null> => {
   if (typeof decoded === 'string' || typeof roll === 'string') {
     return typeof decoded === 'string' ? decoded : null
   }
-  const { challenge, unreadable } = decoded
-  const { questions, missing, replaced } = planChallenge(
-    challenge,
-    roll.students,
-    Math.random,
-  )
-  return questions.length === 0
-    ? 'empty'
-    : {
-        code,
-        challenge,
-        playable: questions.length,
-        missing,
-        replaced,
-        unreadable,
-      }
+  const questions = planChallenge(decoded.challenge, roll.students, Math.random)
+  return questions.length === 0 ? 'empty' : { code, ...decoded }
 }
 
 /** 開いて、届いた挑戦状の一覧に入れる。 */
@@ -78,9 +55,7 @@ export const openPending = (): void => {
 
 /** URL の # から後ろに挑戦状があれば受け取る。 */
 export const takeLink = (): void => {
-  const { hash } = location
-  // 途中で切れたリンクでも、黙ってふつうに開かず、壊れていると伝える
-  const code = findChallengeCode(hash) ?? (/^#c\b/.test(hash) ? '' : null)
+  const code = findChallengeCode(location.hash)
   if (code !== null) {
     pending = code
     enterByLink('challenges')

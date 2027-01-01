@@ -50,10 +50,6 @@
     font-size: var(--ba-fs-body);
   }
 
-  .problem {
-    color: var(--ba-ng);
-  }
-
   .arrow {
     flex: none;
     color: var(--ba-blue);

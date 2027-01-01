@@ -177,22 +177,15 @@ const unpack = async (code: string): Promise<unknown> => {
   return JSON.parse(new TextDecoder().decode(json))
 }
 
-/** 'newer' は新しい版のアプリで作られた形。更新を勧める。 */
 export const decodeChallenge = async (
   code: string,
-): Promise<DecodedChallenge | 'newer' | 'broken'> => {
-  if (!/^[01]\./.test(code)) {
-    return /^\d+\./.test(code) ? 'newer' : 'broken'
-  }
-  if (code.length > CODE_LENGTH_MAX) {
+): Promise<DecodedChallenge | 'broken'> => {
+  if (!/^[01]\./.test(code) || code.length > CODE_LENGTH_MAX) {
     return 'broken'
   }
   const raw = await unpack(code).catch(() => null)
-  if (!isObject(raw) || typeof raw.v !== 'number') {
+  if (!isObject(raw) || (raw.v !== 1 && raw.v !== 2)) {
     return 'broken'
-  }
-  if (raw.v > 2) {
-    return 'newer'
   }
   const [challenge, written] =
     raw.v === 1 ? [parseV1(raw), raw.ids] : [parseV2(raw), raw.q]

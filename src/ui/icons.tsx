@@ -58,18 +58,6 @@ export const PlayIcon = (props: IconProps) => (
   </svg>
 )
 
-export const StopIcon = (props: IconProps) => (
-  <svg
-    viewBox="0 0 24 24"
-    width="2.25rem"
-    fill="currentColor"
-    aria-hidden
-    {...props}
-  >
-    <path d="M5.5 5.5h13v13h-13z" />
-  </svg>
-)
-
 export const RetryIcon = (props: IconProps) => (
   <svg
     viewBox="0 0 24 24"

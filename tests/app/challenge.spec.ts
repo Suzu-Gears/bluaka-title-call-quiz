@@ -136,26 +136,14 @@ test('投稿の文ごと貼り付けて開ける。開けない理由は分け�
   await paste(`https://x.test${link.slice(0, -12)}`)
   await expect(dialog(page)).toContainText('途中で切れていないか')
   await dialog(page).getByRole('button', { name: '閉じる' }).last().click()
-  await paste('https://x.test/#c=2.abcdef')
-  await expect(dialog(page)).toContainText('アプリを更新すると')
-  await dialog(page).getByRole('button', { name: '閉じる' }).last().click()
   await paste(`https://x.test${await linkOf([{ t: 'i', a: 99999 }])}`)
   await expect(dialog(page)).toContainText('出題できる生徒がいません')
   expect(await readSaved(page, 'received')).toHaveLength(1)
 })
 
-test('出せない問題と、替えて出す問題を伝える', async ({ page }) => {
+test('届いた挑戦状を一覧から削除しても、元に戻せる', async ({ page }) => {
   await openApp(page)
-  await follow(
-    page,
-    await linkOf([
-      { t: 'c', a: ichiko, o: [99999, niina, yaeko] },
-      { t: 'i', a: 99999 },
-      { t: 'i', a: ichiko },
-    ]),
-  )
-  await expect(dialog(page)).toContainText('1問は生徒のデータがないため')
-  await expect(dialog(page)).toContainText('1問は一部の生徒や音声を差し替えて')
+  await follow(page, await linkOf([{ t: 'i', a: ichiko }]))
   await press(page, '一覧から削除')
   expect(await readSaved(page, 'received')).toHaveLength(0)
   await press(page, '元に戻す')
@@ -204,9 +192,6 @@ test('組み合わせ: 選び直せて、全員合えば正解', async ({ page }
   await card(page, third).click()
   await press(page, '回答')
   await expect(message(page)).toHaveText('正解！')
-  await settle(page)
-  await card(page, second).click()
-  await expect(message(page)).toContainText(`${second} CV.`)
   await goNext(page, '結果を見る')
   await expect(page.getByText('100%')).toBeVisible()
   expect(await countAnswers(page)).toBe(3)
@@ -397,7 +382,7 @@ test('2.x の書きかけを引き継ぐ。消したら戻ってこない', asyn
   })
   await press(page, '挑戦状')
   await page.getByRole('button', { name: /書きかけ/ }).click()
-  await expect(page.getByText('正解を選んでください')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^1 ？/ })).toBeVisible()
   await press(page, 'このクイズを削除')
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

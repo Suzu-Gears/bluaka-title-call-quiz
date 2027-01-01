@@ -129,35 +129,9 @@ describe('答え合わせ', () => {
 })
 
 describe('つづきから', () => {
-  const gone: Question = {
-    kind: 'input',
-    voice: { student: 1, clip: 'gone.g1' },
-    hints: true,
-  }
-
   it('保存して読み直しても同じ所から始まる', () => {
     const round = play([choice, input, match], [pick(ichiko.student)])
-    expect(resumeRound(JSON.parse(JSON.stringify(round)), byId)).toEqual({
-      round,
-      removed: 0,
-    })
-  })
-
-  it('いなくなった生徒の問題を外しても、答えと成績がずれない', () => {
-    const round = play(
-      [gone, choice, input, gone, match],
-      [{ kind: 'skip' }, pick(ichiko.student)],
-    )
-    const resumed = resumeRound(round, byId)
-    expect(resumed?.removed).toBe(2)
-    expect(resumed?.round).toEqual(
-      play([choice, input, match], [pick(ichiko.student)]),
-    )
-  })
-
-  it('答え合わせの途中の問題が外れたら、次の問題から始まる', () => {
-    const round = answerWith(play([gone, choice], []), { kind: 'skip' })
-    expect(resumeRound(round, byId)?.round).toEqual(play([choice], []))
+    expect(resumeRound(JSON.parse(JSON.stringify(round)), byId)).toEqual(round)
   })
 
   it('正答率は、1 問でも間違えていたら 100 にしない', () => {
@@ -183,12 +157,11 @@ describe('つづきから', () => {
     expect(resumeRound(saved, byId)).toBeNull()
   })
 
-  it('音声か選択肢が欠けた問題も外す。何も残らなければ null', () => {
-    const noClip: Question = { ...choice, voice: { ...ichiko, clip: 'old.g1' } }
-    const noOption: Question = { ...choice, options: [ichiko.student, 1] }
-    expect(resumeRound(play([noClip, noOption], []), byId)).toBeNull()
-    expect(
-      resumeRound(play([noClip, input, noOption], []), byId)?.removed,
-    ).toBe(2)
+  it.each<[string, Question]>([
+    ['生徒', { ...input, voice: { student: 1, clip: 'gone.g1' } }],
+    ['音声', { ...choice, voice: { ...ichiko, clip: 'old.g1' } }],
+    ['選択肢', { ...choice, options: [ichiko.student, 1] }],
+  ])('%sが欠けた問題が 1 つでもあれば始めない', (_, question) => {
+    expect(resumeRound(play([match, question], []), byId)).toBeNull()
   })
 })

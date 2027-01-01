@@ -4,7 +4,6 @@ import { go } from '@/state/nav'
 import {
   isUnfinished,
   planFor,
-  removedStore,
   roundStore,
   startQuiz,
   type Plan,
@@ -68,7 +67,6 @@ const problemOf = (
 export const Setup = () => {
   const { voiced } = useRoll()
   const round = useStore(roundStore)
-  const removed = useStore(removedStore)
   const totals = useStore(totalsStore)
   const settings = useStore(settingsStore)
   const { mode, drawMode, studyTargets, kinds } = settings
@@ -83,9 +81,6 @@ export const Setup = () => {
     <>
       <div className={css.form}>
         <RecordNotice />
-        {unfinished && removed > 0 && (
-          <p>データがない生徒の{removed}問を途中のクイズから外しました</p>
-        )}
         <SectionHead>難易度</SectionHead>
         <div className={css.levels}>
           <Segment

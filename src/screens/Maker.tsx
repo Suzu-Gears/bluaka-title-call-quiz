@@ -188,21 +188,17 @@ export const Maker = () => {
         <SectionHead>問題（{max}問まで）</SectionHead>
         {quiz.q.length > 0 && (
           <ol className={css.questions}>
-            {quiz.q.map((question, i) => {
-              const problem = problemOf(question)
-              return (
-                <li key={i}>
-                  <QuestionRow
-                    number={i + 1}
-                    image={imageOf(question)}
-                    title={titleOfQuestion(question)}
-                    note={kindOf(question)}
-                    problem={problem ? PROBLEMS[problem] : undefined}
-                    onClick={() => setEditing(i)}
-                  />
-                </li>
-              )
-            })}
+            {quiz.q.map((question, i) => (
+              <li key={i}>
+                <QuestionRow
+                  number={i + 1}
+                  image={imageOf(question)}
+                  title={titleOfQuestion(question)}
+                  note={kindOf(question)}
+                  onClick={() => setEditing(i)}
+                />
+              </li>
+            ))}
           </ol>
         )}
         <div className={css.kinds}>

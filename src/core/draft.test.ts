@@ -71,7 +71,7 @@ describe('遊んだ回から作る', () => {
       throw new Error(decoded)
     }
     expect(decoded.unreadable).toBe(0)
-    return planChallenge(decoded.challenge, students, seeded(9)).questions
+    return planChallenge(decoded.challenge, students, seeded(9))
   }
 
   /** 並びは毎回変わるので、顔ぶれで比べる。 */

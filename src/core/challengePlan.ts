@@ -10,14 +10,6 @@ import { drawVoice } from './draw'
 import { shuffle, type Random } from './random'
 import type { Question } from './round'
 
-export interface ChallengePlan {
-  questions: Question[]
-  /** 正解の生徒が今の生徒データにいなくて、出せない問題の数。 */
-  missing: number
-  /** 誤答の生徒や指定の音声が無くて、ほかのもので補った問題の数。 */
-  replaced: number
-}
-
 const idsOf = (students: readonly Student[]): StudentId[] =>
   students.map(({ id }) => id)
 
@@ -26,7 +18,7 @@ export const planChallenge = (
   { q, shuffle: reorder }: Challenge,
   students: readonly Student[],
   random: Random,
-): ChallengePlan => {
+): Question[] => {
   const voiced = students.filter(hasVoice)
   const byId = indexById(voiced)
   const findAll = (ids: readonly StudentId[]): VoicedStudent[] =>
@@ -34,17 +26,14 @@ export const planChallenge = (
       (student) => student !== undefined,
     )
 
-  const plan = (
-    question: ChallengeQuestion,
-  ): { question: Question; replaced: boolean } | null => {
+  const plan = (question: ChallengeQuestion): Question | null => {
     if (question.t === 'm') {
       const members = findAll(question.e)
       if (members.length < question.e.length) {
         return null
       }
       const voices = shuffle(members, random).map((s) => drawVoice(s, random))
-      const cards = idsOf(shuffle(members, random))
-      return { question: { kind: 'match', voices, cards }, replaced: false }
+      return { kind: 'match', voices, cards: idsOf(shuffle(members, random)) }
     }
 
     const answer = byId.get(question.a)
@@ -55,12 +44,8 @@ export const planChallenge = (
     const voice = clip
       ? { student: answer.id, clip: clip.ref }
       : drawVoice(answer, random)
-    const lostClip = question.clip !== undefined && !clip
     if (question.t === 'i') {
-      return {
-        question: { kind: 'input', voice, hints: !question.lu },
-        replaced: lostClip,
-      }
+      return { kind: 'input', voice, hints: !question.lu }
     }
 
     const chosen = [
@@ -73,18 +58,10 @@ export const planChallenge = (
       random,
     ).slice(0, (question.r ?? 0) + lost)
     const options = idsOf(shuffle([...chosen, ...filler], random))
-    return {
-      question: { kind: 'choice', voice, options },
-      replaced: lostClip || lost > 0,
-    }
+    return { kind: 'choice', voice, options }
   }
 
-  const plans = (reorder ? shuffle(q, random) : q)
+  return (reorder ? shuffle(q, random) : q)
     .map(plan)
-    .filter((planned) => planned !== null)
-  return {
-    questions: plans.map(({ question }) => question),
-    missing: q.length - plans.length,
-    replaced: plans.filter(({ replaced }) => replaced).length,
-  }
+    .filter((question) => question !== null)
 }
