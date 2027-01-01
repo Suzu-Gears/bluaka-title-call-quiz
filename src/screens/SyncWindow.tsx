@@ -25,7 +25,7 @@ import { useToast } from '@/ui/Toast'
 import { Window } from '@/ui/Window'
 
 import css from './Settings.module.css'
-import { SyncHelp } from './SyncHelp'
+import { SyncHelp, type HelpTopic } from './SyncHelp'
 
 const STATUS: Partial<Record<SyncStatus, string>> = {
   failed: '通信できませんでした。あとで自動的に同期します。',
@@ -86,9 +86,8 @@ export const SyncWindow = ({ onClose }: Pick<WindowProps, 'onClose'>) => {
   const { passphrase, ended, lastSyncAt } = useStore(linkStore)
   const status = useStore(syncStatusStore)
   const [opened, setOpened] = useState<Opened>()
-  const [helping, setHelping] = useState(false)
+  const [helpTopics, setHelpTopics] = useState<HelpTopic[]>()
   const close = () => setOpened(undefined)
-  const help = () => setHelping(true)
   const note = passphrase ? STATUS[status] : ended && ENDED[ended]
 
   // ほかの端末で再発行されたときに「発行」を押すと、別の記録に分かれる。
@@ -114,7 +113,14 @@ export const SyncWindow = ({ onClose }: Pick<WindowProps, 'onClose'>) => {
 
   return (
     <>
-      <Window open title="同期" onClose={onClose} onHelp={help}>
+      <Window
+        open
+        title="同期"
+        onClose={onClose}
+        onHelp={() =>
+          setHelpTopics(['start', 'scope', 'merge', 'rotate', 'quit'])
+        }
+      >
         <div className={css.window}>
           {passphrase && (
             <dl className={css.facts}>
@@ -168,24 +174,33 @@ export const SyncWindow = ({ onClose }: Pick<WindowProps, 'onClose'>) => {
         </div>
       </Window>
       {/* 閉じたら欄ごと外す。残すと、パスワード管理が見えない欄に反応する */}
-      {opened === 'join' && <JoinWindow onClose={close} onHelp={help} />}
+      {opened === 'join' && (
+        <JoinWindow onClose={close} onHelp={() => setHelpTopics(['merge'])} />
+      )}
       {opened === 'passphrase' && passphrase && (
         <PassphraseWindow
           passphrase={passphrase}
           onClose={close}
-          onHelp={help}
+          onHelp={() => setHelpTopics(['start', 'rotate'])}
           onRotate={() => setOpened('rotate')}
         />
       )}
       {opened === 'rotate' && (
         <RotateWindow
           onClose={close}
-          onHelp={help}
+          onHelp={() => setHelpTopics(['rotate'])}
           onDone={() => setOpened('passphrase')}
         />
       )}
-      {opened === 'quit' && <QuitWindow onClose={close} onHelp={help} />}
-      <SyncHelp open={helping} onClose={() => setHelping(false)} />
+      {opened === 'quit' && (
+        <QuitWindow onClose={close} onHelp={() => setHelpTopics(['quit'])} />
+      )}
+      {helpTopics && (
+        <SyncHelp
+          topics={helpTopics}
+          onClose={() => setHelpTopics(undefined)}
+        />
+      )}
     </>
   )
 }
