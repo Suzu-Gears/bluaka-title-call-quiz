@@ -460,66 +460,6 @@ test('設定: 通信できないときは、アプリを開けなくならない
   expect(await readSaved(page, 'settings')).toMatchObject({ count: 1 })
 })
 
-test('設定: 初期化は、通信を待っている間にもやめられる', async ({ page }) => {
-  await openApp(page, { settings: { count: 1 } })
-  // 保存してある音声の代わり
-  const cacheName = 'bluaka-title-call-quiz-assets-v1'
-  await page.evaluate(
-    async (name) => (await caches.open(name)).put('/声', new Response('')),
-    cacheName,
-  )
-  let deliver = () => {}
-  const delivered = new Promise<void>((resolve) => (deliver = resolve))
-  await page.route('**/version.json*', async (route) => {
-    await delivered
-    await route.fallback()
-  })
-  await press(page, '設定')
-  await openItem(page, '困ったとき')
-  await press(page, 'データ初期化')
-  await press(page, 'OK')
-  await press(page, 'キャンセル')
-  const clear = page.getByRole('button', {
-    name: 'キャッシュクリア',
-    exact: true,
-  })
-  await expect(clear).toBeDisabled()
-  deliver()
-  await expect(clear).toBeEnabled()
-  expect(await readSaved(page, 'settings')).toMatchObject({ count: 1 })
-  expect(await page.evaluate((n) => caches.has(n), cacheName)).toBe(true)
-})
-
-test('設定: キャッシュを消し始めた後にやめても、消えたことを伝える', async ({
-  page,
-}) => {
-  await openApp(page)
-  let started = () => {}
-  const deleting = new Promise<void>((resolve) => (started = resolve))
-  let deliver = () => {}
-  const delivered = new Promise<void>((resolve) => (deliver = resolve))
-  await page.exposeFunction('waitToDelete', () => {
-    started()
-    return delivered
-  })
-  await page.evaluate(() => {
-    CacheStorage.prototype.delete = async () => {
-      await (
-        window as unknown as { waitToDelete(): Promise<void> }
-      ).waitToDelete()
-      return true
-    }
-  })
-  await press(page, '設定')
-  await openItem(page, '困ったとき')
-  await press(page, 'キャッシュクリア')
-  await press(page, 'OK')
-  await deleting
-  await press(page, 'キャンセル')
-  deliver()
-  await expect(page.getByText('キャッシュを削除しました')).toBeVisible()
-})
-
 test('保存できない端末では、そのことを伝え、最後まで遊べる', async ({
   page,
 }) => {

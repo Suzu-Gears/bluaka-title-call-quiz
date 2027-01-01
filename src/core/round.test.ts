@@ -76,21 +76,13 @@ describe('答え合わせ', () => {
       {
         student: ichiko.student,
         ok: true,
-        named: false,
       },
     ])
     expect(judge(choice, pick(niina.student))).toEqual([
       {
         student: ichiko.student,
         ok: false,
-        named: false,
       },
-    ])
-  })
-
-  it('名前の入力の正解は、その印を付ける', () => {
-    expect(judge(input, pick(niina.student))).toEqual([
-      { student: niina.student, ok: true, named: true },
     ])
   })
 
@@ -99,7 +91,6 @@ describe('答え合わせ', () => {
       [ichiko, niina, mitsue].map(({ student }) => ({
         student,
         ok: false,
-        named: false,
       })),
     )
   })
@@ -110,10 +101,9 @@ describe('答え合わせ', () => {
       {
         student: ichiko.student,
         ok: true,
-        named: false,
       },
-      { student: niina.student, ok: false, named: false },
-      { student: mitsue.student, ok: false, named: false },
+      { student: niina.student, ok: false },
+      { student: mitsue.student, ok: false },
     ])
     expect(resultOf(match, part)).toBe('wrong')
   })

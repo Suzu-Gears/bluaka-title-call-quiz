@@ -23,41 +23,29 @@ const toTally = (entry: Record<string, unknown>): Tally => {
   return {
     correct,
     wrong: Math.max(0, toLegacyCount(entry.attempts) - correct),
-    named: 0,
     // 2.x の初めは streak が無かった。無ければ 0 で、間違えた生徒は苦手になる
     streak: Math.min(toLegacyCount(entry.streak), CLEAR_STREAK),
   }
 }
 
-export interface LegacyRecords {
-  records: Records
-  /** 生徒データに無い名前。 */
-  unknownNames: string[]
-}
-
-/** 旧記録として読めなければ null。 */
+/** 旧記録として読めなければ null。生徒データに無い名前の分は捨てる。 */
 export const readLegacy = (
   raw: unknown,
   find: (name: string) => Student | undefined,
-): LegacyRecords | null => {
+): Records | null => {
   if (!isObject(raw)) {
     return null
   }
   // 書き出したファイルは { formatVersion, exportedAt, proficiency }
   const entries = isObject(raw.proficiency) ? raw.proficiency : raw
   const students: Records['students'] = {}
-  const unknownNames: string[] = []
   for (const [name, entry] of Object.entries(entries)) {
     if (!isObject(entry)) {
       continue
     }
     const tally = toTally(entry)
-    if (tally.correct + tally.wrong === 0) {
-      continue
-    }
     const student = find(name)
-    if (!student) {
-      unknownNames.push(name)
+    if (!student || tally.correct + tally.wrong === 0) {
       continue
     }
     const { id } = student
@@ -72,5 +60,5 @@ export const readLegacy = (
         }
       : tally
   }
-  return { records: { ...emptyRecords(), students }, unknownNames }
+  return { ...emptyRecords(), students }
 }

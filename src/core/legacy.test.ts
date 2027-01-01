@@ -14,9 +14,9 @@ import { readLegacy } from './legacy'
 import {
   addAnswer,
   emptyRecords,
+  isCleared,
   isWeak,
   joinRecords,
-  masteryOf,
   mergeRecords,
   totalsOf,
   type Records,
@@ -28,7 +28,7 @@ const niina = studentNamed('ニイナ')
 
 const read = (map: unknown) => readLegacy(map, names.find)
 
-const recordsOf = (map: ProficiencyMap): Records => read(map)!.records
+const recordsOf = (map: ProficiencyMap): Records => read(map)!
 
 const tallyOf = (records: Records, { id }: { id: number }) =>
   totalsOf(records).get(id)
@@ -40,7 +40,7 @@ const expectSame = (tally: Tally | undefined, old: ProficiencyEntry) => {
   expect(tally?.correct ?? 0).toBe(old.correct)
   expect((tally?.correct ?? 0) + (tally?.wrong ?? 0)).toBe(old.attempts)
   expect(isWeak(tally)).toBe(needsReviewEntry(old))
-  expect(masteryOf(tally) !== 'none').toBe(isClearedEntry(old))
+  expect(isCleared(tally)).toBe(isClearedEntry(old))
 }
 
 /** 長さ n までの、正解と不正解の並びの全通り。 */
@@ -60,7 +60,7 @@ it('数・攻略済み・苦手が、引き継いだ後も、続けて答えた�
     expectSame(tallyOf(records, ichiko), old)
     for (const after of sequences(3)) {
       const played = after.reduce(
-        (r, ok) => addAnswer(r, { student: ichiko.id, ok, named: false }),
+        (r, ok) => addAnswer(r, { student: ichiko.id, ok }),
         records,
       )
       expectSame(
@@ -99,14 +99,14 @@ it('表記だけ違う名前が並んでいたら足す。写しを合わせて�
     いちこ: { correct: 10, attempts: 12, streak: 3 },
     イチコ: { correct: 3, attempts: 5, streak: 0 },
   }
-  const { records } = readLegacy(map, names.find)!
+  const records = recordsOf(map)
   expect(tallyOf(records, ichiko)).toMatchObject({ correct: 13, wrong: 4 })
   expect(mergeRecords(records, records)).toEqual(records)
 })
 
 it('「0に戻す」の後に旧記録を読み直しても戻らない。選んだファイルなら入る', () => {
   const legacy = recordsOf({ イチコ: play([true]) as ProficiencyEntry })
-  const right = { student: niina.id, ok: true, named: false }
+  const right = { student: niina.id, ok: true }
   const fresh = addAnswer(emptyRecords(1), right)
   expect(mergeRecords(fresh, legacy)).toEqual(fresh)
   expect(totalsOf(joinRecords(fresh, legacy)).size).toBe(2)
@@ -114,7 +114,7 @@ it('「0に戻す」の後に旧記録を読み直しても戻らない。選ん
 
 it('引き継いで遊んだ後に、旧記録を読み直しても増えない', () => {
   const legacy = recordsOf({ イチコ: play([true, false]) as ProficiencyEntry })
-  const right = { student: ichiko.id, ok: true, named: false }
+  const right = { student: ichiko.id, ok: true }
   const played = addAnswer(legacy, right)
   expect(mergeRecords(played, legacy)).toEqual(played)
 })
@@ -134,7 +134,7 @@ it('書き出したファイルも、同じ記録になる', () => {
   )
 })
 
-it('生徒データに無い名前を知らせ、回答の無い行と壊れた行は捨てる', () => {
+it('生徒データに無い名前、回答の無い行、壊れた行は捨てる', () => {
   expect(
     read({
       イチコ: { correct: 3, attempts: 2, streak: 1 },
@@ -143,9 +143,9 @@ it('生徒データに無い名前を知らせ、回答の無い行と壊れた�
       壊れ: 'x',
       ココノ: { correct: 'x', attempts: -3 },
     }),
-  ).toMatchObject({
-    records: { students: { [ichiko.id]: { correct: 3, wrong: 0 } } },
-    unknownNames: ['だれか'],
+  ).toEqual({
+    ...emptyRecords(),
+    students: { [ichiko.id]: { correct: 3, wrong: 0, streak: 1 } },
   })
   expect(recordsOf({})).toEqual(emptyRecords())
   expect(read(null)).toBeNull()

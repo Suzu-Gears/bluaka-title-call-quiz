@@ -97,7 +97,6 @@ export const judge = (question: Question, reply: Reply): NewAnswer[] => {
   return voicesOf(question).map(({ student }, i) => ({
     student,
     ok: picks[i] === student,
-    named: question.kind === 'input',
   }))
 }
 

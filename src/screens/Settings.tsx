@@ -33,7 +33,7 @@ export const Settings = () => {
   const { offered, applying, latest, note } = useUpdate()
   const { ended } = useStore(linkStore)
   const { showRate } = useStore(settingsStore)
-  const { solved } = useRecordSummary()
+  const records = useRecordSummary()
   const sync = useSyncSummary()
   const downloads = useDownloadSummary()
   const [opened, setOpened] = useState<keyof typeof WINDOWS>()
@@ -73,7 +73,7 @@ export const Settings = () => {
         )}
         <ListRow
           title="記録"
-          note={`正解した生徒 ${solved}`}
+          note={`正解した生徒 ${records}`}
           onClick={() => setOpened('records')}
         />
         <ListRow

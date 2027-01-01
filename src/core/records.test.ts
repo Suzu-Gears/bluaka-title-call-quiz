@@ -5,9 +5,9 @@ import type { Random } from './random'
 import {
   addAnswer,
   emptyRecords,
+  isCleared,
   isWeak,
   joinRecords,
-  masteryOf,
   mergeRecords,
   parseRecords,
   totalsOf,
@@ -15,8 +15,8 @@ import {
   type Records,
 } from './records'
 
-const right: NewAnswer = { student: 1, ok: true, named: false }
-const wrong: NewAnswer = { student: 1, ok: false, named: false }
+const right: NewAnswer = { student: 1, ok: true }
+const wrong: NewAnswer = { student: 1, ok: false }
 
 const play = (answers: NewAnswer[], records = emptyRecords()): Records =>
   answers.reduce(addAnswer, records)
@@ -24,7 +24,6 @@ const play = (answers: NewAnswer[], records = emptyRecords()): Records =>
 const anyAnswer = (random: Random): NewAnswer => ({
   student: 1 + intUpTo(random, 3),
   ok: random() < 0.6,
-  named: random() < 0.3,
 })
 
 /** 保存や通信を通した値にする。 */
@@ -42,14 +41,12 @@ describe('答える', () => {
     expect(weak([wrong, right, right, wrong])).toBe(true)
   })
 
-  it('攻略済みは 1 回の正解、完全攻略は名前の入力での正解', () => {
-    const mastery = (answers: NewAnswer[]) =>
-      masteryOf(totalsOf(play(answers)).get(1))
-    expect(mastery([])).toBe('none')
-    expect(mastery([{ ...wrong, named: true }])).toBe('none')
-    expect(mastery([right])).toBe('cleared')
-    expect(mastery([right, { ...wrong, named: true }])).toBe('cleared')
-    expect(mastery([right, { ...right, named: true }, wrong])).toBe('mastered')
+  it('1 回でも正解すれば攻略済み', () => {
+    const cleared = (answers: NewAnswer[]) =>
+      isCleared(totalsOf(play(answers)).get(1))
+    expect(cleared([])).toBe(false)
+    expect(cleared([wrong])).toBe(false)
+    expect(cleared([right, wrong])).toBe(true)
   })
 })
 
@@ -127,12 +124,12 @@ describe('読み込む', () => {
   it('壊れた所だけを捨てる', () => {
     const raw = JSON.parse(
       `{"v":3,"epoch":-1,"students":{"__proto__":{"correct":1},"abc":{"correct":1},
-        "2":null,"3":{"correct":0},"1":{"correct":2,"wrong":"9","named":5,"streak":9}}}`,
+        "2":null,"3":{"correct":0},"1":{"correct":2,"wrong":"9","streak":9}}}`,
     )
     expect(parseRecords(raw)).toEqual({
       v: 3,
       epoch: 0,
-      students: { 1: { correct: 2, wrong: 0, named: 2, streak: 2 } },
+      students: { 1: { correct: 2, wrong: 0, streak: 2 } },
     })
   })
 })

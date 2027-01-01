@@ -116,9 +116,7 @@ export const resetRecords = (): void => {
 export const openRecords = (names: NameIndex): void => {
   const saved = read()
   const legacy = readLegacy(readOld('proficiency.v1'), names.find)
-  const records = legacy
-    ? mergeRecords(saved.records, legacy.records)
-    : saved.records
+  const records = legacy ? mergeRecords(saved.records, legacy) : saved.records
   write(isSameJson(records, saved.records) ? saved : { records, synced: false })
 }
 

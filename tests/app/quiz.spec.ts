@@ -797,7 +797,7 @@ test.describe('声が鳴らないとき', () => {
     page,
   }) => {
     // 苦手の 1 人だけを出し、次のクイズでも同じ声にする
-    const weak = { correct: 0, wrong: 1, named: 0, streak: 0 }
+    const weak = { correct: 0, wrong: 1, streak: 0 }
     await openApp(page, {
       settings: { count: 1, drawMode: 'study', studyTargets: ['weak'] },
       saved: {

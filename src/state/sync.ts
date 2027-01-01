@@ -171,7 +171,7 @@ const readOldSync = async (): Promise<void> => {
       return
     }
     if (legacy) {
-      updateRecords((mine) => mergeRecords(mine, legacy.records))
+      updateRecords((mine) => mergeRecords(mine, legacy))
     }
     patchLink({ oldCode: undefined })
   } catch {
@@ -181,22 +181,16 @@ const readOldSync = async (): Promise<void> => {
 
 /* ---- いつ同期するか ---- */
 
-/** 失敗したときに、もう一度試すまでの間（ms）。続くたびに倍にする。 */
-const RETRY_FIRST = 10_000
-const RETRY_MAX = 5 * 60_000
 /** 画面に戻ったとき、前の同期からこれより短ければ飛ばす（ms）。 */
 const FRESH_FOR = 60_000
 
 let running: Promise<void> | null = null
 let again = false
-let failures = 0
-let retry: ReturnType<typeof setTimeout> | undefined
 
 const syncOnce = async (): Promise<void> => {
   const before = readLink()?.passphrase
   try {
     await exchange()
-    failures = 0
     patchLink({ lastSyncAt: Date.now() })
     syncStatusStore.set('idle')
   } catch (error) {
@@ -220,16 +214,11 @@ const syncOnce = async (): Promise<void> => {
       return
     }
     syncStatusStore.set(problem)
-    if (problem === 'failed' || problem === 'busy') {
-      const delay = Math.min(RETRY_MAX, RETRY_FIRST * 2 ** failures++)
-      retry = setTimeout(() => void syncNow(), delay)
-    }
   }
 }
 
 /** 今すぐ同期する。同期の途中なら、終わってからもう一度行う。 */
 export const syncNow = (): Promise<void> => {
-  clearTimeout(retry)
   if (!readLink()?.passphrase) {
     return Promise.resolve()
   }
@@ -378,7 +367,6 @@ export const rotatePassphrase = async (): Promise<boolean> => {
 
 /** この端末の同期をやめる。手元の記録は残す。 */
 export const quitSync = (): void => {
-  clearTimeout(retry)
   setLink({})
   syncStatusStore.set('idle')
 }

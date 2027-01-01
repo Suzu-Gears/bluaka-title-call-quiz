@@ -1,7 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 
-import { masteryOf } from '@/core/records'
-import { percentOf } from '@/core/round'
+import { isCleared } from '@/core/records'
 import { totalsStore } from '@/state/records'
 import {
   addRecords,
@@ -21,25 +20,16 @@ import { Window } from '@/ui/Window'
 import { useRoll } from './roll'
 import css from './Settings.module.css'
 
-/** 記録のまとめ。生徒は、声を出題できる人だけを数える。 */
+/** 正解した生徒の数。声を出題できる人だけを数える。 */
 export const useRecordSummary = () => {
   const { voiced } = useRoll()
   const totals = useStore(totalsStore)
-  const tallies = voiced.map(({ id }) => totals.get(id))
-  const count = (test: (mastery: string) => boolean) =>
-    tallies.filter((tally) => test(masteryOf(tally))).length
-  const correct = tallies.reduce((sum, tally) => sum + (tally?.correct ?? 0), 0)
-  const wrong = tallies.reduce((sum, tally) => sum + (tally?.wrong ?? 0), 0)
-  return {
-    solved: `${count((m) => m !== 'none')} / ${voiced.length}人`,
-    mastered: `${count((m) => m === 'mastered')} / ${voiced.length}人`,
-    correct,
-    total: correct + wrong,
-  }
+  const cleared = voiced.filter(({ id }) => isCleared(totals.get(id)))
+  return `${cleared.length} / ${voiced.length}人`
 }
 
 export const RecordsWindow = ({ onClose }: { onClose: () => void }) => {
-  const { solved, mastered, correct, total } = useRecordSummary()
+  const summary = useRecordSummary()
   const { names } = useRoll()
   const showToast = useToast()
   const [confirming, setConfirming] = useState(false)
@@ -64,13 +54,7 @@ export const RecordsWindow = ({ onClose }: { onClose: () => void }) => {
       <Window open title="記録" onClose={onClose}>
         <div className={css.window}>
           <dl className={css.facts}>
-            <FactRow label="正解した生徒" value={solved} />
-            <FactRow label="名前入力で正解した生徒" value={mastered} />
-            <FactRow label="答えた数" value={`${total.toLocaleString()}問`} />
-            <FactRow
-              label="正答率"
-              value={total > 0 ? `${percentOf({ correct, total })}%` : '—'}
-            />
+            <FactRow label="正解した生徒" value={summary} />
           </dl>
           <div className={css.buttons}>
             <Button variant="secondary" size="sm" onClick={exportRecords}>
@@ -138,13 +122,6 @@ export const RecordsWindow = ({ onClose }: { onClose: () => void }) => {
             {passphrase && '同期中の端末にも追加されます。'}
             元に戻せません。
           </p>
-          {loaded.unknown > 0 && (
-            <p>
-              名前が一致しない{loaded.unknown}人は
-              <wbr />
-              追加されません。
-            </p>
-          )}
         </ConfirmWindow>
       )}
     </>

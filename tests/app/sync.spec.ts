@@ -57,7 +57,7 @@ const recordsOf = (correct: number) => ({
   records: {
     v: 3,
     epoch: 0,
-    students: { [50100 + correct]: { correct, wrong: 0, named: 0, streak: 2 } },
+    students: { [50100 + correct]: { correct, wrong: 0, streak: 2 } },
   },
 })
 
@@ -293,50 +293,6 @@ test('2.x で同期していた人は、何もしなくても、同じコード�
   expect(await countAnswers(c)).toBe(6)
 })
 
-test('3.0.3 までの記録は、端末にもクラウドにもあるまま、同じ数で引き継ぐ', async ({
-  openDevice,
-}) => {
-  const last = [{ at: 1_800_000_000, ok: false, picked: 50003 }]
-  const phone = { 50001: { correct: 2, wrong: 1, named: 1, last } }
-  const pc = { 50001: { correct: 3, wrong: 0, named: 0, last: [] } }
-  const doc = { v: 2, epoch: 1, sheets: { phone, pc } }
-  const passphrase = 'eeee5555ffff6666'
-  const open = (mine: object) =>
-    openDevice(0, {
-      saved: {
-        [`${NEW}records`]: { device: 'phone', records: mine, sending: [] },
-        [`${NEW}sync`]: { passphrase },
-      },
-    })
-  const api = async (page: Page, action: string, data = {}) => {
-    const reply = await page.request.post(`/api/sync/${action}`, {
-      headers: { Authorization: `Bearer ${passphrase}` },
-      data,
-    })
-    return reply.json()
-  }
-  const setup = await openDevice(0)
-  const { rev } = await api(setup, 'open')
-  await api(setup, 'push', { rev, doc: JSON.stringify(doc) })
-
-  // 片方は、もう片方の分をまだ受け取っていない
-  for (const mine of [doc, { ...doc, sheets: { phone } }]) {
-    const page = await open(mine)
-    await synced(page)
-    expect(await countAnswers(page)).toBe(6)
-    const kept = JSON.parse((await api(page, 'pull')).doc)
-    expect(kept).toEqual({
-      v: 3,
-      epoch: 1,
-      students: { 50001: { correct: 5, wrong: 1, named: 1, streak: 0 } },
-    })
-    expect(await readSaved(page, 'records')).toEqual({
-      records: kept,
-      synced: true,
-    })
-  }
-})
-
 test('自分のシートに保存していた人の記録は読み取り専用にし、クラウドへは送らない', async ({
   browser,
 }) => {
@@ -399,9 +355,9 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
     })
   }
   const confirm = b.getByRole('dialog', { name: '記録の読み込み' })
-  const load = async (content: Buffer, question: string) => {
+  const load = async (content: Buffer) => {
     await choose(content)
-    await expect(confirm).toContainText(question)
+    await expect(confirm).toContainText('1人の記録を今の記録に追加しますか？')
     await confirm.getByRole('button', { name: '読み込む' }).click()
     await expect(b.getByText('1人の記録を読み込みました')).toBeVisible()
   }
@@ -409,8 +365,8 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
   await confirm.getByRole('button', { name: 'キャンセル' }).click()
   await expect(confirm).toHaveCount(0)
   expect(await countAnswers(b)).toBe(3)
-  await load(buffer, '1人の記録を今の記録に追加しますか？')
-  await load(buffer, '1人の記録を今の記録に追加しますか？')
+  await load(buffer)
+  await load(buffer)
   expect(await countAnswers(b)).toBe(5)
 
   // 2.x で書き出したファイル
@@ -421,10 +377,7 @@ test('書き出したファイルを読み込むと記録が合わさり、何�
       いない生徒: { correct: 1, attempts: 1 },
     },
   }
-  await load(
-    Buffer.from(JSON.stringify(old)),
-    '名前が一致しない1人は追加されません',
-  )
+  await load(Buffer.from(JSON.stringify(old)))
   expect(await countAnswers(b)).toBe(6)
   await choose(Buffer.from('{}'))
   await expect(b.getByText('記録を読み込めません')).toBeVisible()
