@@ -4,14 +4,12 @@ import { crowdOf, seeded, studentNamed, students } from '../../tests/fixtures'
 import { indexById } from './catalog'
 import { drawQuestions, maxQuestions, type DrawRequest } from './draw'
 import type { Question } from './round'
-import { characterOf } from './studentName'
 
 type Choice = Extract<Question, { kind: 'choice' }>
 
 const crowd = crowdOf(100)
 const normals = crowd.filter(({ kind }) => kind === 'normal')
-const costumes = crowd.filter(({ kind }) => kind === 'costume')
-const byId = indexById([...crowd, ...students])
+const byId = indexById(crowd)
 
 const drawChoices = (request: Partial<DrawRequest>, seed: number): Choice[] => {
   const pool = request.pool ?? crowd
@@ -20,13 +18,6 @@ const drawChoices = (request: Partial<DrawRequest>, seed: number): Choice[] => {
     seeded(seed),
   ) as Choice[]
 }
-
-const characters = ({ options }: Choice) =>
-  options.map((id) => characterOf(byId.get(id)!.name))
-
-/** 同じキャラが 2 人以上並ぶ問題の、組になっている方のキャラ。 */
-const pairedCharacter = (question: Choice): string | undefined =>
-  characters(question).find((name, i, all) => all.indexOf(name) !== i)
 
 describe('問題数の上限', () => {
   it('ランダムの 4 択は人数÷4、学習では対象の全員', () => {
@@ -115,14 +106,6 @@ describe('正解の選び方', () => {
 })
 
 describe('4 択の選び方', () => {
-  /** 10 問の回を 400 回分。割合を見る試験で使い回す。 */
-  const manyFrom = (pool: typeof crowd) =>
-    Array.from({ length: 400 }, (_, seed) => drawChoices({ pool }, seed))
-  const many = {
-    全員: manyFrom(crowd).flat(),
-    別衣装だけ: manyFrom(costumes).flat(),
-  }
-
   it('どの問題も、正解を含む違う 4 人。選んだ種類の外からは出さない', () => {
     const allowed = new Set(normals.map(({ id }) => id))
     for (let seed = 0; seed < 10; seed++) {
@@ -138,10 +121,9 @@ describe('4 択の選び方', () => {
     for (const pool of [crowd, normals, normals.slice(0, 8)]) {
       const count = maxQuestions('choice', 'random', pool.length, pool.length)
       for (let seed = 0; seed < 10; seed++) {
-        const shown = drawChoices(
-          { pool, count, confusedWith: () => pool.map(({ id }) => id) },
-          seed,
-        ).flatMap(({ options }) => options)
+        const shown = drawChoices({ pool, count }, seed).flatMap(
+          ({ options }) => options,
+        )
         expect(shown).toHaveLength(count * 4)
         expect(new Set(shown).size).toBe(count * 4)
       }
@@ -167,75 +149,20 @@ describe('4 択の選び方', () => {
     expect(hits / alone).toBeLessThan(0.65)
   })
 
-  it('正解の位置が偏らない', () => {
+  it('正解の位置も、誤答に出る生徒も偏らない', () => {
+    const [answer, ...others] = normals.slice(0, 11)
+    const pool = [answer, ...others]
     const places = [0, 0, 0, 0]
-    for (const { options, voice } of many.全員) {
-      places[options.indexOf(voice.student)] += 1
+    const shown = new Map(others.map(({ id }) => [id, 0]))
+    for (let seed = 0; seed < 4000; seed++) {
+      const [{ options }] = drawChoices({ pool, targets: [answer] }, seed)
+      places[options.indexOf(answer.id)] += 1
+      for (const id of options.filter((id) => id !== answer.id)) {
+        shown.set(id, shown.get(id)! + 1)
+      }
     }
-    for (const count of places) {
-      expect(count / 4000).toBeCloseTo(0.25, 1)
-    }
-  })
-
-  it.each([
-    ['全員', many.全員],
-    ['別衣装だけ', many.別衣装だけ],
-  ])('%s: 別衣装の組は時々出て、正解の手がかりにならない', (_, questions) => {
-    const paired = questions.filter(pairedCharacter)
-    const answerInPair = paired.filter(({ options, voice }) => {
-      const answer = byId.get(voice.student)!
-      return options.some((id) => {
-        const { name } = byId.get(id)!
-        return (
-          id !== answer.id && characterOf(name) === characterOf(answer.name)
-        )
-      })
-    })
-    expect(paired.length / questions.length).toBeGreaterThan(0.1)
-    expect(paired.length / questions.length).toBeLessThan(0.36)
-    // 4 人のうち 2 人が組なので、手がかりにならなければ半分になる
-    expect(answerInPair.length / paired.length).toBeCloseTo(0.5, 1)
-  })
-
-  it('組になれる人が 2 人だけでも、その 2 人ばかり出ない', () => {
-    const pair = [studentNamed('ヨツバ'), studentNamed('ヨツバ＊クロ')]
-    const pool = [...normals, ...pair]
-    const rounds = manyFrom(pool).filter((round) =>
-      round.some(({ options }) => options.includes(pair[0].id)),
-    )
-    // 10 問で 40 人が出る。無作為なら、誰でも 40 / 人数の割合で出る
-    const fair = 40 / pool.length
-    expect(rounds.length / 400).toBeLessThan(fair + 0.08)
-  })
-
-  it('同じキャラが並ぶのは 1 問に 1 組、2 人まで', () => {
-    const confusedWith = (id: number) =>
-      costumes
-        .filter((s) => characterOf(s.name) === characterOf(byId.get(id)!.name))
-        .map((s) => s.id)
-    const confused = Array.from({ length: 40 }, (_, seed) =>
-      drawChoices({ confusedWith }, seed),
-    ).flat()
-    for (const question of [...many.全員, ...confused]) {
-      expect(new Set(characters(question)).size).toBeGreaterThanOrEqual(3)
-    }
-  })
-
-  it('同じキャラしか残っていなければ、それで 4 人にする', () => {
-    const pool = students.filter(({ name }) => characterOf(name) === 'ヨツバ')
-    expect(drawChoices({ pool, count: 1 }, 1)[0].options).toHaveLength(4)
-  })
-
-  it('取り違えた相手を並べる。もう出た生徒なら並べない', () => {
-    const [first, second] = normals
-    const confusedWith = (id: number) => (id === first.id ? [second.id] : [])
-    for (let seed = 0; seed < 50; seed++) {
-      const [question] = drawChoices({ targets: [first], confusedWith }, seed)
-      expect(question.options).toContain(second.id)
-      const both = drawChoices({ targets: [first, second], confusedWith }, seed)
-      const shown = both.flatMap(({ options }) => options)
-      expect(shown.filter((id) => id === second.id)).toHaveLength(1)
-    }
+    places.forEach((count) => expect(count / 4000).toBeCloseTo(1 / 4, 1))
+    shown.forEach((count) => expect(count / 4000).toBeCloseTo(3 / 10, 1))
   })
 
   it('4 人に足りなければ出さない', () => {

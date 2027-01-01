@@ -6,22 +6,10 @@ import {
   passphraseFrom,
   readPassphrase,
 } from '@/core/passphrase'
-import {
-  LEGACY_SHEET_ID,
-  mergeRecords,
-  parseRecords,
-  type Records,
-} from '@/core/records'
-import {
-  acknowledge,
-  beginSending,
-  hasUnsent,
-  ownSheet,
-  receive,
-} from '@/core/sync'
+import { joinRecords, mergeRecords, parseRecords } from '@/core/records'
 import { fetchOldRecords, hasOwnOldSync } from '@/platform/oldSync'
 import {
-  newId,
+  clearOldRecords,
   onSavedElsewhere,
   randomBytes,
   readOldText,
@@ -40,17 +28,18 @@ import { rollStore } from './catalog'
 import { placeStore } from './nav'
 import { isUnfinished, roundStore } from './quiz'
 import {
-  legacyRecords,
-  readLedger,
+  hasUnsynced,
+  markSynced,
+  readRecords,
   resetRecords,
-  updateLedger,
+  updateRecords,
 } from './records'
 
 /**
  * 端末どうしの記録の同期。
  *
  * 手元の記録が常に正で、同期は裏で追いかける。つながらなくても遊べて、つながった
- * ときに合わせる。合わせ方は core/sync.ts、サーバーは server/sync.ts。
+ * ときに合わせる。合わせ方は core/records.ts、サーバーは server/sync.ts。
  */
 
 /** 端末に残す、同期のつなぎ先。 */
@@ -109,13 +98,21 @@ const stillLinkedTo = (passphrase: string): Link => {
   return link
 }
 
-const readDoc = (doc: string): Records | null => {
-  if (doc === '') {
-    return null
+/** 同期先の文書を、手元の記録に合わせる。返した記録が文書と違えば、送る。 */
+const receive = (doc: unknown, joining = false) => {
+  const remote = doc === null ? null : parseRecords(doc)
+  if (typeof remote === 'string') {
+    throw new SyncError(remote === 'newer' ? 'newer' : 'failed')
   }
-  const records = parseRecords(JSON.parse(doc))
-  if (typeof records === 'string') {
-    throw new SyncError(records === 'newer' ? 'newer' : 'failed')
+  const records = updateRecords((mine) =>
+    !remote
+      ? mine
+      : joining
+        ? joinRecords(remote, mine)
+        : mergeRecords(remote, mine),
+  )
+  if (!records) {
+    throw new SyncError('newer')
   }
   return records
 }
@@ -145,33 +142,20 @@ const exchange = async (): Promise<void> => {
   let reply = await callSync(fresh ? 'open' : 'pull', passphrase)
   for (let i = 0; i < CONFLICT_LIMIT; i++) {
     const { joining } = stillLinkedTo(passphrase)
-    const remote = readDoc(reply.doc)
-    let isSame = false
-    const ledger = updateLedger((ledger) => {
-      const received = receive(ledger, remote, newId(), joining)
-      isSame = isSameJson(received.records, remote)
-      return isSame
-        ? acknowledge(received, ownSheet(received))
-        : beginSending(received)
-    })
-    if (!ledger) {
-      throw new SyncError('newer')
-    }
+    const doc: unknown = reply.doc ? JSON.parse(reply.doc) : null
+    const records = receive(doc, joining)
     patchLink({ fresh: undefined, joining: undefined })
-    if (isSame) {
+    if (isSameJson(records, doc)) {
+      markSynced(records)
       return
     }
     reply = await callSync('push', passphrase, {
       rev: reply.rev,
-      doc: JSON.stringify(ledger.records),
+      doc: JSON.stringify(records),
     })
     if (!reply.conflict) {
       stillLinkedTo(passphrase)
-      updateLedger((latest) =>
-        latest.device === ledger.device
-          ? acknowledge(latest, ownSheet(ledger))
-          : latest,
-      )
+      markSynced(records)
       return
     }
   }
@@ -184,9 +168,11 @@ const DAY = 24 * 60 * 60 * 1000
 
 /** 旧同期先を 1 日 1 回読む。読めなければ、次の機会に読む。 */
 const readOldSync = async (): Promise<void> => {
-  const { oldCode, oldReadAt = 0 } = readLink() ?? {}
+  const { joining, oldCode, oldReadAt = 0 } = readLink() ?? {}
   const roll = rollStore.get()
   if (
+    // つなぎ終わるまでは、同期先が 0 に戻した後かどうか分からない
+    joining ||
     !oldCode ||
     typeof roll === 'string' ||
     Math.abs(Date.now() - oldReadAt) < DAY
@@ -195,17 +181,12 @@ const readOldSync = async (): Promise<void> => {
   }
   try {
     const legacy = readLegacy(await fetchOldRecords(oldCode), roll.names.find)
-    if (readLink()?.oldCode !== oldCode) {
+    const now = readLink()
+    if (now?.joining || now?.oldCode !== oldCode) {
       return
     }
     if (legacy) {
-      const old = legacyRecords(LEGACY_SHEET_ID, legacy.sheet)
-      updateLedger((ledger) => {
-        const records = mergeRecords(ledger.records, old)
-        return isSameJson(records, ledger.records)
-          ? ledger
-          : { ...ledger, records }
-      })
+      updateRecords((mine) => mergeRecords(mine, legacy.records))
     }
     patchLink({ oldReadAt: Date.now() })
   } catch {
@@ -226,16 +207,10 @@ let again = false
 let failures = 0
 let retry: ReturnType<typeof setTimeout> | undefined
 
-/** 2 つのタブが同時に送ると、互いの送りかけを複製と取り違える。 */
-const inTurn = (task: () => Promise<void>): Promise<void> =>
-  // http で開いた確認用の画面には無い
-  'locks' in navigator
-    ? navigator.locks.request('bluaka-title-call-quiz/sync', task)
-    : task()
-
 const syncOnce = async (): Promise<void> => {
+  const before = readLink()?.passphrase
   try {
-    await inTurn(exchange)
+    await exchange()
     failures = 0
     patchLink({ lastSyncAt: Date.now() })
     syncStatusStore.set('idle')
@@ -246,11 +221,16 @@ const syncOnce = async (): Promise<void> => {
     }
     const problem = problemOf(error)
     if (problem === 'moved' || problem === 'deleted') {
-      // この同期コードは、もう使えない。手元の記録は残す
-      setLink({
-        ended: problem,
-        ...(problem === 'moved' && oldSourceOf(readLink())),
-      })
+      // この同期コードは、もう使えない。手元の記録は残す。
+      // 返事を待つ間に別の同期コードにしていれば、そちらはそのまま使う
+      const link = readLink()
+      if (link?.passphrase === before) {
+        setLink({
+          ended: problem,
+          joining: link?.joining,
+          ...(problem === 'moved' && oldSourceOf(link)),
+        })
+      }
       syncStatusStore.set('idle')
       return
     }
@@ -283,11 +263,8 @@ const isInRound = () =>
   placeStore.get().screen === 'quiz' && isUnfinished(roundStore.get())
 
 const syncUnsent = () => {
-  if (linkStore.get().passphrase) {
-    const ledger = readLedger()
-    if (ledger && hasUnsent(ledger)) {
-      void syncNow()
-    }
+  if (linkStore.get().passphrase && hasUnsynced()) {
+    void syncNow()
   }
 }
 
@@ -314,9 +291,9 @@ const takeOver = () => {
 
 const catchUp = async () => {
   await syncNow()
-  const before = readLedger()
+  const before = readRecords()
   await readOldSync()
-  if (!isSameJson(readLedger()?.records, before?.records)) {
+  if (!isSameJson(readRecords(), before)) {
     await syncNow()
   }
 }
@@ -348,14 +325,27 @@ export const startSync = (): void => {
 
 const newPassphrase = () => passphraseFrom(randomBytes(PASSPHRASE_LENGTH))
 
-/** 同期コードを発行して、同期を始める。つながらなければ、後で始まる。 */
-export const issuePassphrase = async (): Promise<void> => {
+/**
+ * 新しくつなぐ。「0に戻す」の回数は同期先ごとに数えるので、ここで 0 にする。
+ * つなぐ前の回数を持ち込むと、回数の少ない端末の記録が消える。
+ */
+const connect = (link: Link) => {
+  const wasReset = (readRecords()?.epoch ?? 0) > 0
+  if (wasReset) {
+    // 2.x の記録は 0 に戻す前のもの。回数を 0 にすると戻ってくるので、ここで手放す
+    clearOldRecords()
+  }
+  updateRecords((records) => ({ ...records, epoch: 0 }))
   setLink({
-    ...oldSourceOf(readLink()),
-    passphrase: newPassphrase(),
-    fresh: true,
+    ...(!wasReset && oldSourceOf(readLink())),
+    ...link,
     joining: true,
   })
+}
+
+/** 同期コードを発行して、同期を始める。つながらなければ、後で始まる。 */
+export const issuePassphrase = async (): Promise<void> => {
+  connect({ passphrase: newPassphrase(), fresh: true })
   await syncNow()
 }
 
@@ -368,10 +358,8 @@ export const joinWith = async (
     return 'malformed'
   }
   const link: Link = {
-    ...oldSourceOf(readLink()),
     ...(isOldCode(passphrase) && { oldCode: passphrase, oldReadAt: undefined }),
     passphrase,
-    joining: true,
   }
   try {
     await callSync('pull', passphrase)
@@ -391,7 +379,7 @@ export const joinWith = async (
     }
     link.fresh = true
   }
-  setLink(link)
+  connect(link)
   await catchUp()
   return null
 }

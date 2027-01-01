@@ -92,19 +92,6 @@ test('2.x の記録と設定を引き継ぐ。開き直しても増えない', a
   expect(old).toContain('イチコ')
 })
 
-test('旧版で同期やファイルの読み込みをした記録は、混ざった記録として引き継ぐ', async ({
-  page,
-}) => {
-  await openApp(page, {
-    saved: {
-      [`${OLD}proficiency.v1`]: { イチコ: { correct: 1, attempts: 1 } },
-      [`${OLD}proficiencyUpdatedAt.v1`]: '2026-12-01T00:00:00.000Z',
-    },
-  })
-  const { records } = await readSaved(page, 'records')
-  expect(Object.keys(records.sheets)).toEqual(['v1'])
-})
-
 test('新しい版の記録があるときは、答えても表示の数が変わらない', async ({
   page,
 }) => {
@@ -113,8 +100,7 @@ test('新しい版の記録があるときは、答えても表示の数が変�
     saved: {
       [`${OLD}proficiency.v1`]: { イチコ: { correct: 1, attempts: 1 } },
       'bluaka-title-call-quiz/records': {
-        device: 'a',
-        records: { v: 3, epoch: 0, sheets: {} },
+        records: { v: 4, epoch: 0 },
       },
     },
   })

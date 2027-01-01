@@ -226,9 +226,7 @@ test('組み合わせ: 途中で飛ばしても、選んだ生徒の正誤は記
   await goNext(page, '結果を見る')
   await expect(page.getByRole('button', { name: '2人を復習' })).toBeVisible()
   const { records } = await readSaved(page, 'records')
-  const tallies = Object.values<Record<string, { correct: number }>>(
-    records.sheets,
-  ).flatMap((sheet) => Object.entries(sheet))
+  const tallies = Object.entries<{ correct: number }>(records.students)
   expect(tallies.filter(([, { correct }]) => correct === 1)).toEqual([
     [String(idOf(first)), expect.anything()],
   ])

@@ -82,15 +82,12 @@ export const catalog: Catalog = {
 
 /**
  * 大人数が要る試験のための、count 人とその別衣装。
- * 2 人に 1 人は水着、4 人に 1 人は正月もある。
+ * 2 人に 1 人は水着もある。
  */
 export const crowdOf = (count: number): Student[] =>
   Array.from({ length: count }, (_, i) => i + 1).flatMap((n) => [
     student(n, 'normal', `ナナシ${n}`),
     ...(n % 2 === 0
       ? [student(100000 + n, 'costume', `ナナシ${n}（水着）`)]
-      : []),
-    ...(n % 4 === 0
-      ? [student(200000 + n, 'costume', `ナナシ${n}（正月）`)]
       : []),
   ])

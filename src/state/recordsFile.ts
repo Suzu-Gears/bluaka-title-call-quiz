@@ -3,13 +3,12 @@ import { readLegacy } from '@/core/legacy'
 import type { NameIndex } from '@/core/names'
 import {
   joinRecords,
-  LEGACY_SHEET_ID,
   parseRecords,
   totalsOf,
   type Records,
 } from '@/core/records'
 
-import { legacyRecords, readLedger, updateLedger } from './records'
+import { readRecords, updateRecords } from './records'
 import { syncNow } from './sync'
 
 /** 記録の書き出しと読み込み。2.x の版で書き出したものも読める。 */
@@ -19,7 +18,7 @@ export const exportRecords = (): void => {
   const content = {
     app: 'bluaka-title-call-quiz',
     exportedAt: now.toISOString(),
-    records: readLedger()?.records,
+    records: readRecords(),
   }
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(content)], { type: 'application/json' }),
@@ -53,17 +52,14 @@ const parse = (raw: unknown, names: NameIndex): LoadedRecords | string => {
         : { records, count: totalsOf(records).size, unknown: 0 }
   }
   const legacy = readLegacy(raw, names.find)
-  return legacy && Object.keys(legacy.sheet).length > 0
-    ? {
-        records: legacyRecords(LEGACY_SHEET_ID, legacy.sheet),
-        count: Object.keys(legacy.sheet).length,
-        unknown: legacy.unknownNames.length,
-      }
+  const count = legacy ? totalsOf(legacy.records).size : 0
+  return legacy && count > 0
+    ? { records: legacy.records, count, unknown: legacy.unknownNames.length }
     : BROKEN
 }
 
 /** 書き出した文字を読む。まだ合わせない。読めなければ、その理由を返す。 */
-export const readRecords = (
+export const parseRecordsText = (
   text: string,
   names: NameIndex,
 ): LoadedRecords | string => {
@@ -82,11 +78,7 @@ export const readRecords = (
  * 記録に手を付けられなければ false。
  */
 export const addRecords = (records: Records): boolean => {
-  const updated = updateLedger((ledger) => ({
-    ...ledger,
-    records: joinRecords(ledger.records, records),
-  }))
-  if (!updated) {
+  if (!updateRecords((mine) => joinRecords(mine, records))) {
     return false
   }
   void syncNow()

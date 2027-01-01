@@ -42,7 +42,7 @@ const test = base.extend<{
         ...options,
         saved: {
           ...(correct > 0 && {
-            [`${NEW}records`]: recordsOf(`device${Math.random()}`, correct),
+            [`${NEW}records`]: recordsOf(correct),
           }),
           ...options?.saved,
         },
@@ -52,16 +52,12 @@ const test = base.extend<{
   },
 })
 
-const recordsOf = (device: string, correct: number) => ({
-  device,
+/** 数が違えば、違う生徒の記録になる。 */
+const recordsOf = (correct: number) => ({
   records: {
-    v: 2,
+    v: 3,
     epoch: 0,
-    sheets: {
-      [device]: {
-        50001: { correct, wrong: 0, named: 0, last: [{ at: 1, ok: true }] },
-      },
-    },
+    students: { [50100 + correct]: { correct, wrong: 0, named: 0, streak: 2 } },
   },
 })
 
@@ -146,6 +142,30 @@ test('同期コードを打ち間違えても、空の保存先は作らない',
   expect(await readSaved(page, 'sync')).toBeNull()
 })
 
+test('前に 0 に戻した端末で発行しても、つないだ端末の記録は消えない', async ({
+  openDevice,
+}) => {
+  const { records } = recordsOf(2)
+  const a = await openDevice(0, {
+    saved: { [`${NEW}records`]: { records: { ...records, epoch: 5 } } },
+  })
+  const b = await openDevice(3)
+  // 発行はできたが、記録を送る前に通信が切れる
+  await a.route('**/api/sync/push', (route) => route.abort())
+  await press(a, '設定')
+  await openItem(a, '同期')
+  await press(a, '同期コードを発行')
+  const code = a.locator('input[name=password]')
+  await expect(code).toHaveValue(/^(\w{4}-){3}\w{4}$/)
+  await join(b, await code.inputValue())
+  await closeWindow(a, '同期コード')
+  await a.unroute('**/api/sync/push')
+  await syncNow(a)
+  expect(await countAnswers(a)).toBe(5)
+  await syncNow(b)
+  expect(await countAnswers(b)).toBe(5)
+})
+
 test('つながらない間も遊べ、つながったら送る', async ({ openDevice }) => {
   const page = await openDevice(1)
   await issue(page)
@@ -217,12 +237,11 @@ test('クラウドの記録を消すと、ほかの端末の同期も止まる�
 test('記録を 0 に戻すと、ほかの端末でも 0 に戻り、2.x の記録も戻らない', async ({
   openDevice,
 }) => {
-  const a = await openDevice(0, {
-    saved: {
-      [`${OLD}proficiency.v1`]: { イチコ: { correct: 4, attempts: 4 } },
-    },
-  })
-  const b = await openDevice(3)
+  const saved = {
+    [`${OLD}proficiency.v1`]: { イチコ: { correct: 4, attempts: 4 } },
+  }
+  const a = await openDevice(0, { saved })
+  const b = await openDevice(3, { saved })
   await join(b, await issue(a))
   expect(await countAnswers(b)).toBe(7)
   await closeWindow(a, '同期')
@@ -241,6 +260,18 @@ test('記録を 0 に戻すと、ほかの端末でも 0 に戻り、2.x の記�
   await a.reload()
   await synced(a)
   expect(await countAnswers(a)).toBe(0)
+  // 0 になった端末でつなぎ直しても戻らない
+  await press(b, '同期をやめる')
+  await b
+    .getByRole('dialog', { name: '同期をやめる' })
+    .getByRole('button', { name: '同期をやめる' })
+    .click()
+  await press(b, '同期コードを発行')
+  await synced(b)
+  await b.reload()
+  await openItem(b, '同期')
+  await syncNow(b)
+  expect(await countAnswers(b)).toBe(0)
 })
 
 test('2.x で同期していた人は、何もしなくても、同じコードで続く', async ({
@@ -260,6 +291,50 @@ test('2.x で同期していた人は、何もしなくても、同じコード�
   const c = await openDevice(1)
   await join(c, code.toUpperCase())
   expect(await countAnswers(c)).toBe(6)
+})
+
+test('3.0.3 までの記録は、端末にもクラウドにもあるまま、同じ数で引き継ぐ', async ({
+  openDevice,
+}) => {
+  const last = [{ at: 1_800_000_000, ok: false, picked: 50003 }]
+  const phone = { 50001: { correct: 2, wrong: 1, named: 1, last } }
+  const pc = { 50001: { correct: 3, wrong: 0, named: 0, last: [] } }
+  const doc = { v: 2, epoch: 1, sheets: { phone, pc } }
+  const passphrase = 'ABCDEFGHJKMNPQRS'
+  const open = (mine: object) =>
+    openDevice(0, {
+      saved: {
+        [`${NEW}records`]: { device: 'phone', records: mine, sending: [] },
+        [`${NEW}sync`]: { passphrase },
+      },
+    })
+  const api = async (page: Page, action: string, data = {}) => {
+    const reply = await page.request.post(`/api/sync/${action}`, {
+      headers: { Authorization: `Bearer ${passphrase}` },
+      data,
+    })
+    return reply.json()
+  }
+  const setup = await openDevice(0)
+  const { rev } = await api(setup, 'open')
+  await api(setup, 'push', { rev, doc: JSON.stringify(doc) })
+
+  // 片方は、もう片方の分をまだ受け取っていない
+  for (const mine of [doc, { ...doc, sheets: { phone } }]) {
+    const page = await open(mine)
+    await synced(page)
+    expect(await countAnswers(page)).toBe(6)
+    const kept = JSON.parse((await api(page, 'pull')).doc)
+    expect(kept).toEqual({
+      v: 3,
+      epoch: 1,
+      students: { 50001: { correct: 5, wrong: 1, named: 1, streak: 0 } },
+    })
+    expect(await readSaved(page, 'records')).toEqual({
+      records: kept,
+      synced: true,
+    })
+  }
 })
 
 test('自分のシートに保存していた人の記録は読み取り専用にし、クラウドへは送らない', async ({

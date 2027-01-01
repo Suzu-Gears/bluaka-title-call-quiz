@@ -104,7 +104,6 @@ export const judge = (question: Question, reply: Reply): NewAnswer[] => {
     student,
     ok: picks[i] === student,
     named: question.kind === 'input',
-    picked: picks[i] ?? undefined,
   }))
 }
 

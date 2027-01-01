@@ -70,7 +70,7 @@ export const save = (key: Key, value: unknown): boolean => {
   }
 }
 
-/** 2.x の記録を消す。残すと、「0 から始める」の後に戻ってくる。 */
+/** 2.x の記録を消す。残すと、「0に戻す」の後に戻ってくる。 */
 export const clearOldRecords = (): void => {
   const keys: OldKey[] = [
     'proficiency.v1',
@@ -108,7 +108,7 @@ export const onSavedElsewhere = (key: Key, listener: () => void): void =>
 export const randomBytes = (length: number): Uint8Array =>
   crypto.getRandomValues(new Uint8Array(length))
 
-/** 端末や回を見分ける印。crypto.randomUUID は http では使えない。 */
+/** 回や作ったクイズを見分ける印。crypto.randomUUID は http では使えない。 */
 export const newId = (): string =>
   Array.from(randomBytes(8), (byte) => byte.toString(16).padStart(2, '0')).join(
     '',
