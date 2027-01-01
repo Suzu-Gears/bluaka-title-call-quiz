@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { cx } from './cx'
 import { IconButton } from './IconButton'
-import { CloseIcon } from './icons'
+import { CloseIcon, HelpIcon } from './icons'
 import { useToastHost } from './Toast'
 import css from './Window.module.css'
 
@@ -20,13 +20,22 @@ type Props = {
   title: string
   /** ×・Escape・後ろの幕で呼ぶ。`open` を false にすること */
   onClose: () => void
+  /** 渡すと、題の横に「？」のボタンを出す */
+  onHelp?: () => void
   children: ReactNode
   /** 下に固定する操作。1つなら中央、2つなら等分に並ぶ */
   actions?: ReactNode
 }
 
 /** 画面に重ねて出すウィンドウ。長い中身は、ウィンドウの中だけがスクロールする。 */
-export const Window = ({ open, title, onClose, children, actions }: Props) => {
+export const Window = ({
+  open,
+  title,
+  onClose,
+  onHelp,
+  children,
+  actions,
+}: Props) => {
   const ref = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -114,6 +123,11 @@ export const Window = ({ open, title, onClose, children, actions }: Props) => {
           <h2 ref={titleRef} id={titleId} className={css.title} tabIndex={-1}>
             {title}
           </h2>
+          {onHelp && (
+            <div className={css.help}>
+              <IconButton icon={<HelpIcon />} label="ヘルプ" onClick={onHelp} />
+            </div>
+          )}
           <div className={css.close}>
             <IconButton icon={<CloseIcon />} label="閉じる" onClick={onClose} />
           </div>

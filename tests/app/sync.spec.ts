@@ -185,7 +185,7 @@ test('つながらない間も遊べ、つながったら送る', async ({ openD
   await expect(page.getByText('通信できません')).toBeHidden()
 })
 
-test('同期コードの作り直しは、返事が届かなくても、次の同期で終わる', async ({
+test('同期コードの再発行は、返事が届かなくても、次の同期で終わる', async ({
   openDevice,
 }) => {
   const a = await openDevice(2)
@@ -198,9 +198,9 @@ test('同期コードの作り直しは、返事が届かなくても、次の�
     await route.abort()
   })
   await press(a, '同期コード')
-  await press(a, '作り直す')
-  await press(a, '作り直す')
-  await expect(a.getByText('オンラインになったら作り直します')).toBeVisible()
+  await press(a, '再発行')
+  await press(a, '再発行')
+  await expect(a.getByText('オンラインになったら再発行します')).toBeVisible()
   await a.unroute('**/api/sync/rotate')
   await syncNow(a)
   await press(a, '同期コード')
@@ -208,7 +208,7 @@ test('同期コードの作り直しは、返事が届かなくても、次の�
   expect(fresh).not.toBe(old)
 
   await press(b, '今すぐ同期')
-  await expect(b.getByText('同期コードが変更されました')).toBeVisible()
+  await expect(b.getByText('同期コードが再発行されました')).toBeVisible()
   expect(await countAnswers(b)).toBe(2)
   await enter(b, fresh)
   await expect(b.getByText('同期を始めました')).toBeVisible()

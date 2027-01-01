@@ -1,0 +1,48 @@
+@layer screen {
+  .help {
+    display: grid;
+    gap: 10px;
+    padding-inline: 4px;
+    line-height: 1.6;
+    /* 使えるブラウザでは、語の途中と、最後の 1〜2 字だけの行を避ける */
+    text-wrap: pretty;
+    word-break: auto-phrase;
+  }
+
+  .help > h3:not(:first-child) {
+    margin-top: 10px;
+  }
+
+  .help :is(ol, ul) {
+    display: grid;
+    gap: 6px;
+    padding-left: 1.5em;
+  }
+
+  .help ol {
+    list-style: decimal;
+  }
+
+  .help ul {
+    list-style: disc;
+  }
+
+  .help table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    background: var(--ba-white);
+    text-align: center;
+  }
+
+  .help :is(th, td) {
+    padding: 6px 2px;
+    border: 1px solid var(--ba-line);
+    font-weight: inherit;
+  }
+
+  .help thead th {
+    background: var(--ba-cyan-pale);
+    color: var(--ba-ink);
+  }
+}

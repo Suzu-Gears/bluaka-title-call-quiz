@@ -90,16 +90,40 @@
     white-space: nowrap;
   }
 
-  .close {
+  .close,
+  .help {
     --icon-ink: var(--ba-ink);
+  }
 
+  .close {
     position: absolute;
     top: 0;
     right: 0;
   }
 
+  /* 押せる範囲は 44px のまま、見える 24px を題から 3px 離して並べる */
+  .help {
+    flex: none;
+    margin-inline: -7px -10px;
+  }
+
+  /* 狭い画面で題が長いときは、左の余白を使って × を避ける */
+  .head:has(.help) {
+    padding-left: 0;
+  }
+
+  .head:has(.help)::before {
+    flex: 0 1 44px;
+    content: '';
+  }
+
+  .title:has(+ .help) {
+    flex: none;
+  }
+
   /* ウィンドウの端で切れるので、輪は内側に出す */
   .close :focus-visible,
+  .help :focus-visible,
   .body:focus-visible {
     outline-offset: -4px;
   }
