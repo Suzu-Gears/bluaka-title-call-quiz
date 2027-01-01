@@ -55,10 +55,7 @@ def data_strings() -> list[str]:
 def screen_text() -> str:
     """画面のコードから、コメントと試験を除いた文字列。"""
     text = (ROOT / 'index.html').read_text(encoding='utf-8')
-    # src/parts は開発用の部品一覧で、公開する画面には出ない
     for path in sorted((ROOT / 'src').rglob('*')):
-        if 'parts' in path.parts:
-            continue
         if path.suffix in {'.ts', '.tsx'} and '.test.' not in path.name:
             source = path.read_text(encoding='utf-8')
             source = re.sub(r'/\*.*?\*/', '', source, flags=re.S)
