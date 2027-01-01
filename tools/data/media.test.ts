@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -22,24 +22,11 @@ afterEach(() => rm(root, { recursive: true }))
 describe('フォルダ', () => {
   it('決まった形の名前だけを、中身の MD5 と一緒に並べる', async () => {
     const media = folderMedia(root)
-    await media.put(VOICE, bytes)
+    await mkdir(join(root, 'audio/10000'), { recursive: true })
+    await writeFile(join(root, VOICE), bytes)
     await writeFile(join(root, 'audio/10000/.DS_Store'), '')
     await writeFile(join(root, 'index.json'), '{}')
     expect(await media.list()).toEqual(new Map([[VOICE, md5(bytes)]]))
-  })
-
-  it('上書きしない', async () => {
-    const media = folderMedia(root)
-    await media.put(VOICE, bytes)
-    await expect(media.put(VOICE, Buffer.from('別の音声'))).rejects.toThrow()
-    expect(await media.get(VOICE)).toEqual(bytes)
-  })
-
-  it('フォルダの外や、決まった形でない名前には置かない', async () => {
-    const media = folderMedia(root)
-    for (const file of ['../a.mp3', 'audio/10000/../../a.g1.mp3', 'meta/a']) {
-      await expect(media.put(file, bytes)).rejects.toThrow('置けない名前')
-    }
   })
 })
 
@@ -111,6 +98,13 @@ describe('R2', () => {
       'content-type': 'audio/mpeg',
     })
     await expect(media.put(VOICE, bytes)).rejects.toThrow()
+  })
+
+  it('決まった形でない名前には置かない', async () => {
+    for (const file of ['../a.mp3', 'audio/10000/../../a.g1.mp3', 'meta/a']) {
+      await expect(media.put(file, bytes)).rejects.toThrow('置けない名前')
+    }
+    expect(puts).toEqual([])
   })
 })
 

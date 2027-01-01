@@ -53,7 +53,6 @@ export const readLegacy = (
     // 表記だけ違う名前が並んでいたら、どちらも本物の回答なので足す
     students[id] = other
       ? {
-          ...tally,
           correct: tally.correct + other.correct,
           wrong: tally.wrong + other.wrong,
           streak: Math.max(tally.streak, other.streak),

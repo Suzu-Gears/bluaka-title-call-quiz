@@ -1,5 +1,5 @@
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join, sep } from 'node:path'
+import { readdir, readFile } from 'node:fs/promises'
+import { join, sep } from 'node:path'
 
 import { isMediaFile } from './ledger'
 import { md5 } from './md5'
@@ -36,12 +36,7 @@ export const folderMedia = (root: string): Media => ({
     )
   },
   get: (file) => readFile(join(root, file)),
-  async put(file, bytes) {
-    assertMediaFile(file)
-    const path = join(root, file)
-    await mkdir(dirname(path), { recursive: true })
-    await writeFile(path, bytes, { flag: 'wx' })
-  },
+  put: () => Promise.reject(new Error('MEDIA_DIR のフォルダには書きません')),
 })
 
 export const bucketMedia = (bucket: Bucket): Media => ({

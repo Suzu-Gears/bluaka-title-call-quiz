@@ -11,10 +11,6 @@
   }
 
   /* 台紙の縁に重ねる枠。生徒選択の「選んだ」も正解と同じ黄緑を使う */
-  .selected {
-    --frame: var(--ba-yellow-frame);
-  }
-
   .correct,
   .revealed {
     --frame: var(--ba-ok);
@@ -25,7 +21,6 @@
     --frame: var(--ba-ng);
   }
 
-  .selected::after,
   .correct::after,
   .revealed::after,
   .wrong::after {

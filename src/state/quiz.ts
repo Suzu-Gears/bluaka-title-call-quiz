@@ -1,12 +1,7 @@
 import type { StudentId, VoicedStudent } from '@/core/catalog'
 import { decodeChallenge, type Challenge } from '@/core/challenge'
 import { planChallenge } from '@/core/challengePlan'
-import {
-  drawQuestions,
-  maxQuestions,
-  type DrawMode,
-  type Mode,
-} from '@/core/draw'
+import { drawQuestions, maxQuestions, type Mode } from '@/core/draw'
 import { needsStudy, type Totals } from '@/core/records'
 import {
   answerWith,
@@ -54,7 +49,6 @@ const KEPT_FIRSTS = 5
 
 export interface Plan {
   mode: Mode
-  drawMode: DrawMode
   /** 出てよい生徒。 */
   pool: VoicedStudent[]
   /** 正解になる生徒。 */
@@ -76,7 +70,7 @@ export const planFor = (
       studyTargets.some((target) => needsStudy(totals.get(id), target)),
   )
   const max = maxQuestions(mode, drawMode, pool.length, targets.length)
-  return { mode, drawMode, pool, targets, max, count: Math.min(count, max) }
+  return { mode, pool, targets, max, count: Math.min(count, max) }
 }
 
 /* ---- 声と画像 ---- */

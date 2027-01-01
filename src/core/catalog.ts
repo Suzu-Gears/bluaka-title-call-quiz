@@ -30,7 +30,7 @@ export interface Student {
   cv: string
   clips: Clip[]
   images: number[]
-  /** この生徒を指す、ほかの Id（形態の Id、以前の Id）。 */
+  /** この生徒を指す、ほかの形態の Id。 */
   otherIds?: number[]
 }
 
@@ -90,7 +90,7 @@ export const sortByName = (students: readonly Student[]): Student[] =>
     japanese.compare(characterOf(a.name), characterOf(b.name)),
   )
 
-/** Id で引く表。形態の Id や以前の Id でも引ける。 */
+/** Id で引く表。形態の Id でも引ける。 */
 export const indexById = <S extends Student>(
   students: readonly S[],
 ): ReadonlyMap<StudentId, S> =>

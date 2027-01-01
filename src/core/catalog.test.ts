@@ -29,7 +29,7 @@ it('五十音順では、濁点の付く字も、付かない字と同じ所に�
   expect(sortByName([shin, jiko])).toEqual([jiko, shin])
 })
 
-it('形態の Id や以前の Id からも引ける', () => {
+it('形態の Id からも引ける', () => {
   expect(byId.get(60002)).toBe(studentNamed('ナナセ（夜会）'))
   expect(byId.get(1)).toBeUndefined()
 
@@ -39,7 +39,7 @@ it('形態の Id や以前の Id からも引ける', () => {
   }
   const mixed = indexById([studentNamed('ヨツバ'), renamed])
   expect(mixed.get(9)).toBe(renamed)
-  // 今の Id が、ほかの生徒の以前の Id より優先
+  // 自分の Id が、ほかの生徒の形態の Id より優先
   expect(mixed.get(studentNamed('ヨツバ').id)?.name).toBe('ヨツバ')
 })
 

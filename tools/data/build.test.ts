@@ -25,9 +25,9 @@ let root: string
 let publicDir: string
 let media: Media
 
-const put = async (file: string, content: string) => {
-  await mkdir(dirname(join(publicDir, file)), { recursive: true })
-  await writeFile(join(publicDir, file), content)
+const put = async (file: string, content: string, dir = publicDir) => {
+  await mkdir(dirname(join(dir, file)), { recursive: true })
+  await writeFile(join(dir, file), content)
 }
 const read = (file: string) => readFile(join(publicDir, file), 'utf8')
 const everything = async () =>
@@ -37,9 +37,10 @@ beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'build-'))
   publicDir = join(root, 'public')
   await mkdir(publicDir)
-  media = folderMedia(join(root, 'media'))
-  await media.put(VOICE, Buffer.from('音声'))
-  await media.put(IMAGE, Buffer.from('画像'))
+  const stored = join(root, 'media')
+  await put(VOICE, '音声', stored)
+  await put(IMAGE, '画像', stored)
+  media = folderMedia(stored)
 })
 afterEach(() => rm(root, { recursive: true }))
 

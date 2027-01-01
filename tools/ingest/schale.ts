@@ -44,7 +44,7 @@ const readJson = async (web: Web, path: string): Promise<Fields> => {
   return value
 }
 
-/** 名前と声優は、コミットの文や画面にそのまま出る。 */
+/** 名前と声優は、画面にそのまま出る。 */
 const SAFE_TEXT = /^[^\p{C}<>&"]{0,40}$/u
 
 const toStudent = (raw: unknown): SchaleStudent => {

@@ -7,12 +7,7 @@ import { SlantedImage } from './SlantedImage'
 import { StudentName } from './StudentName'
 
 /** revealed は、答えずに飛ばしたときの正解。当たったように見えないよう○を付けない */
-export type ChoiceState =
-  | 'idle'
-  | 'selected'
-  | Judgement
-  | 'revealed'
-  | 'dimmed'
+export type ChoiceState = 'idle' | Judgement | 'revealed' | 'dimmed'
 
 type Props = {
   name: string
@@ -32,7 +27,6 @@ export const ChoiceCard = ({
   disabled = false,
   onClick,
 }: Props) => {
-  const choosing = state === 'idle' || state === 'selected'
   const look = cx(cards.board, css.card, state !== 'idle' && cards[state])
   const content = (
     <>
@@ -54,7 +48,6 @@ export const ChoiceCard = ({
     <button
       type="button"
       className={cx(shared.press, look)}
-      aria-pressed={choosing ? state === 'selected' : undefined}
       aria-disabled={disabled || undefined}
       onClick={disabled ? undefined : onClick}
     >

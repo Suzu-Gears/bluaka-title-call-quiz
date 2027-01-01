@@ -116,7 +116,7 @@ const SingleQuestion = ({ round, question }: SingleProps) => {
           // 形が答えの手がかりになるので、答えるまで見せない
           levels={answer && voice.levels}
           progress={voice.progress}
-          onClick={() => void play(voice.file ?? clip.file)}
+          onClick={() => void play(clip.file)}
         >
           {message}
         </VoicePlayer>

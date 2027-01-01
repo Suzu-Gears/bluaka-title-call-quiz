@@ -6,6 +6,7 @@
   /* 高さを罫線に合わせた余りは、写真の上に入る */
   .button {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: calc(var(--row) - var(--row-gap) - var(--name-gap)) auto;
     align-items: end;
   }
