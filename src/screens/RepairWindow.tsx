@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { clearCaches } from '@/platform/appUpdate'
+import { appUpdater } from '@/platform/appUpdate'
 import { clearStorage } from '@/platform/storage'
 import { recheckDownloads } from '@/state/downloads'
 import { linkStore } from '@/state/sync'
@@ -23,7 +23,7 @@ export const RepairWindow = ({ onClose }: { onClose: () => void }) => {
   /** 消せたら true。 */
   const clear = async () => {
     setBusy(true)
-    const cleared = await clearCaches()
+    const cleared = await appUpdater.clearCaches()
     setBusy(false)
     if (cleared) {
       recheckDownloads()
